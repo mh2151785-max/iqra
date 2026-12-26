@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اقرأ — تحميل التطبيق</title>
+<meta name="description" content="اقرأ — مصحف رقمي للقراءة والأذكار ومواقيت الصلاة، يعمل بدون إنترنت. حمّل التطبيق للأندرويد.">
+<meta name="theme-color" content="#14172B">
+<meta property="og:type" content="website">
+<meta property="og:title" content="اقرأ — تحميل التطبيق">
+<meta property="og:description" content="مصحف رقمي للقراءة والأذكار ومواقيت الصلاة، يعمل بدون إنترنت.">
+<meta property="og:image" content="iqra-icon.png">
+<link rel="icon" href="iqra-icon.png">
+<style>
+  :root{
+    --navy:#14172B;          /* icon background, sampled */
+    --navy-hi:#1B2036;
+    --navy-lo:#0F1220;
+    --gold:#C8A44D;          /* icon rosette, sampled */
+    --gold-hi:#D3B05A;
+    --ink:#F1EDE2;
+    --ink-soft:rgba(241,237,226,.78);
+    --ink-faint:rgba(241,237,226,.52);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    display:flex;
+    min-height:100vh;
+    min-height:100dvh;
+    background:radial-gradient(130% 95% at 50% -12%, var(--navy-hi) 0%, var(--navy) 46%, var(--navy-lo) 100%);
+    color:var(--ink);
+    font-family:"SF Arabic","Noto Sans Arabic","Segoe UI",Tahoma,system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    text-align:center;
+    padding:48px 24px 56px;
+  }
+  main{width:100%;max-width:430px;margin:auto}
+
+  .mark{
+    display:block;
+    width:104px;height:104px;
+    margin:0 auto;
+    border-radius:26px;               /* app icon mask */
+    box-shadow:0 0 0 1px rgba(200,164,77,.20), 0 18px 36px -20px rgba(0,0,0,.95);
+  }
+
+  h1{
+    margin:24px 0 0;
+    font-size:40px;
+    line-height:1.2;
+    font-weight:700;
+  }
+
+  .latin{
+    margin:10px 0 0;
+    font-size:11.5px;
+    font-weight:600;
+    letter-spacing:.34em;
+    padding-inline-start:.34em;       /* balance the trailing letter-spacing */
+    color:var(--gold);
+    direction:ltr;
+    unicode-bidi:isolate;
+  }
+
+  .tagline{
+    margin:16px 0 0;
+    font-size:17px;
+    line-height:1.7;
+    color:var(--ink-soft);
+    text-wrap:balance;
+  }
+
+  .cta{margin-top:32px}
+
+  .btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-height:56px;
+    padding:14px 20px;
+    background:var(--gold);
+    color:var(--navy);
+    font-size:19px;
+    font-weight:700;
+    line-height:1.3;
+    text-decoration:none;
+    border-radius:10px;
+    box-shadow:0 12px 26px -14px rgba(200,164,77,.6);
+    -webkit-tap-highlight-color:transparent;
+    transition:background .15s ease;
+  }
+  .btn:hover{background:var(--gold-hi)}
+  .btn:active{background:var(--gold-hi);transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+  .meta{
+    margin:11px 0 0;
+    font-size:12.5px;
+    line-height:1.6;
+    color:var(--ink-faint);
+  }
+
+  .about{
+    margin:36px 0 0;
+    font-size:15.5px;
+    line-height:1.95;
+    color:var(--ink-soft);
+    text-align:start;
+  }
+
+  .repo{
+    margin:32px 0 0;
+    font-size:14px;
+    line-height:1.6;
+  }
+  .repo a{
+    color:var(--ink-faint);
+    text-decoration:none;
+    border-bottom:1px solid rgba(241,237,226,.20);
+    padding-bottom:2px;
+  }
+  .repo a:hover{color:var(--ink);border-bottom-color:rgba(241,237,226,.45)}
+
+  @media (min-width:640px){
+    main{max-width:440px}
+  }
+</style>
+</head>
+<body>
+<main>
+  <img class="mark" src="iqra-icon.png" width="104" height="104" alt="أيقونة تطبيق اقرأ">
+
+  <h1>اقرأ</h1>
+  <p class="latin">IQRA</p>
+  <p class="tagline">مصحف رقمي للقراءة والأذكار ومواقيت الصلاة، يعمل بدون إنترنت.</p>
+
+  <div class="cta">
+    <a class="btn" href="https://github.com/mh2151785-max/iqra/releases/latest/download/iqra.apk" rel="noopener">تحميل التطبيق</a>
+    <p class="meta">أندرويد فقط · الإصدار الأخير</p>
+  </div>
+
+  <p class="about">تقرأ المصحف بخط عثماني حفص مع زخارف الآيات، وتتابع أذكارك وتسبيحك، وتضبط مواقيت الصلاة مع الأذان والاهتزاز، وتستمع للتلاوة بعدة قرّاء.</p>
+
+  <p class="repo"><a href="https://github.com/mh2151785-max/iqra" rel="noopener">المستودع على GitHub</a></p>
+</main>
+</body>
+</html>
