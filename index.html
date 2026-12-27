@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>اقرأ — المصحف كامل بلا إعلانات</title>
+<title>iqra — المصحف كامل بلا إعلانات</title>
 <meta name="description" content="٦٠٤ صفحات، تلاوة وتفسير، ومواقيت الصلاة والأذكار، بلا حساب. يعمل بدون إنترنت إلا التلاوة.">
 <meta name="theme-color" content="#14172B">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ar_EG">
 <meta property="og:url" content="https://mh2151785-max.github.io/iqra/">
-<meta property="og:site_name" content="اقرأ">
-<meta property="og:title" content="اقرأ — المصحف كامل بلا إعلانات">
+<meta property="og:site_name" content="iqra">
+<meta property="og:title" content="iqra — المصحف كامل بلا إعلانات">
 <meta property="og:description" content="٦٠٤ صفحات، تلاوة وتفسير، ومواقيت الصلاة والأذكار، بلا حساب. يعمل بدون إنترنت إلا التلاوة.">
 <meta property="og:image" content="https://mh2151785-max.github.io/iqra/share.png">
 <meta property="og:image:secure_url" content="https://mh2151785-max.github.io/iqra/share.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="شعار تطبيق اقرأ">
+<meta property="og:image:alt" content="شعار تطبيق iqra">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="اقرأ — المصحف كامل بلا إعلانات">
+<meta name="twitter:title" content="iqra — المصحف كامل بلا إعلانات">
 <meta name="twitter:description" content="٦٠٤ صفحات، تلاوة وتفسير، ومواقيت الصلاة والأذكار، بلا حساب. يعمل بدون إنترنت إلا التلاوة.">
 <meta name="twitter:image" content="https://mh2151785-max.github.io/iqra/share.png">
-<meta name="twitter:image:alt" content="شعار تطبيق اقرأ">
+<meta name="twitter:image:alt" content="شعار تطبيق iqra">
 <link rel="icon" href="iqra-icon.png">
 <style>
   :root{
@@ -59,23 +59,25 @@
     box-shadow:0 0 0 1px rgba(200,164,77,.20), 0 18px 36px -20px rgba(0,0,0,.95);
   }
 
-  h1{
-    margin:24px 0 0;
-    font-size:40px;
-    line-height:1.2;
-    font-weight:700;
+  @font-face{
+    font-family:'Cormorant Garamond';
+    src:url('CormorantGaramond.ttf') format('truetype');
+    font-weight:300 700;
+    font-display:swap;
+  }
+  /* The wordmark, set in the same face the app's launch screen uses, so the
+     page and the first frame of the app are the same word in the same
+     letterforms. Cormorant is a Garamond: it sits small for its size, so 54px
+     reads like a 40px sans. */
+  .word{
+    margin:16px 0 0;
+    font-family:'Cormorant Garamond',Garamond,serif;
+    font-weight:500;
+    font-size:54px;
+    line-height:1.05;
+    color:var(--ink);
   }
 
-  .latin{
-    margin:10px 0 0;
-    font-size:11.5px;
-    font-weight:600;
-    letter-spacing:.34em;
-    padding-inline-start:.34em;       /* balance the trailing letter-spacing */
-    color:var(--gold);
-    direction:ltr;
-    unicode-bidi:isolate;
-  }
 
   .tagline{
     margin:16px 0 0;
@@ -144,10 +146,9 @@
 </head>
 <body>
 <main>
-  <img class="mark" src="iqra-icon.png" width="104" height="104" alt="أيقونة تطبيق اقرأ">
+  <img class="mark" src="iqra-icon.png" width="104" height="104" alt="أيقونة تطبيق iqra">
 
-  <h1>اقرأ</h1>
-  <p class="latin">IQRA</p>
+  <p class="word">iqra</p>
   <p class="tagline">المصحف كامل، مع التلاوة والتفسير، ومواقيت الصلاة والأذكار. بلا حساب ولا إعلانات.</p>
 
   <div class="cta">
@@ -159,7 +160,7 @@
 
   <p class="repo"><a href="https://github.com/mh2151785-max/iqra" rel="noopener">المستودع على GitHub</a></p>
 
-  <p class="meta">© 2026 M.Hossam — جميع الحقوق محفوظة</p>
+  <p class="meta"><bdi dir="ltr">©&nbsp;2026&nbsp;M.Hossam</bdi> — جميع الحقوق محفوظة</p>
 </main>
 </body>
 </html>
