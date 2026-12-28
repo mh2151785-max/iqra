@@ -287,6 +287,8 @@ class PrayerHero extends StatelessWidget {
     this.metrics = RingMetrics.current,
   });
   final String label;
+  /// The ring's own measures: diameter, count size, unit size.
+  final RingMetrics metrics;
   final String name;
   final String timeText;
   final double progress;
@@ -462,7 +464,7 @@ class _Ring extends StatelessWidget {
                 style: tabular(
                   t.titleSmall!.copyWith(
                     color: p.heroInk,
-                    fontSize: countSize,
+                    fontSize: metrics.count,
                     fontWeight: FontWeight.w600,
                     height: 1.15,
                   ),
@@ -473,7 +475,7 @@ class _Ring extends StatelessWidget {
                 Tr.t('متبقية'),
                 style: t.labelSmall?.copyWith(
                   color: p.heroMuted,
-                  fontSize: unitSize,
+                  fontSize: metrics.unit,
                   fontWeight: FontWeight.w500,
                   height: 1.2,
                 ),
@@ -576,12 +578,22 @@ class PrayerStrip extends StatelessWidget {
   const PrayerStrip({
     super.key,
     required this.times,
-    required this.current,
     required this.next,
+    required this.nextAt,
+    required this.now,
+    this.current,
   });
   final Map<String, DateTime> times;
   final String? current;
   final String next;
+
+  /// The next prayer's own instant, which may be tomorrow's: today's row for
+  /// that name is already behind the reader.
+  final DateTime? nextAt;
+
+  /// The moment the strip is drawn for, so a row's state is a function of it
+  /// rather than of the clock at build time.
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
