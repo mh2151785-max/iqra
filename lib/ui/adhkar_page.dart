@@ -76,7 +76,7 @@ class AdhkarPage extends StatelessWidget {
                   child: Center(child: CircularProgressIndicator()),
                 )
               else if (cats.isEmpty)
-                const EmptyState(
+                EmptyState(
                   icon: Icons.format_quote_outlined,
                   title: Tr.t('بيانات الأذكار غير متاحة'),
                   message: Tr.t('لم تُثبَّت قاعدة الأذكار على هذا الجهاز.'),
@@ -159,7 +159,7 @@ class AdhkarCategoryPage extends StatelessWidget {
           }
           final list = snap.data ?? const <AdhkarChapter>[];
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.format_quote_outlined,
               title: Tr.t('لا أذكار في هذا القسم'),
               message: Tr.t('لم تُثبَّت بيانات هذا القسم.'),
@@ -229,7 +229,7 @@ class _MorningEveningPageState extends State<_MorningEveningPage> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _chapter == null
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.format_quote_outlined,
               title: Tr.t('بيانات الأذكار غير متاحة'),
               message: Tr.t('لم يُعثر على فصل الصباح والمساء في البيانات المثبّتة.'),
@@ -365,7 +365,7 @@ class _DhikrListState extends State<_DhikrList> {
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_items.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.format_quote_outlined,
         title: Tr.t('لا أذكار هنا'),
         message: Tr.t('هذا الفصل فارغ في البيانات المثبّتة.'),

@@ -367,6 +367,60 @@ const double _kChipWidth = 54;
 const double _kChipHeight = 48;
 const double _kChipGap = 6;
 
+/// One row of the day's table: the prayer, its time, and the three chips.
+class _PrayerEntry {
+  const _PrayerEntry({
+    required this.slot,
+    required this.at,
+    required this.isCurrent,
+    required this.isNext,
+    required this.nextTomorrow,
+    required this.mode,
+  });
+  final PrayerSlot slot;
+  final DateTime? at;
+  final bool isCurrent;
+  final bool isNext;
+  final bool nextTomorrow;
+  final AdhanMode mode;
+}
+
+/// The day's six rows, in the order the day runs: five prayers and الشروق,
+/// which ends the dawn window rather than opening one of its own.
+class _PrayerTable extends StatelessWidget {
+  const _PrayerTable({
+    required this.entries,
+    required this.armed,
+    this.onMode,
+  });
+  final List<_PrayerEntry> entries;
+  final bool armed;
+  final void Function(PrayerSlot slot, AdhanMode mode)? onMode;
+
+  @override
+  Widget build(BuildContext context) {
+    final int currentIndex = entries.indexWhere((_PrayerEntry e) => e.isCurrent);
+    return Column(
+      children: <Widget>[
+        for (int i = 0; i < entries.length; i++)
+          _PrayerRow(
+            slot: entries[i].slot,
+            at: entries[i].at,
+            isCurrent: entries[i].isCurrent,
+            isNext: entries[i].isNext,
+            nextTomorrow: entries[i].nextTomorrow,
+            mode: entries[i].mode,
+            armed: armed,
+            passed: currentIndex > 0 && i < currentIndex,
+            onMode: onMode == null
+                ? null
+                : (AdhanMode m) => onMode!(entries[i].slot, m),
+          ),
+      ],
+    );
+  }
+}
+
 class _PrayerRow extends StatelessWidget {
   const _PrayerRow({
     required this.slot,
@@ -377,7 +431,13 @@ class _PrayerRow extends StatelessWidget {
     required this.mode,
     this.onMode,
     this.armed = true,
+    this.passed = false,
   });
+
+  /// Whether this prayer's window is behind the reader: the whole row greys,
+  /// the chips included, because an ended row that still looks live is a
+  /// control he will press for nothing.
+  final bool passed;
   final PrayerSlot slot;
   final DateTime? at;
   final bool isCurrent;
@@ -1093,22 +1153,6 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                       'التنبيه القادم: ${_fireLabel(n.nextFire!)}',
                       style: t.bodySmall?.copyWith(color: p.inkSecondary),
                     ),
-                  // The log is the only witness that an alarm ever reached the
-                  // app, so an empty one says so instead of printing nothing: a
-                  // missing line reads as a missing feature, and today that line
-                  // was the only thing that told the truth.
-                  if (n.lastFired.isEmpty)
-                    Text(
-                      'لم يصل أي تنبيه بعد',
-                      style: t.bodySmall?.copyWith(color: p.warning),
-                    )
-                  else
-                    for (final Map<String, dynamic> e
-                        in n.lastFired.take(3).toList())
-                      Text(
-                        firedLabel(e),
-                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                      ),
                   if (!n.notificationsAllowed) ...<Widget>[
                     const SizedBox(height: 8),
                     Text(
@@ -1162,18 +1206,6 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                     ],
                   ),
                 ],
-              ),
-            ),
-            const SizedBox(height: IqraSpace.s3),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const DiagnosticsPage(),
-                  ),
-                ),
-                child: const Text('تشخيص'),
               ),
             ),
             _BatteryCard(),
@@ -1438,18 +1470,6 @@ class _DailyMessageNoticeCard extends StatelessWidget {
 }
 
 // ------------------------------------------------------------------ qibla
-
-String adhanModeLabel(AdhanMode m) => switch (m) {
-  AdhanMode.silent => 'صامت',
-  AdhanMode.vibrate => 'هزاز',
-  AdhanMode.adhan => 'أذان',
-};
-
-IconData adhanModeIcon(AdhanMode m) => switch (m) {
-  AdhanMode.silent => Icons.notifications_off_outlined,
-  AdhanMode.vibrate => Icons.vibration,
-  AdhanMode.adhan => Icons.volume_up_outlined,
-};
 
 String adhanModeLabel(AdhanMode m) => switch (m) {
   AdhanMode.silent => Tr.t('صامت'),
