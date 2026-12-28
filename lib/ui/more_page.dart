@@ -14,10 +14,12 @@ import '../data/audio.dart';
 import '../data/bookmarks.dart';
 import '../data/content.dart';
 import '../data/notes.dart';
+import 'adhkar_page.dart' show dhikrSpan;
 import 'backup_page.dart';
 import 'help_page.dart';
 import 'widgets.dart';
 import 'prayer_page.dart' show AlertsPage;
+import 'quran_page.dart' show BookmarksPage, NotesPage;
 import 'direction.dart';
 
 class MorePage extends StatelessWidget {
@@ -1159,15 +1161,6 @@ class _AboutPageState extends State<AboutPage> {
                 },
                 icon: const Icon(Icons.share, size: 18),
                 label: const Text('شارك التطبيق'),
-              ),
-              SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s2),
-              // The licences of the packages the app is built on. One line,
-              // under the share button, because it belongs to the app rather
-              // than to any one screen of it.
-              TextButton.icon(
-                onPressed: () => openLicences(context),
-                icon: const Icon(Icons.code, size: 16),
-                label: Text(Tr.t('تراخيص البرمجيات المفتوحة')),
               ),
               // This card held two rows - المصادر والتراخيص and الخصوصية - and
               // both of those pages are rows on the More tab already. A page

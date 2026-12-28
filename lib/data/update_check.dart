@@ -153,6 +153,45 @@ class UpdateCheck extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Checks now, whatever the 24-hour period says: the row in More is a button
+  /// a person presses, and a press that does nothing is not a check. Every
+  /// outcome still writes the timestamp, so a failure cannot become a loop.
+  Future<void> checkNow({http.Client? client}) async {
+    SharedPreferences p;
+    try {
+      p = await SharedPreferences.getInstance();
+    } catch (_) {
+      return;
+    }
+    _readSnooze(p);
+    String? tag;
+    try {
+      final http.Response res = await (client ?? http.Client())
+          .get(Uri.parse(endpoint), headers: const <String, String>{
+        'Accept': 'application/vnd.github+json',
+      });
+      if (res.statusCode == 200) {
+        final Object? body = jsonDecode(res.body);
+        if (body is Map<String, dynamic>) {
+          final Object? t = body['tag_name'];
+          if (t is String && t.trim().isNotEmpty) tag = t.trim();
+        }
+      }
+    } catch (_) {
+      tag = null;
+    }
+    await p.setInt(_kChecked, clock().millisecondsSinceEpoch);
+    final String installed = AppVersion.name;
+    available = (tag != null && installed.isNotEmpty && isNewer(tag, installed))
+        ? _clean(tag)
+        : null;
+    latestSeen = tag;
+    state = available != null
+        ? UpdateState.update
+        : (tag == null ? UpdateState.failed : UpdateState.current);
+    notifyListeners();
+  }
+
   /// Puts the line off for three days. It comes back on its own if the app is
   /// still on an older version by then.
   Future<void> dismiss() async {
