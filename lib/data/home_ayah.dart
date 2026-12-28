@@ -16,6 +16,10 @@
 // them: a verse set smaller than its neighbours reads as a different weight.
 import 'dart:math' as math;
 
+import 'content.dart';
+import 'daily_message.dart';
+import 'prayer.dart';
+
 class AyahRef {
   const AyahRef(this.surah, this.ayah);
   final int surah;
@@ -119,4 +123,45 @@ AyahRef homeAyahForDay(DateTime now) {
   final DateTime day = DateTime(now.year, now.month, now.day);
   final int index = day.difference(DateTime(2026, 1, 1)).inDays;
   return homeAyahRefs[math.max(0, index) % homeAyahRefs.length];
+}
+
+
+/// The day's message, resolved once at startup so the banner paints on the
+/// first frame instead of a frame later.
+///
+/// It holds one day only: a card asked for a different day than the one it
+/// warmed returns null and loads its own verse, so a stale entry can never be
+/// shown as today's.
+class HomeAyahCache {
+  HomeAyahCache._();
+  static final HomeAyahCache instance = HomeAyahCache._();
+
+  DailyMessage? _message;
+  Ayah? _ayah;
+  String _surahName = '';
+  int? _day;
+
+  /// Resolves the message for [now] and its text. A reference that does not
+  /// resolve leaves the cache empty rather than filling it with a blank.
+  Future<void> preload(DateTime now) async {
+    final DailyMessage m = messageFor(
+      now: now,
+      today: PrayerService.instance.today,
+      ayahCount: homeAyahRefs.length,
+    );
+    final AyahRef ref = m.ayah;
+    final Ayah? a = await Content.instance.ayahAt(ref.surah, ref.ayah);
+    if (a == null) return;
+    _ayah = a;
+    _surahName = Content.instance.surahNameOf(a.surah);
+    _message = m;
+    _day = dayNumber(now);
+  }
+
+  /// What is held for [now]'s day, or null when nothing is held for that day.
+  ({DailyMessage message, Ayah? ayah, String surahName})? forDay(DateTime now) {
+    final DailyMessage? m = _message;
+    if (m == null || _day != dayNumber(now)) return null;
+    return (message: m, ayah: _ayah, surahName: _surahName);
+  }
 }

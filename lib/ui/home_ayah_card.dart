@@ -130,12 +130,10 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
   void initState() {
     super.initState();
     // A warm cache means the banner paints on this frame, not a frame later.
-    final ({DailyMessage message, Ayah? ayah, Dhikr? dhikr, String surahName})?
-        held = HomeAyahCache.instance.forDay(widget.now);
+    final ({DailyMessage message, Ayah? ayah, String surahName})? held =
+        HomeAyahCache.instance.forDay(widget.now);
     if (held != null) {
-      _message = held.message;
       _ayah = held.ayah;
-      _dhikr = held.dhikr;
       _surahName = held.surahName;
       _loading = false;
       return;

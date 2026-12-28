@@ -145,6 +145,10 @@ abstract final class IqraPageColors {
   static Color goldFor(Color page) =>
       page.computeLuminance() < 0.35 ? goldNight : goldLight;
 
+  /// Gold for a dark ground or a light one, when the caller already knows the
+  /// brightness and has no page colour to measure.
+  static Color gold(bool dark) => dark ? goldNight : goldLight;
+
   static const Color nightPage = Color(0xFF0B0D12);
   static const Color nightInk = Color(0xFFE7E3D9);
   static const Color nightRule = Color(0xFF262B36);

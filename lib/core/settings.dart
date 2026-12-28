@@ -405,6 +405,40 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether the daily verse notifies at all: one switch, after the four
+  /// per-window switches were replaced on 27 December.
+  ///
+  /// An install that has never touched it falls back to the older `daily_notify`
+  /// value, so a reader who had it on does not lose it before the migration
+  /// below has run.
+  bool get prayerAyahNotify =>
+      _p.getBool('prayer_ayah_notify') ??
+      _p.getBool('daily_notify') ??
+      kDailyMessageNotifyDefault;
+
+  Future<void> setPrayerAyahNotify(bool on) async {
+    await _p.setBool('prayer_ayah_notify', on);
+    notifyListeners();
+  }
+
+  /// Moves an install from the four per-window switches to the one switch.
+  ///
+  /// A window was on, so the switch comes out on; all four were off, so it
+  /// comes out off. The old key is removed either way, and an install that
+  /// never had it keeps whatever the switch already said.
+  Future<void> migrateDailyMessageWindows() async {
+    final String? raw = _p.getString('daily_windows');
+    if (raw == null) return;
+    final Set<String> windows = raw
+        .split(',')
+        .map((String w) => w.trim())
+        .where((String w) => w.isNotEmpty)
+        .toSet();
+    await _p.setBool('prayer_ayah_notify', windows.isNotEmpty);
+    await _p.remove('daily_windows');
+    notifyListeners();
+  }
+
   // ---- reading
   int get lastPage => _p.getInt('lastPage') ?? 1;
   int? get lastSurah => _p.getInt('lastSurah');
@@ -463,11 +497,17 @@ class Settings extends ChangeNotifier {
   /// the last ones, so no hidden alarm survives at a time he can no longer see.
   Future<void> setSalawatPerDay(int n) async {
     final int count = n.clamp(1, 5);
-    final List<int> current = salawatTimes;
-    final List<int> next = List<int>.of(kSalawatDefaults[count - 1]);
-    for (int i = 0; i < next.length && i < current.length; i++) {
-      next[i] = current[i];
+    final List<int> next = List<int>.of(salawatTimes);
+    // Raising the count keeps the times he chose and fills the rest from the
+    // defaults, so the list stays a day in order rather than a bag of minutes.
+    for (final int t in kSalawatDefaults[count - 1]) {
+      if (next.length >= count) break;
+      if (!next.contains(t)) next.add(t);
     }
+    while (next.length > count) {
+      next.removeLast();
+    }
+    next.sort();
     await _p.setInt('salawat_count', count);
     await _p.setString('salawat_times', next.join(','));
     notifyListeners();
@@ -477,6 +517,33 @@ class Settings extends ChangeNotifier {
     final List<int> times = salawatTimes;
     if (index < 0 || index >= times.length) return;
     times[index] = minute.clamp(0, 1439);
+    await _p.setString('salawat_times', times.join(','));
+    notifyListeners();
+  }
+
+  /// Adds a reminder time and raises the count with it, so the number on the
+  /// screen and the number armed stay the same number. Five is the cap the
+  /// count offers, so a sixth is refused and nothing changes.
+  Future<bool> addSalawatTime(int minute) async {
+    final List<int> times = salawatTimes;
+    if (times.length >= 5) return false;
+    times.add(minute.clamp(0, 1439));
+    times.sort();
+    await _p.setInt('salawat_count', times.length);
+    await _p.setString('salawat_times', times.join(','));
+    notifyListeners();
+    return true;
+  }
+
+  /// Removes the time at [index] and lowers the count with it. The last one
+  /// stays: an empty list under a count is the state that armed nothing while
+  /// the screen said the reminder was on.
+  Future<void> removeSalawatTime(int index) async {
+    final List<int> times = salawatTimes;
+    if (index < 0 || index >= times.length) return;
+    if (times.length <= 1) return;
+    times.removeAt(index);
+    await _p.setInt('salawat_count', times.length);
     await _p.setString('salawat_times', times.join(','));
     notifyListeners();
   }
