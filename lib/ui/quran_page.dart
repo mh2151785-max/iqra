@@ -567,6 +567,13 @@ class _ReaderPageState extends State<ReaderPage> {
   /// line is either fully visible or fully hidden.
   List<double> _lineEdges = const <double>[];
 
+  /// Where the top bar really ends, measured once per frame it changes: its
+  /// height follows the title and the meta line, which wrap.
+  double _topBarBottom = 0;
+
+  final GlobalKey _topBarKey = GlobalKey();
+  final GlobalKey<ReaderChromeState> _chromeKey = GlobalKey<ReaderChromeState>();
+
   void _onLineEdges(int page, List<double> edges) {
     if (!mounted || page != _page) return;
     if (edges.length == _lineEdges.length &&
@@ -574,18 +581,6 @@ class _ReaderPageState extends State<ReaderPage> {
       return;
     }
     setState(() => _lineEdges = edges);
-  }
-
-  /// How far the top bar's opaque backing reaches past the bar to land in a gap
-  /// between two lines. Zero when the page's lines are not known yet: a bar
-  /// that stops at its own edge for one frame is better than a bar that jumps.
-  double _topBacking(BuildContext context, double toolbarH) {
-    if (_lineEdges.isEmpty) return 0;
-    final double barBottom = MediaQuery.paddingOf(context).top + toolbarH;
-    for (final double e in _lineEdges) {
-      if (e > barBottom) return e - barBottom;
-    }
-    return 0;
   }
 
   /// The recitation flow chose a surah. Following is turned back on and the
