@@ -486,3 +486,10 @@ class _PlayerPageState extends State<PlayerPage> {
     );
   }
 }
+
+
+/// The measures the player keeps to when the reader has raised the system
+/// text size: past this the mini player's own line is clipped by its bar.
+abstract final class IqraLayout {
+  static const double miniPlayerMaxScale = 1.3;
+}

@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
+import 'daily_hifz_sheet.dart';
+import '../core/settings.dart';
 import 'adhkar_page.dart';
 import 'home_page.dart';
 import 'more_page.dart';

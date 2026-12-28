@@ -24,6 +24,9 @@ import '../core/strings.dart';
 /// six of them read as one family: one margin, one ornament width, one button
 /// height, one mark size.
 class WelcomeMetrics {
+  /// The diameter of one page dot.
+  static const double dot = 8;
+
   const WelcomeMetrics._();
 
   static const double gutter = IqraSpace.s7;
