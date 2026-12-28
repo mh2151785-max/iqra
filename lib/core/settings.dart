@@ -426,6 +426,13 @@ class Settings extends ChangeNotifier {
   /// A window was on, so the switch comes out on; all four were off, so it
   /// comes out off. The old key is removed either way, and an install that
   /// never had it keeps whatever the switch already said.
+  /// Drops the per-day cap a build before 27 December stored: the screen no
+  /// longer offers it, so nothing downstream may read it.
+  Future<void> dropDailyMessageCap() async {
+    await _p.remove('daily_per_day');
+    notifyListeners();
+  }
+
   Future<void> migrateDailyMessageWindows() async {
     final String? raw = _p.getString('daily_windows');
     if (raw == null) return;

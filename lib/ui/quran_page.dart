@@ -4,12 +4,15 @@ import 'dart:async';
 import '../core/app_links.dart';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'dart:ui' show BoxHeightStyle;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:iqra_theme/iqra_theme.dart';
+
+import 'reader_chrome.dart';
 
 import '../core/format.dart';
 import '../core/settings.dart';
@@ -517,14 +520,6 @@ class _ReaderPageState extends State<ReaderPage> {
   /// line is either fully visible or fully hidden.
   List<Rect> _lineBoxes = const <Rect>[];
 
-  void _onLineEdges(int page, List<Rect> boxes) {
-    if (!mounted || page != _page) return;
-    if (boxes.length == _lineBoxes.length &&
-        (boxes.isEmpty || boxes.last.bottom == _lineBoxes.last.bottom)) {
-      return;
-    }
-    setState(() => _lineBoxes = boxes);
-  }
 
   /// Where the page box ends, measured from the screen's bottom edge.
   ///
@@ -3087,7 +3082,6 @@ class _PageFrame extends StatefulWidget {
   /// Where each line of this page ends, in global coordinates, top to bottom.
   /// The chrome uses them to end its opaque edge in a gap between two lines
   /// instead of across one.
-  final void Function(int page, List<Rect> boxes)? onLineEdges;
 
   /// Where each line of this page ends, in global coordinates, top to bottom.
   /// The chrome uses them to end its opaque edge in a gap between two lines
@@ -3146,35 +3140,6 @@ class _PageFrameState extends State<_PageFrame> {
     }
   }
 
-  /// Every line box on this page, bottom edge, in global coordinates, top to
-  /// bottom. A bar whose opaque edge lands on one of these hides whole lines
-  /// and shows whole lines, with no row of glyph tops peeking out under it.
-  void _reportLineEdges() {
-    final void Function(int, List<Rect>)? report = widget.onLineEdges;
-    if (report == null) return;
-    final RenderObject? root = context.findRenderObject();
-    if (root == null) return;
-    final List<Rect> boxes = <Rect>[];
-    void visit(RenderObject o) {
-      if (o is RenderParagraph) {
-        final String text = o.text.toPlainText();
-        if (text.trim().isEmpty) return;
-        final List<TextBox> lineBoxes = o.getBoxesForSelection(
-          TextSelection(baseOffset: 0, extentOffset: text.length),
-          boxHeightStyle: ui.BoxHeightStyle.tight,
-        );
-        for (final TextBox b in lineBoxes) {
-          final Offset top = o.localToGlobal(Offset(0, b.top));
-          final Offset bottom = o.localToGlobal(Offset(0, b.bottom));
-          boxes.add(Rect.fromLTRB(0, top.dy, 1, bottom.dy));
-        }
-        return;
-      }
-      o.visitChildren(visit);
-    }
-    visit(root);
-    report(widget.page, boxes);
-  }
 
   /// Every line box on this page, bottom edge, in global coordinates, top to
   /// bottom. A bar whose opaque edge lands on one of these hides whole lines

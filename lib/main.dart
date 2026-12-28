@@ -78,19 +78,6 @@ Future<void> main() async {
   // The four windows became one switch; an install that had any of them on
   // keeps the verse on, and the old key goes away.
   await Settings.instance.migrateDailyMessageWindows();
-  // The four windows became one switch; an install that had any of them on
-  // keeps the verse on, and the old key goes away.
-  await Settings.instance.migrateDailyMessageWindows();
-  // The daily message's per-day cap is gone; a value stored by an earlier build
-  // is dropped here so nothing downstream can read a setting the screen no
-  // longer offers.
-  await Settings.instance.dropDailyMessageCap();
-  // The four windows became one switch; an install that had any of them on
-  // keeps the verse on, and the old key goes away.
-  await Settings.instance.migrateDailyMessageWindows();
-  // The four windows became one switch; an install that had any of them on
-  // keeps the verse on, and the old key goes away.
-  await Settings.instance.migrateDailyMessageWindows();
     await HijriService.instance.init();
     // one request a day, off the main thread, silent on failure
     unawaited(HijriService.instance.refreshIfStale());
