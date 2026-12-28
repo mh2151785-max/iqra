@@ -1,0 +1,164 @@
+// The launch screen: its words, its sequence, and the gate that shows it first.
+//
+// What is worth holding here is not how it looks - a frame does that - but that
+// the basmala is the scripture's own string, that the word is set in the face
+// one letter at a time and still reads as the word, that reduced motion lands on
+// the finished screen, and that the gate hands over on the sequence's own
+// length.
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:iqra/core/settings.dart';
+import 'package:iqra/ui/splash_page.dart';
+import 'package:iqra/ui/welcome_page.dart';
+
+Color _ground(WidgetTester tester) {
+  final Scaffold s = tester.widget<Scaffold>(find.byType(Scaffold).first);
+  return s.backgroundColor!;
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await Settings.instance.init();
+  });
+
+  testWidgets('the navy variant is navy, with the name and the basmala',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SplashPage()));
+    await tester.pump();
+    expect(_ground(tester), IqraLightColors.ink);
+    expect(find.text(SplashStyle.basmala), findsOneWidget);
+    // The mark is two files now - the arch and the dot that is set into it - so
+    // the dot can arrive on its own.
+    expect(find.byType(Image), findsNWidgets(2));
+    // The word is one Text per letter, laid out in order: joined back together
+    // they are the name, which is what the screen actually says.
+    final List<String> letters = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((Text t) => t.data ?? '')
+        .where((String d) => d.length == 1)
+        .toList();
+    expect(letters.join(), SplashStyle.name);
+  });
+
+  testWidgets('the paper variant is the app canvas, not the navy',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+        const MaterialApp(home: SplashPage(variant: SplashVariant.paper)));
+    await tester.pump();
+    expect(_ground(tester), IqraLightColors.bg);
+    expect(find.text(SplashStyle.name), findsOneWidget);
+    expect(find.text(SplashStyle.basmala), findsOneWidget);
+  });
+
+  double _basmalaOpacity(WidgetTester tester) => tester
+      .widget<Opacity>(find
+          .ancestor(
+            of: find.text(SplashStyle.basmala),
+            matching: find.byType(Opacity),
+          )
+          .first)
+      .opacity;
+
+  testWidgets('the sequence starts empty and ends finished',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SplashPage()));
+    await tester.pump();
+    // First frame: the ground is there, the light is not, and nothing but the
+    // navy has been drawn yet.
+    expect(_basmalaOpacity(tester), 0,
+        reason: 'the basmala is the last stage, not the first frame');
+    expect(tester.binding.hasScheduledFrame, isTrue,
+        reason: 'the sequence is running');
+
+    // Just past the basmala's stage: everything is in place.
+    await tester.pump(SplashStyle.total);
+    await tester.pump();
+    expect(_basmalaOpacity(tester), 1);
+    expect(tester.binding.hasScheduledFrame, isFalse,
+        reason: 'the sequence stops when it is done, it does not idle');
+  });
+
+  testWidgets('reduced motion: the finished screen on the first frame',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MediaQuery(
+      data: MediaQueryData(disableAnimations: true),
+      child: MaterialApp(home: SplashPage()),
+    ));
+    await tester.pump();
+    expect(_basmalaOpacity(tester), 1,
+        reason: 'nothing is waited for when the system asks for less motion');
+    expect(tester.binding.hasScheduledFrame, isFalse,
+        reason: 'and no frame is scheduled, because no clock is running');
+  });
+
+  testWidgets('nothing on either variant is in Latin',
+      (WidgetTester tester) async {
+    final RegExp latin = RegExp(r'[A-Za-z]');
+    for (final SplashVariant v in SplashVariant.values) {
+      await tester.pumpWidget(MaterialApp(home: SplashPage(variant: v)));
+      await tester.pump();
+      final List<String> latinText = tester
+          .widgetList<Text>(find.byType(Text))
+          .map((Text t) => t.data ?? '')
+          .where(latin.hasMatch)
+          .toList();
+      expect(latinText, isEmpty, reason: '$v has Latin: $latinText');
+    }
+  });
+
+  test('the Android launch window is the ground the launch screen draws', () {
+    // The window the OS draws while the process starts has to be the same
+    // picture the first Flutter frame continues: a white window into a navy
+    // screen is exactly the flash this replaced.
+    final String xml =
+        File('android/app/src/main/res/values/colors.xml').readAsStringSync();
+    final RegExpMatch? m = RegExp(
+            r'<color name="iqra_launch">#([0-9A-Fa-f]{6})</color>')
+        .firstMatch(xml);
+    expect(m, isNotNull, reason: 'the launch colour is declared');
+    final Color expected = SplashStyle.variant == SplashVariant.navy
+        ? IqraLightColors.ink
+        : IqraLightColors.bg;
+    final String want = expected.toARGB32().toRadixString(16).substring(2);
+    expect('#${m!.group(1)!.toUpperCase()}', '#${want.toUpperCase()}',
+        reason: 'the launch window and the launch screen must not differ');
+  });
+
+  testWidgets('the gate shows the launch screen, then the walkthrough',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LaunchGate()));
+    await tester.pump();
+    expect(find.byType(SplashPage), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing,
+        reason: 'the launch screen comes first, not on top');
+    // Past the hold, a fresh install lands on the walkthrough.
+    await tester.pump(SplashStyle.total + const Duration(milliseconds: 50));
+    await tester.pump();
+    expect(find.byType(SplashPage), findsNothing);
+    expect(find.byType(WelcomePage), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 1400));
+  });
+
+  testWidgets('a launch that has seen the walkthrough never shows it again',
+      (WidgetTester tester) async {
+    await Settings.instance.markWelcomeSeen();
+    await tester.pumpWidget(const MaterialApp(
+        home: LaunchGate(app: SizedBox(key: ValueKey<String>('app')))));
+    await tester.pump();
+    expect(find.byType(SplashPage), findsOneWidget);
+    await tester.pump(SplashStyle.total + const Duration(milliseconds: 50));
+    await tester.pump();
+    expect(find.byType(WelcomePage), findsNothing);
+    expect(find.byKey(const ValueKey<String>('app')), findsOneWidget,
+        reason: 'the gate goes straight to the app');
+    await tester.pump(const Duration(seconds: 1));
+  });
+}

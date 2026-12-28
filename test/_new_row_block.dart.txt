@@ -1,0 +1,628 @@
+const double _kTimeColumn = 56;
+
+/// The trailing slot on every row: one width, so the pills line up down the
+/// card instead of drifting with the word inside them, and so الشروق's
+/// «لا أذان» sits in the same column as the pills rather than in a gap.
+const double _kModeSlot = 96;
+
+/// The pill's height at a 1.0 text scale. It grows with the scale, and
+/// الشروق's slot takes the same height so the table cannot jump on that row.
+const double _kPillHeight = 34;
+
+/// One prayer's line in the table, as the page computes it.
+class _PrayerEntry {
+  const _PrayerEntry({
+    required this.slot,
+    required this.at,
+    required this.isCurrent,
+    required this.isNext,
+    required this.nextTomorrow,
+    required this.mode,
+  });
+  final PrayerSlot slot;
+  final DateTime? at;
+  final bool isCurrent;
+  final bool isNext;
+  final bool nextTomorrow;
+  final AdhanMode mode;
+}
+
+/// The table itself, because which row has its choices open is the table's
+/// state and not the page's: one row opens, the one before it closes.
+class _PrayerTable extends StatefulWidget {
+  const _PrayerTable({
+    required this.entries,
+    required this.armed,
+    required this.onMode,
+  });
+  final List<_PrayerEntry> entries;
+  final bool armed;
+  final Future<void> Function(PrayerSlot slot, AdhanMode mode) onMode;
+
+  @override
+  State<_PrayerTable> createState() => _PrayerTableState();
+}
+
+class _PrayerTableState extends State<_PrayerTable> {
+  PrayerSlot? _open;
+
+  Future<void> _pick(PrayerSlot slot, AdhanMode mode) async {
+    // Choosing closes the panel: the row goes back to one line and the new
+    // mode is what it shows. Leaving it open would ask the person to dismiss
+    // something they have already answered.
+    setState(() => _open = null);
+    await widget.onMode(slot, mode);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: <Widget>[
+        for (final _PrayerEntry e in widget.entries)
+          _PrayerRow(
+            slot: e.slot,
+            at: e.at,
+            isCurrent: e.isCurrent,
+            isNext: e.isNext,
+            nextTomorrow: e.nextTomorrow,
+            mode: e.mode,
+            armed: widget.armed,
+            onMode: e.slot.isPrayer
+                ? (AdhanMode m) => _pick(e.slot, m)
+                : null,
+            open: _open == e.slot,
+            onToggle: e.slot.isPrayer
+                ? () => setState(
+                      () => _open = _open == e.slot ? null : e.slot,
+                    )
+                : null,
+          ),
+      ],
+    );
+  }
+}
+
+/// The "for every prayer" control above the table: one strip, the same three
+/// modes, applied to the five prayers at once from the same setting the rows
+/// read.
+class _AllPrayersStrip extends StatelessWidget {
+  const _AllPrayersStrip({required this.modes, required this.onPick});
+  final Map<String, AdhanMode> modes;
+  final ValueChanged<AdhanMode> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final Set<AdhanMode> distinct = <AdhanMode>{
+      for (final String k in <String>[
+        'fajr',
+        'dhuhr',
+        'asr',
+        'maghrib',
+        'isha',
+      ])
+        modes[k] ?? AdhanMode.vibrate,
+    };
+    // No mode is "current" when the five disagree: the strip would be claiming
+    // a state the rows do not have.
+    final AdhanMode? all = distinct.length == 1 ? distinct.first : null;
+    return Container(
+      height: 44,
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(
+        color: p.surfaceSunken,
+        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+      ),
+      child: Row(
+        children: <Widget>[
+          const SizedBox(width: 8),
+          Text(
+            Tr.t('لكل الصلوات'),
+            style: t.bodySmall?.copyWith(color: p.inkSecondary),
+          ),
+          const Spacer(),
+          for (final AdhanMode m in AdhanMode.values)
+            Semantics(
+              button: true,
+              selected: all == m,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                onTap: () => onPick(m),
+                child: Container(
+                  height: 34,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: all == m ? p.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    border: Border.all(
+                      color: all == m ? p.hairline : Colors.transparent,
+                    ),
+                  ),
+                  child: Text(
+                    adhanModeLabel(m),
+                    maxLines: 1,
+                    style: t.bodySmall?.copyWith(
+                      color: all == m ? p.ink : p.inkSecondary,
+                      fontWeight: all == m ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(width: 4),
+        ],
+      ),
+    );
+  }
+}
+
+class _PrayerRow extends StatelessWidget {
+  const _PrayerRow({
+    required this.slot,
+    required this.at,
+    required this.isCurrent,
+    required this.isNext,
+    required this.nextTomorrow,
+    required this.mode,
+    this.onMode,
+    this.armed = true,
+    this.open = false,
+    this.onToggle,
+  });
+  final PrayerSlot slot;
+  final DateTime? at;
+  final bool isCurrent;
+
+  final bool isNext;
+  final bool nextTomorrow;
+  final AdhanMode mode;
+  final ValueChanged<AdhanMode>? onMode;
+
+  /// Whether the chosen mode can fire tonight; false while notifications are
+  /// not allowed, when every alarm on this screen is dropped by the system.
+  final bool armed;
+
+  /// Whether this row's pill has its three choices showing underneath it.
+  final bool open;
+  final VoidCallback? onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    // The table's colour is not its own decision: it is the same one the home
+    // strip makes, from `prayer_mark.dart`. On 27 December the two disagreed -
+    // the strip grey and the table red for the same prayer at the same minute -
+    // and the owner's ruling was that one colour must mean one thing on every
+    // screen, with one function behind both.
+    //
+    // So: red inside the hour around the adhan, blue for the prayer he waits
+    // for, grey once its hour is behind him, ordinary ink for the rest of the
+    // day. الشروق has no adhan and is never red.
+    //
+    // «الآن» keeps its older, longer meaning - the window that is running, from
+    // the adhan until the next prayer begins - and it says that in a word and
+    // in weight, never in red: at 8am the fajr row can be grey (its hour is
+    // over) and still say «الآن», and it must not turn the table red to say it.
+    final PrayerMark mark = prayerMarkOf(
+      at: at,
+      now: PrayerService.instance.now,
+      isNext: isNext,
+      prayer: slot.isPrayer,
+    );
+    final bool passed = mark == PrayerMark.passed;
+    final Color color = prayerInk(p, mark);
+    final bool heavy = prayerIsHeavy(mark);
+
+    // The columns grow with the system font scale, so a larger setting makes
+    // the row taller rather than cutting a time.
+    final double k = MediaQuery.textScalerOf(context).scale(1.0);
+    final double slotW = _kModeSlot * k;
+    final double pillH = _kPillHeight * k;
+
+    // The prayer's name is content and is never cut. It used to be a Flexible
+    // beside the word «• الآن», and at 360 dp the word took the width the name
+    // needed: «الظهر» printed as «ال…». The word is gone; the current window is
+    // marked the way the home strip marks it, by a short rule under the name,
+    // which costs no width at all.
+    final Widget nameText = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(
+          Tr.t(slot.ar),
+          key: ValueKey<String>('prayer-name-${slot.name}'),
+          maxLines: 1,
+          softWrap: false,
+          // The prayer whose turn it is is heavy as well as blue, the same as
+          // the home strip - the owner's words on 27 December: «عريضة + أزرق
+          // مع بعض، مش واحد منهم».
+          style: t.bodyLarge?.copyWith(
+            color: color,
+            fontWeight: heavy ? FontWeight.w600 : null,
+          ),
+        ),
+        // Every row says which of the three states it is in, in one word: the
+        // window is running, it has ended, or it is still ahead. «انتهى» is
+        // about the window, not about the person: it is dimmed with the rest
+        // of a passed row and is never red, because a man reading «انتهى»
+        // beside Fajr at 2pm must not hear a rebuke.
+        //
+        // The rule sits beside the word, not above it. It used to be its own
+        // line between the name and the word, and on 27 December the owner saw
+        // what that makes: «المغرب» on one line, a short dash alone on the next,
+        // «الآن» under it - a mark that reads as a broken word instead of a
+        // marker. One line now, and the line is reserved in every row so the
+        // table still cannot jump.
+        //
+        // الشروق has no window of its own, so its line says what the moment
+        // means instead: Fajr's window is what ends at sunrise. That sentence
+        // used to sit in the control slot; the slot now says «لا أذان» in the
+        // same small type as a mode, so the sentence moved to this line, where
+        // it is the same size as every other row's state word.
+        Padding(
+          padding: const EdgeInsets.only(top: 3),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                key: ValueKey<String>(slot == PrayerSlot.sunrise
+                    ? 'prayer-sunrise-note-${slot.name}'
+                    : 'prayer-state-${slot.name}'),
+                slot == PrayerSlot.sunrise
+                    ? (passed
+                          ? Tr.t('انتهى وقت الفجر')
+                          : Tr.t('ينتهي وقت الفجر'))
+                    : isCurrent
+                    ? Tr.t('الآن')
+                    : passed
+                    ? Tr.t('انتهى')
+                    : Tr.t('لاحقًا'),
+                maxLines: 1,
+                softWrap: false,
+                // One size and one weight in every row: the state is carried
+                // by the colour alone. A heavier or larger «الآن» would make
+                // one row speak louder than its neighbours, which is what he
+                // saw.
+                style: t.labelSmall?.copyWith(
+                  fontSize: 11,
+                  height: 1.1,
+                  // Red only where the row is red: the word cannot carry a
+                  // colour the row does not have, or the table says two
+                  // things at once.
+                  color: prayerHasRule(mark) ? p.currentMark : p.inkTertiary,
+                  fontWeight: isCurrent ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+              // The rule trails the word, not leads it: every row's state
+              // word starts at the same edge, so the column of words stays a
+              // column. Leading it pushed «الآن» 19 dp in from its neighbours
+              // and the table read as two alignments.
+              if (prayerHasRule(mark)) ...<Widget>[
+                const SizedBox(width: 5),
+                Container(
+                  width: 14,
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: p.currentMark,
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    final Widget timeText = Text(
+      key: ValueKey<String>('prayer-time-${slot.name}'),
+      at == null
+          ? '—'
+          : fmtTimeZoned(
+              at!,
+              latin: Settings.instance.latinDigits,
+              // الشروق ends the dawn window; every other row begins one.
+              entry: slot != PrayerSlot.sunrise,
+            ),
+      maxLines: 1,
+      style: tabular(t.bodyLarge!.copyWith(
+        color: color,
+        fontWeight: heavy ? FontWeight.w600 : null,
+      )),
+    );
+
+    return Container(
+      key: ValueKey<String>('prayer-row-${slot.name}'),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: p.hairline)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          // The name comes first: its own width, measured, before the slot is
+          // given its own. When both cannot share the line the control takes a
+          // line of its own, which is the layout this row already used for
+          // large text scales. What must never happen is the name paying for
+          // it.
+          double widest = 0;
+          for (final PrayerSlot sl in PrayerSlot.values) {
+            final TextPainter p2 = TextPainter(
+              text: TextSpan(
+                text: sl.ar,
+                style: t.bodyLarge?.copyWith(
+                  fontSize: (t.bodyLarge?.fontSize ?? 16) * k,
+                ),
+              ),
+              textDirection: Directionality.of(context),
+              maxLines: 1,
+            )..layout();
+            if (p2.width > widest) widest = p2.width;
+            p2.dispose();
+          }
+          // The sunrise sentence shares the name column, so it is part of what
+          // has to fit on one line: at a large scale the control takes its own
+          // line rather than that sentence being cut.
+          final TextPainter notePainter = TextPainter(
+            text: TextSpan(
+              text: Tr.t('انتهى وقت الفجر'),
+              style: t.labelSmall?.copyWith(fontSize: 11 * k, height: 1.1),
+            ),
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )..layout();
+          final double noteW = notePainter.width;
+          notePainter.dispose();
+          final double needed = slotW + _kTimeColumn * k + 6 + 6;
+          // Stacking is a property of the table, not of one row: if the
+          // widest name cannot share the line, every row puts its control on
+          // its own line. Deciding per row left «الشروق» stacked beside an
+          // «الفجر» that was not, which is the ragged table he saw.
+          final double widestLine = math.max(widest, noteW);
+          final bool stack =
+              needed > c.maxWidth || needed + widestLine > c.maxWidth;
+
+          final Widget head = Row(
+            children: <Widget>[
+              Expanded(child: nameText),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: _kTimeColumn * k,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: timeText,
+                ),
+              ),
+            ],
+          );
+
+          // One slot, one width, every row. الشروق has no adhan, so instead of
+          // leaving the column empty - which reads as something missing - it
+          // says so in the same small type as a mode, with no shape and no
+          // grey: a word, not a dead control.
+          final Widget slotBox = SizedBox(
+            key: slot == PrayerSlot.sunrise
+                ? ValueKey<String>('prayer-sunrise-band-${slot.name}')
+                : null,
+            width: slotW,
+            height: pillH,
+            child: onMode == null
+                ? Center(
+                    child: Text(
+                      Tr.t('لا أذان'),
+                      maxLines: 1,
+                      softWrap: false,
+                      style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                    ),
+                  )
+                : _AdhanPill(
+                    mode: mode,
+                    open: open,
+                    dimmed: passed,
+                    height: pillH,
+                    onTap: onToggle ?? () {},
+                  ),
+          );
+
+          final Widget line = stack
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    head,
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: slotBox,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: <Widget>[
+                    Expanded(child: head),
+                    const SizedBox(width: 6),
+                    slotBox,
+                  ],
+                );
+
+          if (!open || onMode == null) return line;
+          return Column(
+            children: <Widget>[
+              line,
+              Padding(
+                padding: const EdgeInsets.only(top: 4, bottom: 6),
+                child: _ModeChoices(
+                  mode: mode,
+                  k: k,
+                  onPick: (AdhanMode m) => onMode!(m),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The one control a row carries: the mode it is on, and the arrow that says
+/// the other two are inside it.
+class _AdhanPill extends StatelessWidget {
+  const _AdhanPill({
+    required this.mode,
+    required this.open,
+    required this.dimmed,
+    required this.height,
+    required this.onTap,
+  });
+  final AdhanMode mode;
+  final bool open;
+
+  /// An ended row is grey throughout, its control included: the text greyed
+  /// and the control stayed bright, which made an ended row look live at the
+  /// one place a person touches.
+  final bool dimmed;
+  final double height;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    final Color ink = dimmed ? p.inkTertiary.withValues(alpha: 0.7) : p.ink;
+    final Color iconInk =
+        dimmed ? p.inkTertiary.withValues(alpha: 0.7) : p.inkSecondary;
+    final double disc = height * 0.65;
+    return Semantics(
+      button: true,
+      selected: open,
+      label: '${Tr.t('طريقة التنبيه')}: ${adhanModeLabel(mode)}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(height / 2),
+        onTap: onTap,
+        child: Container(
+          height: height,
+          padding: const EdgeInsetsDirectional.only(start: 8, end: 6),
+          decoration: BoxDecoration(
+            color: dimmed
+                ? p.surfaceSunken.withValues(alpha: 0.55)
+                : p.surfaceSunken,
+            borderRadius: BorderRadius.circular(height / 2),
+            border: Border.all(
+              color: open
+                  ? cs.primary.withValues(alpha: 0.45)
+                  : p.hairline,
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              Icon(adhanModeIcon(mode), size: height * 0.44, color: iconInk),
+              const SizedBox(width: 5),
+              Text(
+                adhanModeLabel(mode),
+                maxLines: 1,
+                softWrap: false,
+                style: t.bodySmall?.copyWith(
+                  color: ink,
+                  fontWeight: FontWeight.w600,
+                  height: 1.0,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                width: disc,
+                height: disc,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: open ? cs.primaryContainer : p.surface,
+                  border: Border.all(color: p.hairline),
+                ),
+                child: Icon(
+                  open ? Icons.expand_less : Icons.expand_more,
+                  size: disc * 0.7,
+                  color: open ? cs.primary : p.inkSecondary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The three choices, opened under the row they belong to. Selection reads
+/// from the fill, the weight and the check in ordinary ink; the mode's icon is
+/// the one gold mark, and the only gold on this screen.
+class _ModeChoices extends StatelessWidget {
+  const _ModeChoices({
+    required this.mode,
+    required this.k,
+    required this.onPick,
+  });
+  final AdhanMode mode;
+  final double k;
+  final ValueChanged<AdhanMode> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final Color gold = IqraPageColors.gold(
+      Theme.of(context).brightness == Brightness.dark,
+    );
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: p.surfaceSunken,
+        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+        border: Border.all(color: p.hairline),
+      ),
+      child: Column(
+        children: <Widget>[
+          for (final AdhanMode m in AdhanMode.values)
+            Semantics(
+              button: true,
+              selected: m == mode,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                onTap: () => onPick(m),
+                child: Container(
+                  height: 40 * k,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: m == mode
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : null,
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        adhanModeIcon(m),
+                        size: 17,
+                        color: m == mode ? gold : p.inkSecondary,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        adhanModeLabel(m),
+                        maxLines: 1,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: m == mode ? p.ink : p.inkSecondary,
+                          fontWeight: m == mode ? FontWeight.w600 : null,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (m == mode) Icon(Icons.check, size: 18, color: p.ink),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,75 @@
+name: iqra
+description: "IQRA — قرآن كريم، تلاوة، تفسير، مواقيت صلاة، أذكار."
+publish_to: 'none'
+version: 1.3.22+35
+
+environment:
+  sdk: ^3.14.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  iqra_theme:
+    path: packages/iqra_theme
+  adhan: ^2.0.0+1
+  geolocator: ^14.2.0
+  sensors_plus: ^7.1.1
+  shared_preferences: ^2.5.4
+  sqflite: ^2.4.2
+  sqflite_common_ffi: ^2.4.8
+  path: ^1.9.1
+  just_audio: ^0.10.5
+  audio_service: ^0.18.18
+  audio_session: ^0.2.2
+  http: ^1.5.0
+  crypto: ^3.0.7
+  hijri: ^3.0.0
+  timezone: ^0.10.1
+  path_provider: ^2.1.7
+
+dev_dependencies:
+  path_provider_platform_interface: ^2.1.3
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/licenses/
+    - assets/brand/
+    - assets/db/
+    - assets/recitations.json
+    - assets/timings/
+    - assets/params/
+  # The families the code asks for by their bare names.
+  #
+  # A font declared in a package is registered only as
+  # `packages/<package>/<family>`. The code names 'UthmanicHafs' and
+  # 'IBMPlexSansArabic' without the prefix (packages/iqra_theme/lib/src/
+  # tokens.dart), so in the built app those names did not exist, every span
+  # that asked for them fell back to the platform font, and 1.3.2 shipped a
+  # mushaf drawn in Android's system Naskh with the ayah medallions missing.
+  # The tests never saw it because each harness loads the font itself under
+  # the bare name. Declared here as well, the same files register under the
+  # bare names too, and test/font_family_test.dart keeps it that way.
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: packages/iqra_theme/fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: packages/iqra_theme/fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: packages/iqra_theme/fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
+    - family: UthmanicHafs
+      fonts:
+        - asset: packages/iqra_theme/fonts/UthmanicHafs1Ver18.ttf
+          weight: 400
+    # The launch screen's wordmark. One face, one word, and it is a variable
+    # font: the weight comes from its axis (SplashStyle.wordmarkWeight), not
+    # from a second file, so this is one asset and not three.
+    - family: CormorantGaramond
+      fonts:
+        - asset: packages/iqra_theme/fonts/CormorantGaramond-VariableFont_wght.ttf

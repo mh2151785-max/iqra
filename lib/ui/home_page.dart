@@ -1,0 +1,558 @@
+// Home: the dashboard. Six blocks, and every one of them opens the real screen.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import '../core/format.dart';
+import '../data/hijri_date.dart';
+import '../core/settings.dart';
+import '../data/content.dart';
+import '../data/khatma.dart';
+import '../data/prayer.dart';
+import '../data/daily_message.dart' show slotFor, slotTitle;
+import '../data/update_check.dart';
+import '../core/links.dart';
+import 'adhkar_page.dart';
+import 'khatma_page.dart';
+import 'shell.dart';
+import 'home_ayah_card.dart';
+import 'widgets.dart';
+import 'direction.dart';
+import '../core/strings.dart';
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    // Awaited here and nowhere else, and the caller is checked before any
+    // state changes: nothing of this survives the screen.
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    if (!mounted) return;
+    setState(() => _loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final s = Settings.instance;
+    // The same pinned clock the prayer service reads, so a harness frame does
+    // not change its date line or countdown because of when it was rendered.
+    final now = PrayerService.clock();
+
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        PrayerService.instance,
+        Settings.instance,
+      ]),
+      builder: (context, _) {
+        final pr = PrayerService.instance;
+        final next = pr.today.isEmpty ? null : pr.next();
+        final current = pr.current();
+        final remaining = pr.remaining();
+        final latin = s.latinDigits;
+
+        return SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+            children: <Widget>[
+              const _UpdateLine(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        // No greeting here. Muslims greet with السلام عليكم
+                        // ورحمة الله وبركاته, which does not fit this header,
+                        // and a shortened one is worse than none: the header
+                        // starts with the date and the next prayer.
+                        Builder(
+                          builder: (BuildContext context) {
+                            final HijriDate hd = HijriService.instance.dateOf(
+                              now,
+                            );
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}'
+                                  '${hd.anchored ? '' : Tr.t(' · محسوب')}',
+                                  style: t.bodySmall,
+                                ),
+                                if (!hd.anchored)
+                                  Text(
+                                    _hijriNote(HijriService.instance.outcome),
+                                    style: t.bodySmall?.copyWith(
+                                      color: context.midad.inkTertiary,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  // The moon was decoration with no behaviour. It now does
+                  // what it looks like: switches the app between light and
+                  // dark, and remembers the choice.
+                  Semantics(
+                    button: true,
+                    label: Theme.of(context).brightness == Brightness.dark
+                        ? Tr.t('التبديل إلى المظهر الفاتح')
+                        : Tr.t('التبديل إلى المظهر الداكن'),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: () {
+                        final Settings s = Settings.instance;
+                        s.themeMode =
+                            Theme.of(context).brightness == Brightness.dark
+                            ? ThemeMode.light
+                            : ThemeMode.dark;
+                        HapticFeedback.selectionClick();
+                      },
+                      child: Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          Theme.of(context).brightness == Brightness.dark
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                          size: 22,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: IqraSpace.s4),
+              if (_loading)
+                const SizedBox(height: 150)
+              else
+                PrayerHero(
+                  label: Tr.t(next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة'),
+                  name: next == null ? '' : Tr.t(next.slot.ar),
+                  timeText: next == null
+                      ? ''
+                      : fmtTimeZoned(next.at, latin: latin),
+                  ringText: fmtRemaining(remaining, latin: latin),
+                  progress: pr.progress(),
+                  onTap: () => RootShellJump.toPrayer(context),
+                  emptyMessage: next == null
+                      ? (pr.error != null
+                            ? Tr.t('تعذّر حساب المواقيت')
+                            : Tr.t('لم يُحدَّد الموقع'))
+                      : null,
+                  onEmptyAction: () => RootShellJump.toPrayer(context),
+                ),
+              const SizedBox(height: IqraSpace.s3),
+              if (pr.today.isNotEmpty)
+                PrayerStrip(
+                  times: {for (final e in pr.today.entries) e.key.key: e.value},
+                  current: current?.key,
+                  next: next?.slot.key ?? '',
+                  now: now,
+                ),
+              const SizedBox(height: IqraSpace.s1),
+              // The verse of the day sits under the times and above the
+              // reading card: it is on the first screen without scrolling,
+              // and it is the one part of the header that is content rather
+              // than state.
+              //
+              // It is a section heading, not a caption: it was a faint label
+              // and he could not read it. It now wears the same heading as
+              // «متابعة القراءة» below it - the same size, the same ink and the
+              // same short gold rule - so the two cards read as two sections of
+              // one screen instead of a title and a note.
+              // The header names the prayer the verse came with, the same
+              // way its notification does: «آية صلاة المغرب». A fixed
+              // «آية الصلاة» over a verse that changes five times a day was
+              // the one thing on this screen that never moved.
+              SectionHeader(
+                Tr.t('آية صلاة {slot}', <String, String>{
+                  'slot': Tr.t(
+                    slotTitle(slotFor(now, PrayerService.instance.today)),
+                  ),
+                }),
+              ),
+              HomeAyahSection(now: now),
+              const SizedBox(height: IqraSpace.s3),
+              // The header obeys the same rule as the button: it names
+              // continuing only when there is something to continue.
+              SectionHeader(
+                Tr.t(s.lastSurah == null ? 'القراءة' : 'متابعة القراءة'),
+                // The link gives way when the title is long: «متابعة القراءة»
+                // beside «المصحف» overflowed a 390 dp row by 26 px. The card
+                // below is itself a link to the same place, so nothing is lost
+                // - and the header keeps its meaning instead of shrinking to
+                // one word to fit a second control.
+                action: s.lastSurah == null ? Tr.t('المصحف') : null,
+                onAction: s.lastSurah == null
+                    ? () => RootShellJump.toQuran(context)
+                    : null,
+              ),
+              // Not a tap target: the card carries its own button, and a card
+              // with a visible button is not itself pressable. Two ways to
+              // leave one card, one of them invisible, is how a tap on the
+              // title ended up somewhere the person did not ask for.
+              IqraCard(
+                child: Row(
+                  children: <Widget>[
+                    // Only when there is a page to go back to. The badge is
+                    // the page he would resume at, so before he has read
+                    // anything it says «١» and means nothing - noise on a card
+                    // that already says «لم تبدأ بعد». The treatment below is
+                    // for when it does appear.
+                    if (s.lastSurah != null)
+                      Container(
+                      width: 44,
+                      height: 58,
+                      alignment: Alignment.center,
+                      // A badge, not a blob. The accent tint made the square
+                      // read as a smudge at a glance, with the numeral faint
+                      // inside it; it now sits on the card's own surface with
+                      // a hairline accent border and the digit in full ink,
+                      // which is the treatment the Quran tab's page plate
+                      // already used. Two page badges in one app must not
+                      // disagree about what a page number looks like.
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: p.accent.withValues(alpha: 0.55),
+                          width: 1,
+                        ),
+                      ),
+                      // The interface face, not the mushaf face: in the Hafs
+                      // face a digit draws as a rosette, so ٤٩٩ came out as
+                      // three ornaments and the badge read as a mark instead
+                      // of a page number. Same defect as the Quran tab card.
+                      child: Text(
+                        s.n(s.lastPage),
+                        style: TextStyle(
+                          fontSize: IqraType.h3.size,
+                          fontWeight: FontWeight.w600,
+                          color: p.ink,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: IqraSpace.s4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            s.lastSurah == null
+                                ? Tr.t('ابدأ القراءة')
+                                : _surahName(s.lastSurah!),
+                            style: t.titleLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          // The line states where things stand; the button
+                          // names the action. They read as one sentence split
+                          // in two, so they must agree: nothing begun reads
+                          // «لم تبدأ بعد» beside «ابدأ», and only a saved
+                          // position earns «متابعة».
+                          Text(
+                            s.lastSurah == null
+                                ? Tr.t('لم تبدأ بعد')
+                                : Tr.t('توقفت عند الآية {a} · صفحة {p}', {'a': s.n(s.lastAyah ?? 1), 'p': s.n(s.lastPage)}),
+                            style: t.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      onPressed: () => RootShellJump.toQuran(context),
+                      child: Text(Tr.t(s.lastSurah == null ? 'ابدأ' : 'متابعة')),
+                    ),
+                  ],
+                ),
+              ),
+              SectionHeader('الختمة'),
+              ListenableBuilder(
+                listenable: Khatma.instance,
+                builder: (context, _) {
+                  final k = Khatma.instance;
+                  final bool done = k.hasPlan && k.todayDone;
+                  return IqraCard(
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const KhatmaPage(),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Row(
+                          children: <Widget>[
+                            Icon(Icons.auto_stories_outlined, color: p.accent),
+                            const SizedBox(width: IqraSpace.s4),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: <Widget>[
+                                  // The section header above owns the word
+                                  // «الختمة». Printing it again inside the
+                                  // card said the same thing twice two lines
+                                  // apart; the card keeps the state and the
+                                  // chevron.
+                                  Text(
+                                    !k.hasPlan
+                                        ? Tr.t('لم تبدأ خطة بعد — ابدأ خطة')
+                                        : Tr.t('{a} من {b} صفحة · بقي {d}', {'a': s.n(k.pagesRead), 'b': s.n(k.plan!.totalPages), 'd': dayCountPhrase(k.daysLeft, latin: s.latinDigits)}),
+                                    style: IqraPair.line(context, p.inkSecondary),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            chevronForward(context, size: 20),
+                          ],
+                        ),
+                        if (k.hasPlan) ...<Widget>[
+                          const SizedBox(height: IqraSpace.s3),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: <Widget>[
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      Tr.t(done ? 'تمّ ورد اليوم' : 'عليك اليوم'),
+                                      style: t.bodySmall,
+                                    ),
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.baseline,
+                                      textBaseline: TextBaseline.alphabetic,
+                                      children: <Widget>[
+                                        Text(
+                                          s.n(k.todayRemaining),
+                                          style: t.headlineMedium?.copyWith(
+                                            color: done ? p.prayerNext : p.ink,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text('صفحة', style: t.bodySmall),
+                                        const SizedBox(width: 8),
+                                        Text(
+                                          k.planDelta == 0
+                                              ? Tr.t('على الخطة')
+                                              : (k.planDelta > 0
+                                                    ? Tr.t('متقدّم {n} على الخطة', {'n': s.n(k.planDelta)})
+                                                    : Tr.t('متأخر {n} عن الخطة', {'n': s.n(-k.planDelta)})),
+                                          style: t.bodySmall?.copyWith(
+                                            color: p.inkTertiary,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              // Record the portion without opening the reader.
+                              if (!done)
+                                FilledButton.tonal(
+                                  onPressed: () => Khatma.instance.markToday(),
+                                  child: const Text('تمّ'),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(3),
+                            child: LinearProgressIndicator(
+                              value: k.progress,
+                              minHeight: 5,
+                              backgroundColor: p.surfaceSunken,
+                              color: p.prayerNext,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: IqraCard(
+                      onTap: () => RootShellJump.toAdhkar(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(
+                            Icons.format_quote_outlined,
+                            color: p.onAccentContainer,
+                          ),
+                          const SizedBox(height: IqraSpace.s3),
+                          Text(
+                            now.hour >= 4 && now.hour < 16
+                                ? Tr.t('أذكار الصباح')
+                                : Tr.t('أذكار المساء'),
+                            style: t.titleLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          Text('متابعة أذكار اليوم', style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: IqraSpace.s3),
+                  Expanded(
+                    child: IqraCard(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TasbihPage(),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: <Widget>[
+                              Icon(Icons.blur_circular, color: p.prayerNext),
+                              // Count first, target second, isolated LTR: in an
+                              // RTL paragraph «٣٣ / ٠» printed backwards.
+                              Text(
+                                ltrRun(
+                                  '${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}',
+                                ),
+                                style: tabular(t.titleLarge!),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: IqraSpace.s3),
+                          Text('المسبحة', style: t.titleLarge),
+                          const SizedBox(height: 2),
+                          Text(s.tasbihDhikr, style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: IqraSpace.s7),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  String _surahName(int n) {
+    final names = _surahCache;
+    // Empty, not a dash. The map is filled by loadSurahNames() before the app
+    // runs, so a miss means the name has not arrived rather than that there is
+    // no name - and a lone '—' printed above the status line reads as a stray
+    // mark attached to nothing, which is how he described it.
+    return names[n] ?? '';
+  }
+}
+
+final Map<int, String> _surahCache = <int, String>{};
+
+Future<void> loadSurahNames() async {
+  final list = await Content.instance.surahs();
+  for (final s in list) {
+    _surahCache[s.number] = s.name;
+  }
+}
+
+/// Small helper so cards can jump tabs without importing the shell in a cycle.
+class RootShellJump {
+  static void toPrayer(BuildContext context) => RootShell.tab.value = 1;
+  static void toQuran(BuildContext context) => RootShell.tab.value = 2;
+  static void toAdhkar(BuildContext context) => RootShell.tab.value = 3;
+  static void toMore(BuildContext context) => RootShell.tab.value = 4;
+}
+
+/// What the app says about where the date comes from. A label, not a status
+/// report: the authority's route has never answered from any network tried, and
+/// a home screen that announces that failure every day reads as a broken app
+/// for a reason nobody can act on. The attempt still happens; when it succeeds
+/// the label simply changes.
+String _hijriNote(HijriOutcome outcome) {
+  switch (outcome) {
+    case HijriOutcome.reached:
+      return Tr.t('حسب إعلان دار الإفتاء المصرية');
+    case HijriOutcome.reachedNoAnnouncement:
+    case HijriOutcome.unreachable:
+    case HijriOutcome.none:
+      // The Hijri calendar's own source, named as such: this line is about the
+      // date, not about the prayer method, and «حسب أم القرى» next to an
+      // Egyptian method read as if the times were Umm al-Qura's.
+      return Tr.t('التاريخ الهجري على تقويم أم القرى');
+  }
+}
+
+
+/// A quiet line, not a dialog. The app works exactly as it did with this on
+/// screen or off it: the only thing it adds is a way to get the newer file.
+/// Nothing here blocks, retries or reports an error - the check itself is
+/// silent about every failure it can have.
+class _UpdateLine extends StatelessWidget {
+  const _UpdateLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return AnimatedBuilder(
+      animation: UpdateCheck.instance,
+      builder: (BuildContext context, _) {
+        final UpdateCheck u = UpdateCheck.instance;
+        if (!u.showing) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: IqraSpace.s3),
+          child: IqraCard(
+            child: Row(
+              children: <Widget>[
+                Icon(Icons.system_update_alt, size: 18, color: p.accent),
+                const SizedBox(width: IqraSpace.s2),
+                Expanded(
+                  child: Text(Tr.t('فيه نسخة جديدة من التطبيق'), style: t.bodySmall),
+                ),
+                TextButton(
+                  onPressed: () => openLink(UpdateCheck.downloadUrl),
+                  child: Text(Tr.t('تحميل')),
+                ),
+                IconButton(
+                  tooltip: Tr.t('إخفاء'),
+                  iconSize: 18,
+                  onPressed: u.dismiss,
+                  icon: const Icon(Icons.close, size: 18),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

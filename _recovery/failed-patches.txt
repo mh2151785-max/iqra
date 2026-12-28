@@ -1,0 +1,242 @@
+when	file	kind	first line of the old text that was not found
+25 Dec 22:22	lib/ui/quran_page.dart	replace-no-match	debugPosition(const Duration(milliseconds: 8000));
+25 Dec 22:22	lib/ui/quran_page.dart	replace-no-match	    AudioService.instance.debugPosition(const Duration(milliseconds: 20000));
+26 Dec 02:07	lib/ui/more_page.dart	replace-no-match	import 'home_page.dart';
+26 Dec 03:01	lib/ui/quran_page.dart	replace-no-match	import 'package:iqra/ui/quran_page.dart'
+26 Dec 11:04	lib/ui/shell.dart	replace-no-match	import '../core/strings.dart';
+26 Dec 11:15	lib/ui/widgets.dart	replace-no-match	import '../core/settings.dart';
+26 Dec 11:15	lib/ui/widgets.dart	replace-no-match	import '../core/settings.dart';
+26 Dec 11:15	lib/main.dart	replace-no-match	import '../core/settings.dart';
+26 Dec 11:15	lib/core/strings.dart	replace-no-match	import '../core/settings.dart';
+26 Dec 11:15	lib/ui/widgets.dart	replace-no-match	    ' · محسوب': ' · computed',
+26 Dec 11:15	lib/ui/widgets.dart	replace-no-match	    ' · محسوب': ' · computed',
+26 Dec 11:15	lib/main.dart	replace-no-match	    ' · محسوب': ' · computed',
+26 Dec 11:15	lib/core/strings.dart	replace-no-match	    ' · محسوب': ' · computed',
+26 Dec 11:16	lib/core/settings.dart	replace-no-match	            _languageRow(),
+26 Dec 11:16	lib/core/strings.dart	replace-no-match	            _languageRow(),
+26 Dec 11:16	lib/ui/more_page.dart	replace-no-match	            _languageRow(),
+26 Dec 11:25	lib/ui/home_page.dart	replace-no-match	          child: IqraCard(
+26 Dec 12:41	lib/data/update_check.dart	replace-no-match	    if (!answered) return;
+26 Dec 14:44	lib/ui/prayer_page.dart	replace-no-match	          // No second shape anywhere. The rule under the current name is the
+26 Dec 14:45	lib/ui/prayer_page.dart	replace-no-match	            style: t.labelSmall?.copyWith(
+26 Dec 14:45	lib/ui/prayer_page.dart	replace-no-match	        Text(
+26 Dec 14:45	lib/ui/prayer_page.dart	replace-no-match	          child: Text(
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:34	lib/ui/more_page.dart	assert	assert failed |     'الآن': 'Now',
+26 Dec 20:39	lib/ui/reader_chrome.dart	replace-no-match	        key: _chromeKey,
+26 Dec 20:39	lib/ui/quran_page.dart	replace-no-match	        key: _chromeKey,
+26 Dec 20:44	lib/ui/quran_page.dart	replace-no-match	  @override
+26 Dec 20:44	lib/ui/quran_page.dart	replace-no-match	    required this.onLoaded,
+26 Dec 20:44	lib/ui/quran_page.dart	replace-no-match	      WidgetsBinding.instance.addPostFrameCallback((_) {
+26 Dec 20:44	lib/ui/quran_page.dart	replace-no-match	  @override
+26 Dec 20:45	lib/ui/quran_page.dart	replace-no-match	                                onLoaded: _onFrameLoaded,
+26 Dec 20:45	lib/ui/quran_page.dart	replace-no-match	        barColor: Theme.of(context).scaffoldBackgroundColor,
+26 Dec 20:45	lib/ui/quran_page.dart	replace-no-match	                                onLoaded: _onFrameLoaded,
+26 Dec 20:45	lib/ui/quran_page.dart	replace-no-match	        barColor: Theme.of(context).scaffoldBackgroundColor,
+26 Dec 20:46	lib/ui/quran_page.dart	replace-no-match	  final GlobalKey<ReaderChromeState> _chromeKey = GlobalKey<ReaderChromeState>();
+26 Dec 20:46	lib/ui/quran_page.dart	replace-no-match	    final Widget topBar = AppBar(
+26 Dec 20:48	lib/ui/reader_chrome.dart	replace-no-match	        topBackingExtra: _topBacking(context, toolbarH),
+26 Dec 20:48	lib/ui/quran_page.dart	replace-no-match	        topBackingExtra: _topBacking(context, toolbarH),
+26 Dec 20:48	lib/ui/reader_chrome.dart	replace-no-match	  double _topBacking(BuildContext context, double toolbarH) {
+26 Dec 20:48	lib/ui/quran_page.dart	replace-no-match	  double _topBacking(BuildContext context, double toolbarH) {
+26 Dec 20:48	lib/ui/quran_page.dart	replace-no-match	  double _snapTopEdge(double barBottom) {
+26 Dec 20:49	lib/ui/reader_chrome.dart	replace-no-match	        snapTopEdge: _snapTopEdge,
+26 Dec 20:49	lib/ui/quran_page.dart	replace-no-match	        snapTopEdge: _snapTopEdge,
+26 Dec 20:49	lib/ui/reader_chrome.dart	replace-no-match	  /// The first height at which the bar covers nothing half-way: every line box
+26 Dec 20:49	lib/ui/quran_page.dart	replace-no-match	  /// The first height at which the bar covers nothing half-way: every line box
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	'
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	'
+26 Dec 20:53	lib/ui/more_page.dart	replace-no-match	    'الآن': 'Now',
+26 Dec 20:53	lib/core/strings.dart	replace-no-match	    'الآن': 'Now',
+26 Dec 21:02	lib/ui/help_page.dart	replace-no-match	          decoration: const InputDecoration(
+26 Dec 21:02	lib/ui/help_page.dart	replace-no-match	          const SnackBar(
+26 Dec 21:02	lib/ui/help_page.dart	replace-no-match	          const SnackBar(
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	        Text(
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	        Text(
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	'
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	'
+26 Dec 21:03	lib/ui/prayer_page.dart	replace-no-match	    'الآن': 'Now',
+26 Dec 21:03	lib/core/strings.dart	replace-no-match	    'الآن': 'Now',
+26 Dec 21:05	lib/ui/khatma_page.dart	replace-no-match	'يُحذف الورد الحالي. الختمات التي أتممتها تبقى في السجل.',
+26 Dec 21:05	lib/ui/quran_page.dart	replace-no-match	'يُحذف الورد الحالي. الختمات التي أتممتها تبقى في السجل.',
+26 Dec 21:05	lib/ui/backup_page.dart	replace-no-match	'يُحذف الورد الحالي. الختمات التي أتممتها تبقى في السجل.',
+26 Dec 21:05	lib/ui/khatma_page.dart	replace-no-match	'${a.text}\n\n${surahNameFor(a.surah)} · الآية ${s.n(a.ayah)} \n$appShareText';
+26 Dec 21:05	lib/ui/quran_page.dart	replace-no-match	'${a.text}\n\n${surahNameFor(a.surah)} · الآية ${s.n(a.ayah)} \n$appShareText';
+26 Dec 21:05	lib/ui/backup_page.dart	replace-no-match	'${a.text}\n\n${surahNameFor(a.surah)} · الآية ${s.n(a.ayah)} \n$appShareText';
+26 Dec 21:05	lib/ui/khatma_page.dart	replace-no-match	'ملاحظة على ${_names[ayah.surah] ?? ''} · ${Settings.instance.n(ayah.ayah)}',
+26 Dec 21:05	lib/ui/quran_page.dart	replace-no-match	'ملاحظة على ${_names[ayah.surah] ?? ''} · ${Settings.instance.n(ayah.ayah)}',
+26 Dec 21:05	lib/ui/backup_page.dart	replace-no-match	'ملاحظة على ${_names[ayah.surah] ?? ''} · ${Settings.instance.n(ayah.ayah)}',
+26 Dec 22:01	lib/ui/home_ayah_card.dart	replace-no-match	  String _reference = '';
+26 Dec 22:01	lib/ui/home_ayah_card.dart	replace-no-match	        _reference = d.reference ?? '';
+26 Dec 22:18	lib/data/saved_messages.dart	replace-no-match	  SavedMessage get _saved => SavedMessage(
+26 Dec 22:18	lib/ui/daily_message_page.dart	replace-no-match	  SavedMessage get _saved => SavedMessage(
+26 Dec 22:18	lib/data/daily_message.dart	replace-no-match	  SavedMessage get _saved => SavedMessage(
+26 Dec 22:20	lib/data/content.dart	assert	assert failed |     String name = '';
+26 Dec 22:20	lib/ui/home_ayah_card.dart	assert	assert failed |     String name = '';
+26 Dec 22:53	lib/ui/shell.dart	replace-no-match	import 'widgets.dart';
+26 Dec 22:53	lib/main.dart	replace-no-match	import 'widgets.dart';
+26 Dec 22:53	lib/ui/shell.dart	replace-no-match	import 'widgets.dart';
+26 Dec 22:53	lib/main.dart	replace-no-match	import 'widgets.dart';
+26 Dec 22:53	lib/ui/shell.dart	replace-no-match	    await ReadingLog.instance.init();
+26 Dec 22:53	lib/main.dart	replace-no-match	    await ReadingLog.instance.init();
+26 Dec 22:53	lib/ui/shell.dart	replace-no-match	import 'data/reading_log.dart';
+26 Dec 22:53	lib/main.dart	replace-no-match	import 'data/reading_log.dart';
+26 Dec 22:53	lib/ui/shell.dart	assert	assert failed |     'هذا الأسبوع': 'This week',
+26 Dec 22:53	lib/main.dart	assert	assert failed |     'هذا الأسبوع': 'This week',
+26 Dec 22:53	lib/core/strings.dart	replace-no-match	import '../core/strings.dart';
+26 Dec 22:53	lib/ui/daily_hifz_sheet.dart	replace-no-match	import '../core/strings.dart';
+26 Dec 22:53	lib/ui/shell.dart	replace-no-match	import '../core/strings.dart';
+26 Dec 23:34	lib/ui/home_page.dart	assert	assert failed |     'هذا الأسبوع': 'This week',
+27 Dec 10:34	lib/ui/quran_page.dart	replace-no-match	import 'package:iqra/ui/quran_page.dart'
+27 Dec 10:34	lib/ui/quran_page.dart	assert	assert failed |     expect(a.currentAyah, 255);
+27 Dec 10:35	pubspec.yaml	replace-no-match	version: 1.3.17+30
+27 Dec 10:51	lib/ui/reader_chrome.dart	replace-no-match	                      Container(color: widget.barColor, child: child),
+27 Dec 10:51	lib/ui/reader_chrome.dart	replace-no-match	                      _fade(night: night, fromTop: false),
+27 Dec 10:51	lib/ui/reader_chrome.dart	replace-no-match	        topBackingExtra: _topBacking(context, toolbarH),
+27 Dec 11:55	lib/core/strings.dart	assert	assert failed |                   _Stat(Tr.t('بقي'), dayCountPhrase(k.daysLeft, latin: s.latinDigits)),
+27 Dec 11:56	lib/core/format.dart	assert	assert failed |                 // The count grammar, not a ternary on 1: 21 takes a singular
+27 Dec 14:12	lib/core/settings.dart	replace-no-match	    if (v != true) return;
+27 Dec 14:16	android/app/src/main/res/values/colors.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/drawable/launch_background.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/drawable-v21/launch_background.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/values-v31/styles.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/values/colors.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/drawable/launch_background.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/drawable-v21/launch_background.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/values-v31/styles.xml	replace-no-match	<item android:drawable="@color/iqra_canvas" />
+27 Dec 14:16	android/app/src/main/res/values/colors.xml	replace-no-match	<item name="android:windowSplashScreenBackground">@color/iqra_canvas</item>
+27 Dec 14:16	android/app/src/main/res/drawable/launch_background.xml	replace-no-match	<item name="android:windowSplashScreenBackground">@color/iqra_canvas</item>
+27 Dec 14:16	android/app/src/main/res/drawable-v21/launch_background.xml	replace-no-match	<item name="android:windowSplashScreenBackground">@color/iqra_canvas</item>
+27 Dec 14:16	android/app/src/main/res/values-v31/styles.xml	replace-no-match	<item name="android:windowSplashScreenBackground">@color/iqra_canvas</item>
+27 Dec 14:32	lib/ui/welcome_page.dart	replace-no-match	                  const SizedBox(height: WelcomeMetrics.sublineToButton),
+27 Dec 14:32	lib/ui/welcome_page.dart	replace-no-match	  static const double sublineToButton = 20;
+27 Dec 15:03	lib/ui/more_page.dart	replace-no-match	    show shareAyahImage, shareAyah, openReader, TafsirPage;
+27 Dec 15:03	lib/ui/daily_message_page.dart	replace-no-match	    show shareAyahImage, shareAyah, openReader, TafsirPage;
+27 Dec 18:26	lib/core/strings.dart	replace-no-match	    '{n} تنبيه في اليوم، وكل تنبيه بآية مختلفة — مش نفس الآية مرتين.':
+27 Dec 18:26	lib/ui/prayer_page.dart	replace-no-match	    '{n} تنبيه في اليوم، وكل تنبيه بآية مختلفة — مش نفس الآية مرتين.':
+27 Dec 18:27	lib/ui/prayer_page.dart	replace-no-match	//  0  off, the shipping state
+27 Dec 18:27	lib/ui/prayer_page.dart	replace-no-match	              onTap: () {},
+27 Dec 19:18	lib/ui/prayer_page.dart	replace-no-match	    Tr.t('الأول'),
+27 Dec 19:18	android/app/src/main/kotlin/app/iqra/iqra/MainActivity.kt	replace-no-match	for (i in 0..3) AdhanService.prepare(this, i, preview = true)
+27 Dec 19:26	lib/data/notifications.dart	replace-no-match	    // The cap takes the day's earliest windows, so "two a day" means after Fajr
+27 Dec 19:34	lib/ui/home_page.dart	replace-no-match	SectionHeader(Tr.t('آية اليوم — تتبدّل مع وقتك')),
+27 Dec 19:34	lib/main.dart	replace-no-match	SectionHeader(Tr.t('آية اليوم — تتبدّل مع وقتك')),
+27 Dec 19:35	lib/core/strings.dart	replace-no-match	'Show the prayer's verse in notifications'
+27 Dec 19:37	lib/data/daily_hifz.dart	replace-no-match	_message?.slot ?? MessageSlot.afterFajr
+27 Dec 19:37	lib/ui/home_ayah_card.dart	replace-no-match	_message?.slot ?? MessageSlot.afterFajr
+27 Dec 19:39	lib/ui/widgets.dart	replace-no-match	  const PrayerStrip({
+27 Dec 19:39	lib/ui/widgets.dart	replace-no-match	  /// How long before and after the adhan a prayer stays red: the half hour he
+27 Dec 19:39	lib/ui/widgets.dart	replace-no-match	          final bool inWindow =
+27 Dec 19:45	lib/ui/widgets.dart	replace-no-match	  final String? errorMessage;
+27 Dec 19:45	lib/ui/widgets.dart	replace-no-match	  /// The ring's diameter, in dp. 84 read as a badge; the count inside it is the
+27 Dec 19:45	lib/ui/widgets.dart	replace-no-match	    final t = Theme.of(context).textTheme;
+27 Dec 19:51	lib/ui/guide_page.dart	replace-no-match	            Tr.t('صفحة لكل جزء من التطبيق. افتح الصفحة التي تريدها.'),
+27 Dec 19:51	lib/core/strings.dart	replace-no-match	            Tr.t('صفحة لكل جزء من التطبيق. افتح الصفحة التي تريدها.'),
+27 Dec 19:51	lib/ui/guide_page.dart	replace-no-match	    const List<String> mustExist = <String>[
+27 Dec 19:51	lib/core/strings.dart	replace-no-match	    const List<String> mustExist = <String>[
+27 Dec 19:54	lib/ui/daily_hifz_sheet.dart	replace-no-match	import 'daily_hifz_sheet.dart';
+27 Dec 19:54	lib/ui/shell.dart	replace-no-match	import 'daily_hifz_sheet.dart';
+27 Dec 19:54	lib/ui/shell.dart	replace-no-match	import '../data/daily_hifz.dart';
+27 Dec 19:54	lib/core/strings.dart	replace-no-match	import '../data/daily_hifz.dart';
+27 Dec 19:54	lib/data/release_notes.dart	replace-no-match	import '../data/daily_hifz.dart';
+27 Dec 19:54	lib/core/strings.dart	replace-no-match	import '../data/daily_hifz.dart';
+27 Dec 20:06	lib/ui/daily_hifz_sheet.dart	replace-no-match	'أحسنت وبارك الله فيك': 'Well done, may Allah bless you',
+27 Dec 20:06	lib/core/strings.dart	replace-no-match	'أحسنت وبارك الله فيك': 'Well done, may Allah bless you',
+27 Dec 20:06	lib/ui/hifz_page.dart	replace-no-match	'أحسنت وبارك الله فيك': 'Well done, may Allah bless you',
+27 Dec 20:06	lib/ui/daily_hifz_sheet.dart	replace-no-match	              if (h.memorised.isNotEmpty) ...<Widget>[
+27 Dec 20:06	lib/core/strings.dart	replace-no-match	              if (h.memorised.isNotEmpty) ...<Widget>[
+27 Dec 20:06	lib/ui/hifz_page.dart	replace-no-match	              if (h.memorised.isNotEmpty) ...<Widget>[
+27 Dec 20:09	lib/core/strings.dart	replace-no-match	  test('the spacing doubles and stops at a month', () async {
+27 Dec 20:10	lib/ui/daily_hifz_sheet.dart	replace-no-match	                      style: _pairStyle(context),
+27 Dec 20:10	lib/ui/daily_hifz_sheet.dart	replace-no-match	                Row(
+27 Dec 20:10	lib/ui/daily_hifz_sheet.dart	replace-no-match	                          if (!context.mounted) return;
+27 Dec 20:15	lib/ui/hifz_page.dart	replace-no-match	  static String _range(HifzItem item, Settings s) =>
+27 Dec 20:15	lib/ui/quran_page.dart	replace-no-match	  static String _range(HifzItem item, Settings s) =>
+27 Dec 20:15	lib/core/strings.dart	replace-no-match	  static String _range(HifzItem item, Settings s) =>
+27 Dec 20:15	lib/ui/hifz_page.dart	replace-no-match	/// The row's fixed measures
+27 Dec 20:15	lib/ui/quran_page.dart	replace-no-match	/// The row's fixed measures
+27 Dec 20:15	lib/core/strings.dart	replace-no-match	/// The row's fixed measures
+27 Dec 20:15	lib/ui/hifz_page.dart	replace-no-match	    'الآيات {a}–{b}': 'Ayahs {a}-{b}',
+27 Dec 20:15	lib/ui/quran_page.dart	replace-no-match	    'الآيات {a}–{b}': 'Ayahs {a}-{b}',
+27 Dec 20:15	lib/core/strings.dart	replace-no-match	    'الآيات {a}–{b}': 'Ayahs {a}-{b}',
+27 Dec 20:23	lib/ui/guide_page.dart	replace-no-match	  GuideSection('الختمة والحفظ', <String>[
+27 Dec 20:23	lib/core/strings.dart	replace-no-match	  GuideSection('الختمة والحفظ', <String>[
+27 Dec 20:24	lib/ui/hifz_page.dart	replace-no-match	      return late > 0
+27 Dec 20:24	lib/core/strings.dart	replace-no-match	      return late > 0
+27 Dec 20:27	lib/ui/reader_chrome.dart	assert	assert failed |     final TextStyle titleStyle = (tt.titleLarge ?? const TextStyle()).copyWith(
+27 Dec 20:39	lib/ui/daily_hifz_sheet.dart	replace-no-match	child: Text(Tr.t('محتاج أراجعه')),
+27 Dec 20:39	lib/ui/hifz_page.dart	replace-no-match	child: Text(Tr.t('محتاج أراجعه')),
+27 Dec 20:39	lib/ui/daily_hifz_sheet.dart	replace-no-match	          // «يحتاج مراجعة» while the button says «محتاج أراجعه» teaches a
+27 Dec 20:39	lib/ui/hifz_page.dart	replace-no-match	          // «يحتاج مراجعة» while the button says «محتاج أراجعه» teaches a
+27 Dec 20:39	lib/ui/daily_hifz_sheet.dart	replace-no-match	'«حفظته» يبعد السؤال، و«محتاج أراجعه» يرجّعه غدًا.',
+27 Dec 20:39	lib/ui/hifz_page.dart	replace-no-match	'«حفظته» يبعد السؤال، و«محتاج أراجعه» يرجّعه غدًا.',
+27 Dec 20:49	lib/ui/hifz_page.dart	replace-no-match	class _HifzEditorState extends State<HifzEditorDialog> {
+27 Dec 20:49	lib/ui/quran_page.dart	replace-no-match	  /// Gold for the interface themes, chosen by the theme's brightness.
+27 Dec 20:49	packages/iqra_theme/lib/src/tokens.dart	replace-no-match	  /// Gold for the interface themes, chosen by the theme's brightness.
+27 Dec 20:50	lib/core/format.dart	replace-no-match	'd': fmtGregorian(item.memorisedAt!, latin: s.latinDigits),
+27 Dec 20:50	lib/ui/hifz_page.dart	replace-no-match	'd': fmtGregorian(item.memorisedAt!, latin: s.latinDigits),
+27 Dec 20:50	lib/core/format.dart	replace-no-match	'd': fmtGregorian(item.lastReviewedAt!, latin: s.latinDigits),
+27 Dec 20:50	lib/ui/hifz_page.dart	replace-no-match	'd': fmtGregorian(item.lastReviewedAt!, latin: s.latinDigits),
+28 Dec 00:52	lib/data/bookmarks.dart	replace-no-match	class Bookmarks extends ChangeNotifier {
+28 Dec 00:52	lib/data/notes.dart	replace-no-match	class Bookmarks extends ChangeNotifier {
+28 Dec 00:52	lib/data/bookmarks.dart	replace-no-match	class Notes extends ChangeNotifier {
+28 Dec 00:52	lib/data/notes.dart	replace-no-match	class Notes extends ChangeNotifier {
+28 Dec 01:15	lib/ui/quran_page.dart	replace-no-match	        if (!sameLine && rb.center.dy < r.center.dy) {
+28 Dec 01:15	lib/ui/quran_page.dart	replace-no-match	        } else if (!sameLine && rb.center.dy > r.center.dy) {
+28 Dec 01:17	lib/ui/quran_page.dart	replace-no-match	    // Rects a medallion cut back vertically keep their shorter edge: the
+28 Dec 01:17	lib/ui/quran_page.dart	replace-no-match	      if (trimmedVertically[i] || trimmedVertically[j]) continue;
+28 Dec 01:17	lib/ui/quran_page.dart	replace-no-match	    return AyahMarkLayout(
+28 Dec 01:17	lib/ui/quran_page.dart	replace-no-match	    Path path = Path();
+28 Dec 02:26	lib/ui/quran_page.dart	replace-no-match	  void _onPageTap(BuildContext context, Offset global, MushafSection sec) {
+28 Dec 21:17	lib/ui/prayer_page.dart	assert	assert failed |               // The licences of the packages the app is built on. Flutter puts

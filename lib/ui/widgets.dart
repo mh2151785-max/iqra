@@ -1,0 +1,773 @@
+// Shared widgets from the design system. Every screen builds from these.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import '../core/format.dart';
+import '../core/settings.dart';
+import '../core/strings.dart';
+import '../data/prayer.dart';
+import 'direction.dart';
+
+class IqraCard extends StatelessWidget {
+  const IqraCard({
+    super.key,
+    required this.child,
+    this.padding,
+    this.onTap,
+    this.color,
+  });
+  final Widget child;
+  final EdgeInsets? padding;
+  final VoidCallback? onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final radius = BorderRadius.circular(IqraRadius.rLg);
+    return Material(
+      color: color ?? p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: p.hairline),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        splashColor: Colors.transparent,
+        highlightColor: p.surfaceSunken.withAlpha(90),
+        child: Padding(
+          padding: padding ?? const EdgeInsets.all(IqraSpace.s5),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// One text block, one step.
+///
+/// The owner's rule, given on 27 December after reading a screen where a card's
+/// title was 17 and the line under it was 12: «عايز: كل النصوص اللي جنب بعض في
+/// نفس المكان بنفس الحجم ونفس الوزن، والقاعدة تتطبق على كل الشاشات مش شاشة
+/// واحدة». So a block of text - a card's title and the line under it, a section
+/// header and the title of the card it heads - is set at one size and one
+/// weight, and only the ink tells its lines apart.
+///
+/// It lives here, once, so that a screen added later cannot pick its own pair.
+abstract final class IqraPair {
+  /// The block's step, and its weight: the card-title step.
+  static TextStyle? title(BuildContext context) =>
+      Theme.of(context).textTheme.titleLarge;
+
+  /// The line under a title: the same size, a lighter weight, another ink.
+  ///
+  /// The owner settled the weight on 27 December, after seeing both lines at
+  /// w600: «أخف. نفس الحجم بالظبط، ووزن أخف للسطر التاني. سطرين تقيلين تحت بعض
+  /// بيموّتوا التسلسل». So the size stays equal - that was the complaint - and
+  /// the rank is carried by weight and ink, never by shrinking the line.
+  static TextStyle? line(BuildContext context, Color color) =>
+      title(context)?.copyWith(color: color, fontWeight: FontWeight.w400);
+}
+
+class SectionHeader extends StatelessWidget {
+  const SectionHeader(this.title, {super.key, this.action, this.onAction});
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: IqraSpace.s6, bottom: IqraSpace.s3),
+      child: Row(
+        children: <Widget>[
+          // Flexible, because a section can carry a longer title once it has
+          // something to say: «متابعة القراءة» beside «المصحف» overflowed a
+          // 390 dp screen by 26 px the moment a reading position existed. The
+          // weight is 100 to 1 so the title takes only what it needs and the
+          // action stays exactly where it always was.
+          Flexible(
+            flex: 100,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  title,
+                  style: t.headlineMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 5),
+                Container(
+                  width: 18,
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: p.accent,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(flex: 1),
+          if (action != null && onAction != null)
+            TextButton(
+              onPressed: onAction,
+              child: Row(
+                children: <Widget>[
+                  Text(action!),
+                  chevronForward(context, size: 16),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class ProgressLine extends StatelessWidget {
+  const ProgressLine(this.value, {super.key, this.color});
+  final double value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: LinearProgressIndicator(
+        value: value.clamp(0, 1),
+        minHeight: 4,
+        backgroundColor: p.surfaceSunken,
+        valueColor: AlwaysStoppedAnimation<Color>(color ?? p.prayerNext),
+      ),
+    );
+  }
+}
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
+  final IconData icon;
+  final String title;
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(IqraSpace.s8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 40, color: p.inkTertiary),
+            const SizedBox(height: IqraSpace.s4),
+            Text(title, style: t.headlineSmall, textAlign: TextAlign.center),
+            const SizedBox(height: IqraSpace.s2),
+            Text(
+              message,
+              style: t.bodyMedium?.copyWith(color: p.inkTertiary),
+              textAlign: TextAlign.center,
+            ),
+            if (actionLabel != null && onAction != null) ...<Widget>[
+              const SizedBox(height: IqraSpace.s5),
+              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ErrorState extends StatelessWidget {
+  const ErrorState({
+    super.key,
+    required this.title,
+    required this.message,
+    this.onRetry,
+    this.retryLabel = 'إعادة المحاولة',
+  });
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+  final String retryLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(IqraSpace.s7),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(Icons.error_outline, size: 36, color: p.error),
+            const SizedBox(height: IqraSpace.s4),
+            Text(title, style: t.headlineSmall, textAlign: TextAlign.center),
+            const SizedBox(height: IqraSpace.s2),
+            Text(
+              message,
+              style: t.bodyMedium?.copyWith(color: p.inkTertiary),
+              textAlign: TextAlign.center,
+            ),
+            if (onRetry != null) ...<Widget>[
+              const SizedBox(height: IqraSpace.s5),
+              OutlinedButton(onPressed: onRetry, child: Text(retryLabel)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The one full-colour surface in the app.
+/// The countdown ring's own measures, in dp and sp.
+///
+/// They live together because they move together: the owner compared two frames
+/// at the same scale on 27 December and said 84 -> 100 was not felt - «٨٤ ← ١٠٠
+/// يعني ١٨٪، وده مش محسوس» - so the circle and its two lines are one set of
+/// numbers, and a frame can hold the old set beside the new one at one size.
+class RingMetrics {
+  const RingMetrics({
+    this.diameter = 130,
+    this.count = 26,
+    this.unit = 13,
+  });
+
+  /// The circle's diameter.
+  final double diameter;
+
+  /// The count inside it, and «متبقية» under it.
+  final double count;
+  final double unit;
+
+  /// What ships.
+  static const RingMetrics current = RingMetrics();
+
+  /// The set before 27 December's enlargement: 100 / 20 / 11. Kept so a frame
+  /// can put the two side by side at the same width instead of describing the
+  /// difference in words.
+  static const RingMetrics previous =
+      RingMetrics(diameter: 100, count: 20, unit: 11);
+}
+
+class PrayerHero extends StatelessWidget {
+  const PrayerHero({
+    super.key,
+    required this.label,
+    required this.name,
+    required this.timeText,
+    required this.progress,
+    this.ringText,
+    this.onTap,
+    this.emptyMessage,
+    this.emptyAction,
+    this.onEmptyAction,
+    this.errorMessage,
+    this.onErrorAction,
+    this.metrics = RingMetrics.current,
+  });
+  final String label;
+  final String name;
+  final String timeText;
+  final double progress;
+  final String? ringText;
+  final VoidCallback? onTap;
+  final String? emptyMessage;
+  final String? emptyAction;
+  final VoidCallback? onEmptyAction;
+  final String? errorMessage;
+  final VoidCallback? onErrorAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final bool isEmpty = emptyMessage != null;
+    final bool hasError = errorMessage != null;
+
+    return Container(
+      decoration: BoxDecoration(
+        // Two steps derived from the palette's own hero fill, not two
+        // hand-picked hexes: the card is on every tab, and a colour that lives
+        // in one file and nowhere else is the kind of thing that drifts the
+        // moment the palette moves.
+        gradient: LinearGradient(
+          begin: const Alignment(0.6, -1),
+          end: const Alignment(-0.4, 1),
+          colors: <Color>[
+            Color.lerp(p.heroFill, Colors.white, 0.08)!,
+            Color.lerp(p.heroFill, Colors.black, 0.18)!,
+          ],
+        ),
+        borderRadius: BorderRadius.circular(IqraRadius.rLg),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: isEmpty ? onEmptyAction : (hasError ? onErrorAction : onTap),
+          borderRadius: BorderRadius.circular(IqraRadius.rLg),
+          splashColor: Colors.transparent,
+          highlightColor: Colors.white.withAlpha(18),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 18,
+              vertical: IqraSpace.s5,
+            ),
+            child: Row(
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        isEmpty ? 'المواقيت' : label,
+                        style: t.bodySmall?.copyWith(color: p.heroMuted),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        isEmpty ? 'لم يُحدَّد الموقع' : name,
+                        style: t.displayMedium?.copyWith(color: p.heroInk),
+                      ),
+                      const SizedBox(height: 2),
+                      if (!isEmpty)
+                        Text(
+                          timeText,
+                          style: tabular(
+                            t.headlineMedium!.copyWith(color: p.heroInk),
+                          ),
+                        ),
+                      const SizedBox(height: 6),
+                      if (hasError)
+                        // The alert sits on its own ground rather than as
+                        // coloured text on navy: the pair is what makes it
+                        // readable in both themes.
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: IqraSpace.s3h,
+                            vertical: IqraSpace.s2h,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.heroAlertContainer,
+                            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                          ),
+                          child: Text(
+                            errorMessage!,
+                            style: t.bodySmall?.copyWith(color: p.onHeroAlert),
+                          ),
+                        )
+                      // The remaining time is drawn once, inside the ring. The
+                      // sentence that repeated it in words and the bar along
+                      // the card's edge were the same quantity a second and a
+                      // third time, so they are gone: the ring is the picture
+                      // and the number, and it earns the space.
+                      else if (isEmpty)
+                        Text(
+                          emptyMessage!,
+                          style: t.bodySmall?.copyWith(color: p.heroMuted),
+                        ),
+                    ],
+                  ),
+                ),
+                if (!isEmpty && !hasError) ...<Widget>[
+                  const SizedBox(width: 12),
+                  _Ring(
+                    text: ringText ?? '',
+                    progress: progress,
+                    p: p,
+                    metrics: metrics,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Ring extends StatelessWidget {
+  const _Ring({
+    required this.text,
+    required this.progress,
+    required this.p,
+    required this.metrics,
+  });
+  final String text;
+  final double progress;
+  final IqraPalette p;
+  final RingMetrics metrics;
+
+  /// The floor for the ring's count, in sp.
+  ///
+  /// The count is a number read at arm's length, and the Arabic-Indic pairs
+  /// that carry it are one stroke apart: in a 1080-wide capture the count
+  /// «٢:٣٩» was read as «٣:٣٩» - twice, by two people, in one evening - and the
+  /// digits were right both times. This is a floor, not a design: the ring text
+  /// is the theme's titleSmall (13 sp) and no layout change may take it below
+  /// this, whatever the ring's diameter becomes.
+  static const double minTextSize = 13;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    assert((t.titleSmall?.fontSize ?? 0) >= minTextSize,
+        'the ring count must stay at or above $minTextSize sp: below it the '
+        'Arabic-Indic digits stop being distinguishable at a glance');
+    // 84, not 68: he asked for the ring and its number to read from further
+    // away, and the count inside it is the one number on the card that is read
+    // at a glance. The card's left column is the flexible one, so the ring
+    // grows into the space it does not use.
+    return SizedBox(
+      width: 84,
+      height: 84,
+      child: Stack(
+        alignment: Alignment.center,
+        children: <Widget>[
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _TaperRing(
+                progress: progress.clamp(0, 1),
+                track: Color.alphaBlend(p.heroInk.withOpacity(0.12), p.heroFill),
+                arc: p.heroProgress,
+              ),
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                text,
+                style: tabular(
+                  t.titleSmall!.copyWith(
+                    color: p.heroInk,
+                    fontSize: countSize,
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1),
+              Text(
+                Tr.t('متبقية'),
+                style: t.labelSmall?.copyWith(
+                  color: p.heroMuted,
+                  fontSize: unitSize,
+                  fontWeight: FontWeight.w500,
+                  height: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The ring's form: one arc that swells from a hair at its tail to a head
+/// carrying the light at the progress end, over a thin track for the window
+/// that is left. The direction of time is read from the shape itself, so no
+/// twelve-marker is needed - the thin tail is the start.
+///
+/// Nothing about the card around it moves: the box stays 68 dp, the arc sits on
+/// the same 27.5 dp radius the 68 dp indicator's stroke centre had, and the
+/// count and «متبقية» keep their type sizes and positions inside it.
+class _TaperRing extends CustomPainter {
+  const _TaperRing({
+    required this.progress,
+    required this.track,
+    required this.arc,
+  });
+  final double progress;
+  final Color track;
+  final Color arc;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset centre = Offset(size.width / 2, size.height / 2);
+    final double elapsed = progress.clamp(0.0, 1.0);
+    // The arc was drawn in an 84 dp box, and every number below is that
+    // drawing's own. Scaling the box scales the drawing with it, so a larger
+    // ring is the same ring and not a thicker or thinner one.
+    final double k = size.width / 84.0;
+    final double r = 27.5 * k;
+    canvas.drawCircle(
+      centre,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4 * k
+        ..color = track,
+    );
+    if (elapsed <= 0) return;
+    const int slices = 40;
+    final double sweep = math.pi * 2 * elapsed;
+    for (int i = 0; i < slices; i++) {
+      final double t0 = -math.pi / 2 + sweep * (i / slices);
+      final double t1 = -math.pi / 2 + sweep * ((i + 1.4) / slices);
+      final double f = (i + 0.5) / slices;
+      final double w = (1.2 + 4.6 * math.pow(f, 0.85).toDouble()) * k;
+      canvas.drawArc(
+        Rect.fromCircle(center: centre, radius: r),
+        t0,
+        t1 - t0,
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w
+          ..strokeCap = StrokeCap.round
+          ..color = arc,
+      );
+    }
+    // The light sits on the arc's own leading tip, not on the angle the sweep
+    // nominally ends at. The stroke is drawn as overlapping slices that reach
+    // 1.4 slices past the last one, and each slice carries a round cap that
+    // reaches half a stroke width further along the path, so the painted end
+    // is about six degrees past the sweep's angle at this radius. Placing the
+    // dot at the sweep's angle left it sitting behind the line's end, and at a
+    // radius larger than the stroke's half width it stood proud of the ring.
+    // Now its centre is the painted tip and its edge is the stroke's edge.
+    final double headW = (1.2 + 4.6) * k; // the last slice's width
+    final double overshoot = sweep * 0.4 / slices; // the 1.4-slice window
+    final double capAngle = (headW / 2) / r; // the round cap, as an angle
+    final double tipA = -math.pi / 2 + sweep + overshoot + capAngle;
+    final Offset head =
+        centre + Offset(math.cos(tipA) * r, math.sin(tipA) * r);
+    final double dotR = headW / 2;
+    canvas.drawCircle(
+      head,
+      dotR * 1.7,
+      Paint()
+        ..color = arc.withOpacity(0.40)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, dotR * 0.9),
+    );
+    canvas.drawCircle(head, dotR, Paint()..color = const Color(0xFFFFF1E4));
+  }
+
+  @override
+  bool shouldRepaint(covariant _TaperRing old) =>
+      old.progress != progress || old.arc != arc || old.track != track;
+}
+
+/// Five columns: past, current, next.
+class PrayerStrip extends StatelessWidget {
+  const PrayerStrip({
+    super.key,
+    required this.times,
+    required this.current,
+    required this.next,
+  });
+  final Map<String, DateTime> times;
+  final String? current;
+  final String next;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    // A decision, not an accident: the strip is the five prayers. The prayer
+    // tab's table is the day and carries six rows, because الشروق ends the
+    // dawn window and a man needs to see where fajr stops. Two counts, two
+    // questions - "when do I pray" here, "what shape is the day" there - and
+    // `prayer_counts_test` holds each to its own number.
+    //
+    // The list is derived from the enum rather than typed out again, so the
+    // names cannot drift from the labels the table uses and sunrise cannot
+    // reappear here by a copy-paste.
+    final List<PrayerSlot> order =
+        PrayerSlot.values.where((PrayerSlot s) => s.isPrayer).toList();
+    return IqraCard(
+      padding: const EdgeInsets.symmetric(
+        vertical: IqraSpace.s3h,
+        horizontal: IqraSpace.s2h,
+      ),
+      child: Row(
+        children: order.map((PrayerSlot e) {
+          final key = e.key;
+          final isNext = next == key;
+          // The next prayer is measured from its own instant, which may be
+          // tomorrow's: today's row for that name is already behind him.
+          final at = isNext && nextAt != null ? nextAt : times[key];
+          final isCurrent = current == key;
+          // The same two marks the prayer table uses, from the same two
+          // tokens: the current window in currentMark, the next prayer in
+          // nextMark. This strip used to paint the next prayer with the brand
+          // accent and leave the current window as plain ink, so at this size
+          // all five columns read as one navy and the current prayer could not
+          // be found at all.
+          //
+          // Colour is not the only cue, because at 11 sp a colour difference is
+          // the first thing to go: the current column carries a dot beside its
+          // name, the same mark the table puts on the row it calls «الآن».
+          final Color color = isCurrent
+              ? p.currentMark
+              : isNext
+                  ? p.nextMark
+                  : p.ink;
+          final Color nameColor = isCurrent
+              ? p.currentMark
+              : isNext
+                  ? p.nextMark
+                  : p.inkTertiary;
+          return Expanded(
+            child: Column(
+              children: <Widget>[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Flexible(
+                      child: Text(
+                        Tr.t(e.ar),
+                        overflow: TextOverflow.clip,
+                        maxLines: 1,
+                        style: t.labelSmall?.copyWith(
+                          color: nameColor,
+                          fontWeight:
+                              isCurrent || isNext ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                // The current window used to be marked by a 3 dp dot set in
+                // front of the prayer's name. At 11 sp it read as a stray
+                // glyph inside the time beside it - he saw «٠ ١١:٥٧ ص» and
+                // asked what it was. A short rule under the name says the same
+                // thing without ever looking like a character.
+                if (isCurrent)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2, bottom: 1),
+                    child: Container(
+                      width: 14,
+                      height: 2,
+                      decoration: BoxDecoration(
+                        color: p.currentMark,
+                        borderRadius: BorderRadius.circular(1),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  at == null
+                      ? '—'
+                      : fmtTimeZoned(at,
+                          latin: Settings.instance.latinDigits),
+                  style: tabular(
+                    t.titleSmall!.copyWith(
+                      color: color,
+                      fontSize: 14,
+                      fontWeight:
+                          isCurrent || isNext ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+}
+
+/// Set once at app start from Settings, so widgets stay const-friendly.
+
+
+/// The app's one selectable pill: the shape used for a choice between a few
+/// options - morning/evening, the tasbih dhikr, its target, the khatma length.
+/// It was a private copy in the adhkar page while three other screens used
+/// Material's ChoiceChip, which paints its own check mark and ignores the
+/// Midad palette. One control, one look, one tap target.
+class IqraPill extends StatelessWidget {
+  const IqraPill({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.stretch = false,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// True when the pill is placed in a Row inside an Expanded and should fill
+  /// the width it is given; false when it sits in a Wrap and sizes to its text.
+  final bool stretch;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+        onTap: onTap,
+        // One control in two states, not two widgets that look related. The
+        // same height, the same padding, the same corner radius, the same text
+        // size and the same weight on both; only the fill and the ink change.
+        // He saw the old pair on the phone - «نفس مشكلة الزرارين شكلهم وحش» -
+        // and named every difference: the selected one taller, a stadium that
+        // read as an egg, a heavier label, a 1.4 dp border against a 1 dp one.
+        // The radius is a quarter of the control's own height rather than half
+        // of it, which is what turned the filled state into a lozenge.
+        child: AnimatedContainer(
+          duration: IqraDuration.fast,
+          padding: EdgeInsets.symmetric(
+            vertical: IqraSpace.s3h,
+            horizontal: stretch ? 0 : IqraSpace.s4,
+          ),
+          // Alignment only when the pill is asked to fill its slot. A Container
+          // with an alignment expands to the widest constraint it is given, so
+          // a pill in a Wrap took the whole row and every pair of pills stacked
+          // as two full-width bars instead of sitting side by side.
+          alignment: stretch ? Alignment.center : null,
+          decoration: BoxDecoration(
+            color: selected ? p.prayerNext : Colors.transparent,
+            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+            border: Border.all(
+              color: selected ? p.prayerNext : p.borderControl,
+              width: 1,
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.labelLarge?.copyWith(
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : p.inkSecondary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

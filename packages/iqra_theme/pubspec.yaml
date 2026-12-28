@@ -1,0 +1,39 @@
+name: iqra_theme
+description: IQRA / Midad design language - colour schemes, type scale and component themes.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+  flutter: ">=3.27.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  fonts:
+    - family: IBMPlexSansArabic
+      fonts:
+        - asset: fonts/IBMPlexSansArabic-Regular.ttf
+          weight: 400
+        - asset: fonts/IBMPlexSansArabic-Medium.ttf
+          weight: 500
+        - asset: fonts/IBMPlexSansArabic-Bold.ttf
+          weight: 700
+    - family: IqraNaskh
+      fonts:
+        - asset: fonts/IqraNaskh-Regular.ttf
+          weight: 400
+    # The face the Madinah mushaf is printed in. Shipped whole and unmodified:
+    # the publisher's terms do not allow a subset or an edited glyph.
+    - family: UthmanicHafs
+      fonts:
+        - asset: fonts/UthmanicHafs1Ver18.ttf
+          weight: 400
+    # The wordmark face on the launch screen: Cormorant Garamond, SIL OFL 1.1,
+    # shipped unmodified. One variable file covers the weights the wordmark
+    # might want, so the weight is a number in the code and not another asset.
+    - family: CormorantGaramond
+      fonts:
+        - asset: fonts/CormorantGaramond-VariableFont_wght.ttf

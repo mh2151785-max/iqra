@@ -1,0 +1,3740 @@
+// Quran: hub, index, reader, tafsir, search, reciters.
+import 'dart:async';
+
+import '../core/app_links.dart';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import '../core/format.dart';
+import '../core/settings.dart';
+import '../core/strings.dart';
+import '../data/audio.dart';
+import '../data/bookmarks.dart';
+import '../data/content.dart';
+import '../data/khatma.dart';
+import '../data/notes.dart';
+import 'divisions_page.dart';
+import 'hifz_page.dart';
+import 'khatma_page.dart';
+import 'mushaf_pagination.dart';
+import 'player_page.dart';
+import 'widgets.dart';
+import 'direction.dart';
+
+class QuranPage extends StatefulWidget {
+  const QuranPage({super.key});
+  @override
+  State<QuranPage> createState() => _QuranPageState();
+}
+
+class _QuranPageState extends State<QuranPage> {
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final s = Settings.instance;
+    return SafeArea(
+      bottom: false,
+      child: AnimatedBuilder(
+        animation: Listenable.merge(<Listenable>[s, AudioService.instance]),
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Text('القرآن', style: t.displaySmall),
+                const Spacer(),
+                IconButton(
+                  onPressed: () => _push(context, const SearchPage()),
+                  icon: const Icon(Icons.search, size: 23),
+                ),
+              ],
+            ),
+            IqraCard(
+              onTap: () => openReader(context),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 52,
+                    height: 68,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: context.midad.surfaceSunken,
+                      borderRadius: BorderRadius.circular(IqraRadius.rXs),
+                      border: Border.all(color: context.midad.hairline),
+                    ),
+                    child: Text(s.n(s.lastPage),
+                        style: TextStyle(
+                            fontFamily: IqraFonts.mushaf,
+                            fontSize: IqraType.h3.size,
+                            color: context.midad.ink)),
+                  ),
+                  const SizedBox(width: IqraSpace.s4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(s.lastSurah == null ? 'ابدأ من الفاتحة' : 'متابعة القراءة',
+                            style: t.headlineMedium),
+                        const SizedBox(height: 2),
+                        Text(
+                          s.lastSurah == null
+                              ? 'لم تُسجّل موضعًا بعد'
+                              : 'صفحة ${s.n(s.lastPage)} · الآية ${s.n(s.lastAyah ?? 1)}',
+                          style: t.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  chevronForward(context, size: 20),
+                ],
+              ),
+            ),
+            const SizedBox(height: IqraSpace.s3),
+            Row(
+              children: <Widget>[
+                _tile(context, Icons.list_alt, 'الفهرس', p.prayerNext,
+                    () => _push(context, const IndexPage())),
+                const SizedBox(width: IqraSpace.s3),
+                _tile(context, Icons.search, 'البحث', p.prayerNext,
+                    () => _push(context, const SearchPage())),
+              ],
+            ),
+            const SizedBox(height: IqraSpace.s3),
+            Row(
+              children: <Widget>[
+                _tile(context, Icons.bookmark_border, 'العلامات', p.prayerNext,
+                    () => _push(context, const BookmarksPage())),
+                const SizedBox(width: IqraSpace.s3),
+                _tile(context, Icons.edit_note, 'الملاحظات', p.prayerNext,
+                    () => _push(context, const NotesPage())),
+              ],
+            ),
+            const SizedBox(height: IqraSpace.s3),
+            Row(
+              children: <Widget>[
+                _tile(context, Icons.school_outlined, 'الحفظ', p.prayerNext,
+                    () => _push(context, const HifzPage())),
+              ],
+            ),
+            SectionHeader('التلاوة'),
+            IqraCard(
+              onTap: () => _push(context, const RecitersPage()),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: p.surfaceSunken,
+                      borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                    ),
+                    child: Icon(Icons.mic_none, color: p.prayerNext),
+                  ),
+                  const SizedBox(width: IqraSpace.s4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('القراء', style: t.titleLarge),
+                        Text(
+                          RecitationCatalogue.instance.complete.isEmpty
+                              ? 'جارٍ تحميل القائمة…'
+                              : '${Settings.instance.n(RecitationCatalogue.instance.complete.length)} تلاوة · بث مباشر',
+                          style: t.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  chevronForward(context, size: 20),
+                ],
+              ),
+            ),
+            if (AudioService.instance.recitation != null) ...<Widget>[
+              const SizedBox(height: IqraSpace.s3),
+              MiniPlayer(onTap: () => _push(context, const PlayerPage())),
+            ],
+            SectionHeader('الختمة'),
+            IqraCard(
+              onTap: () => _push(context, const KhatmaPage()),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: p.surfaceSunken,
+                      borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                    ),
+                    child: Icon(Icons.auto_stories_outlined, color: p.accent),
+                  ),
+                  const SizedBox(width: IqraSpace.s4),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('الختمة', style: t.titleLarge),
+                        Text(
+                          !Khatma.instance.hasPlan
+                              ? 'لم تبدأ خطة بعد — ابدأ خطة'
+                              : 'عليك اليوم ${Settings.instance.n(Khatma.instance.todayRemaining)} صفحة · '
+                                  'بقي ${dayCountPhrase(Khatma.instance.daysLeft, latin: Settings.instance.latinDigits)}',
+                          style: t.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  chevronForward(context, size: 20),
+                ],
+              ),
+            ),
+            const SizedBox(height: IqraSpace.s7),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, IconData icon, String label, Color color,
+      VoidCallback? onTap) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Expanded(
+      child: IqraCard(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(vertical: IqraSpace.s4h, horizontal: IqraSpace.s4),
+        child: Column(
+          children: <Widget>[
+            Icon(icon, size: 24, color: color),
+            const SizedBox(height: 6),
+            Text(label,
+                style: t.labelMedium?.copyWith(
+                    color: onTap == null ? p.inkTertiary : p.ink)),
+            if (onTap == null)
+              Text('قريبًا',
+                  style: t.labelSmall?.copyWith(color: p.inkTertiary, fontSize: 9)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static void _push(BuildContext context, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+}
+
+class IndexPage extends StatelessWidget {
+  const IndexPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الفهرس'),
+        actions: <Widget>[
+          IconButton(
+            tooltip: 'الأجزاء والأحزاب',
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const DivisionsPage())),
+            icon: const Icon(Icons.grid_view_outlined, size: 22),
+          ),
+        ],
+      ),
+      body: FutureBuilder<List<Surah>>(
+        future: Content.instance.surahs(),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final list = snap.data ?? const <Surah>[];
+          if (list.isEmpty) {
+            return const EmptyState(
+              icon: Icons.menu_book_outlined,
+              title: 'فهرس المصحف غير متاح',
+              message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+            );
+          }
+          return ListView.separated(
+            itemCount: list.length,
+            separatorBuilder: (_, __) => Divider(height: 1, color: p.hairline),
+            itemBuilder: (context, i) {
+              final s = list[i];
+              return ListTile(
+                onTap: () => openReader(context, surah: s.number),
+                title: Text(s.displayName, style: t.bodyLarge),
+                subtitle: Text('${s.kindAr} · ${Settings.instance.n(s.ayahCount)} آية',
+                    style: t.bodySmall),
+                trailing: MushafLayout.instance.ready
+                    ? Text(
+                        'صفحة ${Settings.instance.n(MushafLayout.instance.pageOfAyah(s.number, 1))}',
+                        style: t.bodySmall)
+                    : null,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+}
+
+/// The reader is a full screen: a mushaf page is a fixed rectangle, and a
+/// bottom navigation bar under it would take height from the page and reflow
+/// the whole mushaf. Every entry point goes through here, on the root
+/// navigator, so the page box - and with it the page count - is the same
+/// however the reader was opened.
+Future<void> openReader(BuildContext context,
+    {int? page, int? surah, int? ayah}) {
+  final NavigatorState nav = Navigator.of(context, rootNavigator: true);
+  final void Function({int? page, int? surah, int? ayah})? jump =
+      ReaderPage.jump;
+  if (ReaderPage.isOpen && jump != null) {
+    // One reader, always. He changes surah from the index the reader itself
+    // opened, and pushing a second reader there stacked one route per surah:
+    // the back button then walked him through every surah he had looked at
+    // instead of out of the reader. So the reader already on the stack is
+    // asked to show the new position, and everything above it is closed.
+    nav.popUntil((Route<dynamic> r) => r.settings.name == ReaderPage.routeName);
+    jump(page: page, surah: surah, ayah: ayah);
+    return Future<void>.value();
+  }
+  return nav.push(MaterialPageRoute<void>(
+      settings: const RouteSettings(name: ReaderPage.routeName),
+      builder: (_) => ReaderPage(page: page, surah: surah, ayah: ayah)));
+}
+
+/// The smallest page box the reader can draw a page in: the card margins and
+/// the page's own padding come off the box before any text is laid out.
+bool _boxTooSmall(BoxConstraints box) =>
+    (box.maxWidth - 24 - 34) <= 0 || (box.maxHeight - 34) <= 0;
+
+/// Shown instead of the page when the box cannot hold one. It names the cause
+/// and offers the cure, because a reader whose system font is too large cannot
+/// act on a description of the problem.
+class _PageBoxTooSmall extends StatelessWidget {
+  const _PageBoxTooSmall({required this.onOpenDisplaySettings});
+  final Future<void> Function() onOpenDisplaySettings;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(IqraSpace.s6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(Icons.text_fields, size: 28, color: p.inkTertiary),
+            const SizedBox(height: IqraSpace.s4),
+            Text(
+              'حجم خطّ الجهاز كبير جدًا على صفحة المصحف، فلا يبقى لها موضع. '
+              'صغّر حجم الخط من إعدادات العرض ثم عُد إلى هنا.',
+              textAlign: TextAlign.center,
+              style: t.bodyMedium?.copyWith(height: 1.7),
+            ),
+            const SizedBox(height: IqraSpace.s4),
+            OutlinedButton(
+              onPressed: onOpenDisplaySettings,
+              child: const Text('إعدادات العرض'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ReaderPage extends StatefulWidget {
+  const ReaderPage({super.key, this.page, this.surah, this.ayah});
+
+  /// The reader's route name, so the recitation path can find the page that is
+  /// already open instead of stacking a second one on top of it.
+  static const String routeName = 'reader';
+
+  /// Whether a reader is on the stack. One is enough: a second copy would show
+  /// the same page twice and leave two back presses to get out.
+  static bool isOpen = false;
+
+  /// The open reader's own way of showing another position. [openReader] calls
+  /// this instead of pushing a second reader, so changing surah replaces the
+  /// page under the reader rather than stacking a route he then has to press
+  /// back through. Null when no reader is mounted.
+  static void Function({int? page, int? surah, int? ayah})? jump;
+  /// A computed page number, when the caller already has one.
+  final int? page;
+
+  /// Otherwise the reader opens at the page that holds this position.
+  final int? surah;
+  final int? ayah;
+
+  @override
+  State<ReaderPage> createState() => _ReaderPageState();
+}
+
+class _ReaderPageState extends State<ReaderPage> {
+  /// The page number is computed from the content, so it does not exist until
+  /// the mushaf has been laid out for this phone's page box.
+  int _page = 1;
+  bool _ready = false;
+  bool _laying = false;
+  /// The ayahs of the page on screen, kept for the app bar's bookmark state.
+  List<Ayah> _ayahs = const [];
+
+  /// The ayah the reader arrived for, lit for a few seconds so "jump to my
+  /// bookmark" lands on something the eye can find on a full page.
+  int? _arrivalSurah;
+  int? _arrivalAyah;
+  Timer? _arrivalTimer;
+
+  /// The ayah the recitation is on right now, and the page that holds it.
+  int? _audioSurah;
+  int? _audioAyah;
+  int? _audioPage;
+
+  /// Following means the page turns itself to keep the reciting ayah in front
+  /// of the reader. Turning a page by hand stops it; the pill brings it back.
+  bool _following = true;
+
+  /// The pager. One page on screen; the hand turns it left and right, which is
+  /// how a mushaf is read. RTL, so the next page comes from the left.
+  late PageController _controller;
+
+  /// True while the app is the one turning the page, so a programmatic turn is
+  /// not mistaken for the reader turning it by hand.
+  bool _programmatic = false;
+
+  /// True when the page on screen is taller than its frame at the current size
+  /// and therefore scrolls. Marked next to the page number, and only there.
+  bool _pageScrolls = false;
+
+  /// Which page holds which ayah, filled from every page frame that loads.
+  /// Following the recitation reads this first, so an ayah already on a loaded
+  /// page costs no database query at all - which matters once the highlight
+  /// moves every few seconds.
+  final Map<String, int> _pageOfAyah = <String, int>{};
+
+  /// The tear-off [openReader] calls, held in a field so dispose can tell
+  /// whether the hook on the class is still this reader's.
+  late final void Function({int? page, int? surah, int? ayah}) _jumpHandler =
+      _jumpTo;
+
+  /// A position asked for before the reader had its pages. Served at the end of
+  /// the first layout.
+  ({int? page, int? surah, int? ayah})? _pendingJump;
+
+  /// Shows another position in this reader, without leaving it. The reader is
+  /// one screen by design: changing surah is a change of page, not a new screen
+  /// to come back from.
+  void _jumpTo({int? page, int? surah, int? ayah}) {
+    if (!_ready) {
+      // The index can be reached before the mushaf index has loaded - the
+      // reader is still opening. Keep the request and serve it when the pages
+      // exist, rather than dropping the surah he chose.
+      _pendingJump = (page: page, surah: surah, ayah: ayah);
+      return;
+    }
+    final int wanted = page ??
+        MushafLayout.instance.pageOfAyah(
+          surah ?? Settings.instance.lastSurah ?? 1,
+          ayah ?? 1,
+        );
+    final int target = wanted.clamp(1, MushafLayout.instance.count);
+    _arrivalTimer?.cancel();
+    setState(() {
+      if (surah != null && ayah != null) {
+        _arrivalSurah = surah;
+        _arrivalAyah = ayah;
+      } else {
+        _arrivalSurah = null;
+        _arrivalAyah = null;
+      }
+    });
+    if (_arrivalAyah != null) {
+      _arrivalTimer = Timer(const Duration(seconds: 6), () {
+        if (mounted) {
+          setState(() {
+            _arrivalSurah = null;
+            _arrivalAyah = null;
+          });
+        }
+      });
+    }
+    _goTo(target, follow: false);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    ReaderPage.isOpen = true;
+    ReaderPage.jump = _jumpHandler;
+    _page = widget.page ?? 1;
+    Notes.instance.addListener(_onNotes);
+    AudioService.instance.addListener(_onAudio);
+    AudioService.instance.followRequest.addListener(_onFollowRequest);
+  }
+
+  void _onNotes() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    // The recitation belongs to this screen: leaving it stops it, and clears
+    // the state so the bar on the Qur'an tab cannot outlive the reader.
+    // Not synchronously: the clear notifies its listeners, and a notify during
+    // unmount marks a widget that listens to the player (the bar on the Qur'an
+    // tab) as needing to build while the tree is locked. That threw as
+    // "setState() called when widget tree was locked" on the densest pages.
+    // A microtask runs after the unmount, so the clear still happens on the
+    // same frame boundary and nothing is left playing.
+    scheduleMicrotask(() => unawaited(AudioService.instance.stopAndClear()));
+    ReaderPage.isOpen = false;
+    if (identical(ReaderPage.jump, _jumpHandler)) ReaderPage.jump = null;
+    _arrivalTimer?.cancel();
+    Notes.instance.removeListener(_onNotes);
+    AudioService.instance.removeListener(_onAudio);
+    AudioService.instance.followRequest.removeListener(_onFollowRequest);
+    if (_ready) _controller.dispose();
+    super.dispose();
+  }
+
+  /// Called on every change of the player. The ayah index itself is computed in
+  /// AudioService from the real timing windows; this only maps it to a page and
+  /// decides whether the page should follow it.
+  /// Where the lines of the page on screen end, in global coordinates. The
+  /// chrome's opaque edge is moved to the next of these below the bar, so a
+  /// line is either fully visible or fully hidden.
+  List<Rect> _lineBoxes = const <Rect>[];
+
+  void _onLineEdges(int page, List<Rect> boxes) {
+    if (!mounted || page != _page) return;
+    if (boxes.length == _lineBoxes.length &&
+        (boxes.isEmpty || boxes.last.bottom == _lineBoxes.last.bottom)) {
+      return;
+    }
+    setState(() => _lineBoxes = boxes);
+  }
+
+  /// Where the page box ends, measured from the screen's bottom edge.
+  ///
+  /// The reader reserves this much under the page in both bar states, so the
+  /// strip the recitation banner occupies never sits on a line. A control that
+  /// floats at the page's foot has to be placed against the same number, and
+  /// the chrome's foreground layer measures from the screen, not from the page.
+  double _pageFootInset(BuildContext context) =>
+      math.max(70.0, MediaQuery.viewPaddingOf(context).bottom);
+
+  /// How far the top bar's opaque backing reaches past the bar to land in a gap
+  /// between two lines. Zero when the page's lines are not known yet: a bar
+  /// that stops at its own edge for one frame is better than a bar that jumps.
+  double _topBacking(BuildContext context, double toolbarH) {
+    if (_lineEdges.isEmpty) return 0;
+    final double barBottom =
+        _topBarBottom > 0 ? _topBarBottom : MediaQuery.paddingOf(context).top + toolbarH;
+    for (final double e in _lineEdges) {
+      if (e > barBottom) return e - barBottom;
+    }
+    return 0;
+  }
+
+  /// Measures the top bar once per frame it changes. Cheap, and it is the only
+  /// way to know where the bar really ends: its height follows the title and
+  /// the meta line, which wrap.
+  void _measureTopBar() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final RenderObject? ro = _topBarKey.currentContext?.findRenderObject();
+      if (ro is! RenderBox) return;
+      final double bottom = ro.localToGlobal(Offset.zero).dy + ro.size.height;
+      if ((bottom - _topBarBottom).abs() < 0.01) return;
+      setState(() => _topBarBottom = bottom);
+    });
+  }
+
+  /// Where the lines of the page on screen end, in global coordinates. The
+  /// chrome's opaque edge is moved to the next of these below the bar, so a
+  /// line is either fully visible or fully hidden.
+  List<double> _lineEdges = const <double>[];
+
+  void _onLineEdges(int page, List<double> edges) {
+    if (!mounted || page != _page) return;
+    if (edges.length == _lineEdges.length &&
+        (edges.isEmpty || edges.last == _lineEdges.last)) {
+      return;
+    }
+    setState(() => _lineEdges = edges);
+  }
+
+  /// How far the top bar's opaque backing reaches past the bar to land in a gap
+  /// between two lines. Zero when the page's lines are not known yet: a bar
+  /// that stops at its own edge for one frame is better than a bar that jumps.
+  double _topBacking(BuildContext context, double toolbarH) {
+    if (_lineEdges.isEmpty) return 0;
+    final double barBottom = MediaQuery.paddingOf(context).top + toolbarH;
+    for (final double e in _lineEdges) {
+      if (e > barBottom) return e - barBottom;
+    }
+    return 0;
+  }
+
+  /// The recitation flow chose a surah. Following is turned back on and the
+  /// page moves to the surah's first ayah before the timings even resolve, so
+  /// the reader is looking at the right page when the voice starts.
+  void _onFollowRequest() {
+    final int? surah = AudioService.instance.followRequest.value;
+    if (surah == null || !mounted) return;
+    AudioService.instance.followRequest.value = null;
+    setState(() => _following = true);
+    _chromeKey.currentState?.show();
+    _jumpTo(surah: surah, ayah: 1);
+  }
+
+  void _onAudio() {
+    final AudioService a = AudioService.instance;
+    final int? surah = a.surah;
+    final int? ayah = a.currentAyah;
+    // The reader follows the recitation only while the player is actually
+    // playing. Stopping the recitation used to leave the last position behind
+    // and it kept dragging the page back: the player reports position zero when
+    // it stops, the index computation reads that as the surah's first ayah, and
+    // the page was moved to it again - so picking another surah after a stop
+    // landed on the recitation's page instead of the one he asked for.
+    if (!a.isPlaying || surah == null || ayah == null || !a.hasHighlight) {
+      if (_audioAyah != null && mounted) {
+        setState(() {
+          _audioSurah = null;
+          _audioAyah = null;
+          _audioPage = null;
+        });
+      }
+      return;
+    }
+    if (surah == _audioSurah && ayah == _audioAyah) return;
+    _trackAyah(surah, ayah);
+  }
+
+  Future<void> _trackAyah(int surah, int ayah) async {
+    final int? known = _pageOfAyah['$surah:$ayah'];
+    int? page = known;
+    if (page == null) {
+      final int computed = MushafLayout.instance.pageOfAyah(surah, ayah);
+      page = computed;
+      _pageOfAyah['$surah:$ayah'] = page;
+    }
+    if (!mounted) return;
+    final bool moved = page != _audioPage;
+    final bool turning = moved && _following && page != _page;
+    if (turning) {
+      // The next ayah is on another page, so the reader is about to turn to it.
+      // The old page stays on screen for the length of that turn, and it must
+      // keep its band for all of it: clearing it first is the highlight
+      // vanishing and then the page moving - a flicker the reader sees at
+      // every page boundary. So the new ayah is held until the turn lands, and
+      // the band moves with the page instead of before it.
+      _heldSurah = surah;
+      _heldAyah = ayah;
+      _heldPage = page;
+      _goTo(page, follow: true);
+      return;
+    }
+    setState(() {
+      _audioSurah = surah;
+      _audioAyah = ayah;
+      _audioPage = page;
+    });
+    if (moved && _following && page != _page) _goTo(page, follow: true);
+  }
+
+  /// The ayah the player moved to while the page was turning, applied as soon
+  /// as the page it belongs to is the page on screen.
+  int? _heldSurah;
+  int? _heldAyah;
+  int? _heldPage;
+
+  void _applyHeldAyah() {
+    final int? surah = _heldSurah;
+    final int? ayah = _heldAyah;
+    final int? page = _heldPage;
+    if (surah == null || ayah == null) return;
+    if (page != null && page != _page) return;
+    _heldSurah = null;
+    _heldAyah = null;
+    _heldPage = null;
+    if (!mounted) return;
+    setState(() {
+      _audioSurah = surah;
+      _audioAyah = ayah;
+      _audioPage = page;
+    });
+  }
+
+  /// Opens at the page that holds the position asked for: an explicit page,
+  /// else a surah and ayah, else the stored reading position. The page numbers
+  /// are the printed mushaf's, so nothing is laid out or recomputed here - the
+  /// index is a lookup in the database and page one costs page one's work.
+  Future<void> _layOut(BoxConstraints box) async {
+    if (_ready) return;
+    final double width = box.maxWidth - 24 - 34;
+    final double height = box.maxHeight - 34;
+    // The builder renders the "box too small" state for this, so returning here
+    // is a no-op rather than the first step of a loop.
+    if (width <= 0 || height <= 0) return;
+    try {
+      await MushafLayout.instance.load();
+    } catch (_) {
+      // The page widget shows its own error state if the index is missing.
+    }
+    if (!mounted) return;
+    final int wanted = widget.page ??
+        MushafLayout.instance.pageOfAyah(
+          widget.surah ?? Settings.instance.lastSurah ?? 1,
+          widget.ayah ?? Settings.instance.lastAyah ?? 1,
+        );
+    final int page = wanted.clamp(1, MushafLayout.instance.count);
+    // The header names the surah and its revelation place from the cache the
+    // app fills at startup. A reader opened before that cache is warm - a cold
+    // start, a deep link, a harness - used to list the juz' and the page and
+    // drop the designation, then grow it a frame later: a two-fact paint and a
+    // flash. The names are fetched here, inside the load the reader is doing
+    // anyway, so the header paints once with all four facts.
+    if (_surahRows.isEmpty) {
+      try {
+        await cacheSurahNames();
+      } catch (_) {
+        // No names is a header with the juz' and the page, not a broken reader.
+      }
+      if (!mounted) return;
+    }
+    setState(() {
+      _page = page;
+      _controller = PageController(initialPage: page - 1);
+      _ready = true;
+      // Arriving at a position (bookmark, note, search hit) marks that ayah, so
+      // the page does not just look like any page.
+      if (widget.ayah != null) {
+        _arrivalSurah = widget.surah;
+        _arrivalAyah = widget.ayah;
+      }
+    });
+    if (_arrivalAyah != null) {
+      _arrivalTimer?.cancel();
+      _arrivalTimer = Timer(const Duration(seconds: 6), () {
+        if (mounted) {
+          setState(() {
+            _arrivalSurah = null;
+            _arrivalAyah = null;
+          });
+        }
+      });
+    }
+    final ({int? page, int? surah, int? ayah})? pending = _pendingJump;
+    if (pending != null) {
+      _pendingJump = null;
+      // After the frame that builds the pager: the controller has no clients
+      // until the PageView exists, and a jump asked for before that asserts.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _jumpTo(page: pending.page, surah: pending.surah, ayah: pending.ayah);
+        }
+      });
+    }
+  }
+
+  /// The reader's own place in the book, saved for the card that continues it.
+  ///
+  /// It used to be written from one branch of the frame load, under a condition
+  /// that was false whenever the recitation was following - and the frame load
+  /// only ever ran for a page the pager built ahead. The result was that the
+  /// Quran tab's card kept whatever it had been given once and never moved: the
+  /// owner read «سورة البينة · تابع من صفحة ٥٩٩» on every open, in his words on
+  /// 27 December: «ديه دايما ثابته علي صفحه ٥٩٩ وده غلط». One place saves it
+  /// now, and every way of arriving at a page calls it: a hand turn, a jump, a
+  /// frame landing, and the recitation turning the page.
+  void _notePosition(int page) {
+    if (!MushafLayout.instance.ready) return;
+    final List<Ayah> here = MushafLayout.instance.ayahsOfPage(page);
+    if (here.isEmpty) return;
+    unawaited(
+      Settings.instance.setReadingPosition(page, here.first.surah, here.first.ayah),
+    );
+  }
+
+  /// The hand turned the page. That is the reader taking the page back from the
+  /// recitation, so following stops and the pill offers the way back.
+  void _onPageChanged(int index) {
+    final int page = index + 1;
+    // A page he actually turned counts toward the khatma, with no arithmetic
+    // asked of him. Pages he merely opens the app on are not counted.
+    if (!_programmatic) Khatma.instance.recordPage(page);
+    _notePosition(page);
+    setState(() {
+      _page = page;
+      if (!_programmatic) _following = false;
+      // The header reads _ayahs, and _ayahs only arrived with the frame load.
+      // The pager builds the page it is scrolling to BEFORE the turn lands, so
+      // that load came back while _page was still the old page and was dropped
+      // - and nothing asked again. The header then kept the surah he turned
+      // from while the page number and the text had already moved: «المؤمنون»
+      // over An-Nur on page 352. The layout already knows this page's ayahs, so
+      // the title moves with the turn and the frame load only enriches it.
+      if (MushafLayout.instance.ready) {
+        final List<Ayah> here = MushafLayout.instance.ayahsOfPage(page);
+        if (here.isNotEmpty) _ayahs = here;
+      }
+    });
+    // The turn has landed: the page that holds the ayah the player moved to is
+    // the page on screen, so its band can be painted now.
+    _applyHeldAyah();
+  }
+
+  void _onFrameLoaded(int page, List<Ayah> ayahs) {
+    for (final Ayah a in ayahs) {
+      _pageOfAyah['${a.surah}:${a.ayah}'] = page;
+    }
+    if (!mounted || page != _page) return;
+    setState(() => _ayahs = ayahs);
+    // A page the recitation turned to is not the reader's own reading
+    // position; a page the reader is on is.
+    if (!_following && ayahs.isNotEmpty) {
+      Settings.instance.setReadingPosition(page, ayahs.first.surah, ayahs.first.ayah);
+    }
+  }
+
+  void _turnBy(int delta) {
+    final int next = _page + delta;
+    if (next < 1 || next > MushafLayout.instance.count) return;
+    if (_following) setState(() => _following = false);
+    _goTo(next, follow: false);
+  }
+
+  void _goTo(int page, {required bool follow}) {
+    if (!_ready || page == _page || page < 1 || page > MushafLayout.instance.count) return;
+    final int distance = (page - _page).abs();
+    setState(() => _page = page);
+    _programmatic = true;
+    if (!_controller.hasClients) {
+      _programmatic = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _goTo(page, follow: follow);
+      });
+      return;
+    }
+    if (distance > 2) {
+      // A surah change is a jump, not a flip: animating it scrolled through
+      // every page in between - building each one on the way - and the page
+      // number on the app bar ended up wherever the animation was cut short.
+      _controller.jumpToPage(page - 1);
+      _programmatic = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _applyHeldAyah();
+      });
+      return;
+    }
+    _controller
+        .animateToPage(page - 1,
+            duration: const Duration(milliseconds: 240), curve: IqraEasing.standard)
+        .whenComplete(() => _programmatic = false);
+  }
+
+  Future<void> _toggleBookmark(BuildContext context) async {
+    final first = _ayahs.first;
+    final existing = Bookmarks.instance.at(first.surah, first.ayah);
+    if (existing != null) {
+      await Bookmarks.instance.remove(existing.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('حُذفت العلامة')),
+        );
+      }
+      return;
+    }
+    // Just the surah name: the list's meta line already carries the ayah and
+    // the page, so a generated title repeating them reads as a duplicate.
+    final suggestion = _names[first.surah] ?? '';
+    final controller = TextEditingController(text: suggestion);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('اسم العلامة'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'اسم العلامة'),
+        ),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(), child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
+              child: const Text('حفظ')),
+        ],
+      ),
+    );
+    if (name == null) return;
+    await Bookmarks.instance.add(
+      surah: first.surah,
+      ayah: first.ayah,
+      page: _page,
+      name: name.isEmpty ? suggestion : name,
+    );
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('حُفظت العلامة')),
+      );
+    }
+  }
+
+  /// The header's two lines: where in the book the reader is.
+  ///
+  /// The first line names the surah, or both when a page straddles two. The
+  /// second lists the juz' the page carries, the revelation place and the
+  /// page. Nothing is picked when a page carries two of something: page 42
+  /// holds the tail of 2:252, which closes juz' 2, and 2:253, which opens
+  /// juz' 3, so the bar lists both rather than choosing one and being quietly
+  /// wrong. The designation is dropped when two surahs share the page, because
+  /// one word would then be false for the other.
+  ({String title, String meta}) _headerLines(Settings s) {
+    if (_ayahs.isEmpty) return (title: 'المصحف', meta: '');
+    final List<int> surahs = <int>[];
+    final List<int> juzs = <int>[];
+    for (final Ayah a in _ayahs) {
+      if (!surahs.contains(a.surah)) surahs.add(a.surah);
+      if (!juzs.contains(a.juz)) juzs.add(a.juz);
+    }
+    juzs.sort();
+    final String title = surahs
+        // Bare, not the print's spelling: the page keeps the mushaf's own
+        // tashkeel inside the band and in the ayah text, app chrome is bare.
+        // The compact player already says «البقرة», and two spellings of the
+        // same name on one screen is the inconsistency he keeps catching.
+        .map((int n) => _surahRows[n]?.name ?? _names[n] ?? '')
+        .where((String n) => n.isNotEmpty)
+        .join(' · ');
+    final List<String> parts = <String>[
+      if (juzs.isNotEmpty)
+              Tr.t('الجزء {j}', <String, String>{
+          'j': juzs.map(s.n).join('\u200E–\u200E'),
+        }),
+      if (surahs.length == 1)
+        if (_surahRows[surahs.first] != null)
+          _surahRows[surahs.first]!.meccan ? 'مكية' : 'مدنية',
+      'صفحة ${s.n(_page)}',
+    ];
+    return (title: title, meta: parts.join(' · '));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final ({String title, String meta}) head =
+        _ready ? _headerLines(s) : (title: 'المصحف', meta: '');
+    final TextScaler scaler = MediaQuery.textScalerOf(context);
+    final TextTheme tt = Theme.of(context).textTheme;
+    final TextStyle titleStyle = (tt.titleLarge ?? const TextStyle())
+        .copyWith(height: 1.2);
+    final TextStyle metaStyle = (tt.bodySmall ?? const TextStyle())
+        .copyWith(height: 1.3, color: context.midad.inkSecondary);
+    // The bar is two lines now, so its height is measured from those lines at
+    // the scale the reader is in, over the width the title slot really has.
+    // Nothing is truncated: if the meta line wraps, the bar grows.
+    final double slot = MediaQuery.sizeOf(context).width - 168;
+    double linesHeight(String text, TextStyle style) {
+      if (text.isEmpty) return 0;
+      final TextPainter tp = TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: TextDirection.rtl,
+        textScaler: scaler,
+      )..layout(maxWidth: slot);
+      return tp.height;
+    }
+
+    final double toolbarH =
+        (linesHeight(head.title, titleStyle) + linesHeight(head.meta, metaStyle) +
+                IqraSpace.s3)
+            .clamp(44.0, 240.0);
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      appBar: AppBar(
+        // Two lines, sized from their own content: the surah on top at title
+        // size, then the juz', the revelation place and the page. 44 dp was
+        // the one-line bar; it is the floor here, not the height.
+        toolbarHeight: toolbarH,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Flexible(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(head.title,
+                      maxLines: 2, style: titleStyle),
+                  if (head.meta.isNotEmpty)
+                    Text(head.meta, style: metaStyle),
+                ],
+              ),
+            ),
+            // The scroll mark belongs to the page, so it rides with the page
+            // number instead of holding a strip of its own.
+            if (_pageScrolls)
+              Padding(
+                padding: const EdgeInsets.only(right: IqraSpace.s2h),
+                child: Tooltip(
+                  message: 'هذه الصفحة تُمرَّر عموديًا عند هذا الحجم',
+                  child: Icon(Icons.swap_vert,
+                      size: 17, color: context.midad.inkTertiary),
+                ),
+              ),
+          ],
+        ),
+        actions: <Widget>[
+          IconButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const SearchPage())),
+            icon: const Icon(Icons.search, size: 22),
+          ),
+          IconButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const IndexPage())),
+            icon: const Icon(Icons.list, size: 22),
+          ),
+          AnimatedBuilder(
+            animation: Bookmarks.instance,
+            builder: (context, _) {
+              final here = _ayahs.isEmpty
+                  ? null
+                  : Bookmarks.instance.at(_ayahs.first.surah, _ayahs.first.ayah);
+              return IconButton(
+                tooltip: here == null ? 'أضف علامة' : 'احذف العلامة',
+                onPressed: _ayahs.isEmpty ? null : () => _toggleBookmark(context),
+                icon: Icon(here == null ? Icons.bookmark_border : Icons.bookmark,
+                    size: 22),
+              );
+            },
+          ),
+        ],
+      ),
+      body: Column(
+        children: <Widget>[
+          Expanded(
+            // The page box is measured here, in the slot the page really has,
+            // so the pagination and the drawing can never disagree about how
+            // much room there is.
+            child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+        // A page box too small to hold a page is a state, not a retry. It used
+        // to re-arm a post-frame callback every frame: the layout returned
+        // early, the callback reset _laying, setState rebuilt, and the app spun
+        // forever without throwing or closing - which is what a large system
+        // font scale produced, and why it survived a force-close.
+        if (_boxTooSmall(box)) {
+          return _PageBoxTooSmall(
+            onOpenDisplaySettings: () async {
+              try {
+                await const MethodChannel('app.iqra/notifications')
+                    .invokeMethod<void>('openDisplaySettings');
+              } catch (_) {
+                // no settings activity: the words still tell the user what to do
+              }
+            },
+          );
+        }
+        if (!_ready) {
+          if (!_laying) {
+            _laying = true;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _layOut(box).whenComplete(() {
+                // Only a completed layout may re-arm the builder. If _layOut
+                // bailed out early, _ready is still false and the next frame
+                // would ask again - so the flag stays set and the spinner
+                // stays put instead of looping.
+                if (mounted && _ready) setState(() => _laying = false);
+              });
+            });
+          }
+          return const Center(child: CircularProgressIndicator());
+        }
+        return Stack(children: <Widget>[
+          PageView.builder(
+              controller: _controller,
+              itemCount: MushafLayout.instance.count,
+              onPageChanged: _onPageChanged,
+              itemBuilder: (BuildContext context, int i) => _PageFrame(
+                key: ValueKey<int>(i + 1),
+                page: i + 1,
+                highlightSurah: _audioSurah ?? _arrivalSurah,
+                highlightAyah: _audioAyah ?? _arrivalAyah,
+                onAyahTap: _showAyahSheet,
+                onLoaded: _onFrameLoaded,
+                onOverflow: (int p, bool over) {
+                  if (!mounted || p != _page || over == _pageScrolls) return;
+                  setState(() => _pageScrolls = over);
+                },
+              ),
+            ),
+          // The way back to the reciting ayah floats over the page instead of
+          // taking height from it: a page box that changes mid-reading would
+          // mean a different pagination.
+          if (_audioPage != null && _audioPage != _page && !_following)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 4,
+              child: Center(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: context.midad.surface,
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    border: Border.all(color: context.midad.hairline),
+                  ),
+                  child: TextButton.icon(
+                    onPressed: () {
+                      setState(() => _following = true);
+                      _goTo(_audioPage!, follow: true);
+                    },
+                    icon: const Icon(Icons.graphic_eq, size: 18),
+                    label: Text(
+                        'متابعة التلاوة · صفحة ${Settings.instance.n(_audioPage!)}'),
+                  ),
+                ),
+              ),
+            ),
+        ]);
+        }),
+          ),
+          // One strip at the bottom instead of two. The turns and the player
+          // share it, so the page above keeps the height the pager took. The
+          // height is fixed, so the page box never changes size when a
+          // recitation starts.
+          // 64 is the floor, not the height: the compact bar stopped being one
+          // row when it gained a second line and a progress line, so a fixed
+          // strip made its column overflow by 30 px. The strip takes the bar's
+          // height; the floor keeps the page box steady when no recitation is
+          // running and the bar is not there at all.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(IqraSpace.s1, IqraSpace.s0, IqraSpace.s1, IqraSpace.s2h),
+              child: Row(
+                children: <Widget>[
+                  // 40 wide, 44 tall: the glyph is small, the touch target is
+                  // not, and the strip gives the reciter's name the width.
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
+                    tooltip: 'الصفحة السابقة',
+                    onPressed: _page > 1 ? () => _turnBy(-1) : null,
+                    icon: chevronBackward(context),
+                  ),
+                  Expanded(
+                    child: AudioService.instance.recitation == null
+                        ? const SizedBox.shrink()
+                        : MiniPlayer(
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const PlayerPage()))),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
+                    tooltip: 'الصفحة التالية',
+                    onPressed: _page < MushafLayout.instance.count
+                        ? () => _turnBy(1)
+                        : null,
+                    icon: chevronForward(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+
+  /// One tap opens the ayah's own panel over the page: its text, its tafsir,
+  /// the source, and that ayah's actions. The mushaf stays behind it, so the
+  /// reader does not lose the place they were reading.
+  Future<void> _showAyahSheet(BuildContext context, Ayah a) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext ctx) => AyahPanel(
+        ayah: a,
+        onNote: () {
+          Navigator.of(ctx).pop();
+          showNoteEditor(context, a);
+        },
+        onPlay: () async {
+          Navigator.of(ctx).pop();
+          // A reciter is chosen once. Playback starts with the stored one and
+          // only asks when there is nothing stored - being sent to the list
+          // again on every tap is the app forgetting his choice.
+          final Recitation? rec = RecitationCatalogue.instance
+                  .byCode(Settings.instance.reciterCode) ??
+              (RecitationCatalogue.instance.all.isEmpty
+                  ? null
+                  : RecitationCatalogue.instance.all.first);
+          if (rec == null) {
+            Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => RecitersPage(startSurah: a.surah, startAyah: a.ayah)));
+            return;
+          }
+          final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(a.surah);
+          if (ayahs.isEmpty) return;
+          await AudioService.instance.play(
+            rec: rec,
+            surahNo: a.surah,
+            name: _surahNameOf(a.surah),
+            ayahCount: ayahs.length,
+            startAyah: a.ayah,
+          );
+          Settings.instance.reciterCode = rec.code;
+          if (!context.mounted) return;
+          if (AudioService.instance.error != null) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+              content: Text('تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، '
+                  'والنص والتفسير والبحث تعمل بدونه.'),
+            ));
+          }
+        },
+        onMore: () {
+          Navigator.of(ctx).pop();
+          Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => TafsirPage(ayah: a)));
+        },
+      ),
+    );
+  }
+}
+
+/// The ayah panel: what he touched, what it means, where that comes from, and
+/// what can be done with it - over the page rather than instead of it.
+class AyahPanel extends StatefulWidget {
+  const AyahPanel({
+    super.key,
+    required this.ayah,
+    required this.onNote,
+    required this.onPlay,
+    required this.onMore,
+  });
+  final Ayah ayah;
+  final VoidCallback onNote;
+  final VoidCallback onPlay;
+  final VoidCallback onMore;
+
+  @override
+  State<AyahPanel> createState() => _AyahPanelState();
+}
+
+class _AyahPanelState extends State<AyahPanel> {
+  TafsirEntry? _entry;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final TafsirEntry? e = await Content.instance.tafsir(widget.ayah.number);
+    if (mounted) {
+      setState(() {
+        _entry = e;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    final Ayah a = widget.ayah;
+    // Sized to what it holds, up to a ceiling. A fixed 72% sheet opened as a
+    // wall of empty paper for a short ayah, with the four actions stranded at
+    // the bottom of it; al-Fatiha is nothing but short ayahs, so that was the
+    // first thing a reader would see.
+    final double maxHeight = MediaQuery.of(context).size.height * 0.8;
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(IqraRadius.rLg)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s3h, IqraSpace.s5, IqraSpace.s0),
+              child: Row(
+                children: <Widget>[
+                  Container(
+                    width: 36,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: p.hairline,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${surahNameFor(a.surah)} · ${s.n(a.ayah)}',
+                    style: t.labelLarge?.copyWith(color: p.inkSecondary),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, size: 20),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s2, IqraSpace.s5, IqraSpace.s5),
+                children: <Widget>[
+                  // What he touched, first: without it the panel reads as
+                  // having opened some other ayah.
+                  Container(
+                    padding: const EdgeInsets.all(IqraSpace.s4),
+                    decoration: BoxDecoration(
+                      color: p.surfaceSunken,
+                      borderRadius: BorderRadius.circular(IqraRadius.rMd),
+                    ),
+                    child: Text(
+                      a.text,
+                      textDirection: TextDirection.rtl,
+                      textAlign: TextAlign.right,
+                      style: IqraMushafText.at(s.mushafStep, color: p.ink),
+                    ),
+                  ),
+                  const SizedBox(height: IqraSpace.s4),
+                  if (_loading)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: IqraSpace.s7),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (_entry == null)
+                    Text('لا تفسير متاح لهذه الآية على هذا الجهاز.',
+                        style: t.bodyMedium?.copyWith(color: p.inkSecondary))
+                  else ...<Widget>[
+                    Text(_entry!.text,
+                        style: t.bodyMedium?.copyWith(height: 1.9)),
+                    const SizedBox(height: IqraSpace.s3),
+                    Text(
+                      _entry!.sourceName,
+                      style: t.bodySmall?.copyWith(color: p.inkTertiary),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            Padding(
+              // The bottom inset is added, not ignored: a phone with gesture
+              // navigation reserves 20-34 dp at the bottom, and without it the
+              // last row of actions sits under the gesture bar - the harness
+              // never shows it, the device does, and it shows him first.
+              padding: EdgeInsets.fromLTRB(
+                IqraSpace.s3,
+                IqraSpace.s2h,
+                IqraSpace.s3,
+                IqraSpace.s3h + MediaQuery.of(context).viewPadding.bottom,
+              ),
+              // Two rows of two, not one row of four. The four actions measure
+              // 416 dp at this style against a 358 dp content width - the row
+              // overflowed by tens of pixels and the last action sat off the
+              // edge. Wrapping keeps every label at its full size and every
+              // action reachable, which is the trade he has already ruled on:
+              // no horizontal scrolling, «المزيد» always visible, no smaller
+              // type in the densest text on the screen.
+              child: Column(
+                children: <Widget>[
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _PanelAction(
+                            icon: Icons.edit_note,
+                            label: 'الملاحظة',
+                            onTap: widget.onNote),
+                      ),
+                      Expanded(
+                        child: _PanelAction(
+                            icon: Icons.play_circle_outline,
+                            label: 'تشغيل من هنا',
+                            onTap: widget.onPlay),
+                      ),
+                    ],
+                  ),
+                  Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: _PanelAction(
+                            icon: Icons.share_outlined,
+                            label: 'مشاركة',
+                            onTap: () => shareAyah(a)),
+                      ),
+                      Expanded(
+                        child: _PanelAction(
+                            icon: Icons.more_horiz,
+                            label: 'المزيد',
+                            onTap: widget.onMore),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PanelAction extends StatelessWidget {
+  const _PanelAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(IqraRadius.rSm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3, vertical: IqraSpace.s2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Icon(icon, size: 20, color: p.inkSecondary),
+            const SizedBox(height: 2),
+            Text(label, style: Theme.of(context).textTheme.labelSmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shares one ayah: its text, its reference, and the app's own line.
+Future<void> shareAyah(Ayah a) async {
+  final s = Settings.instance;
+  final text = '${a.text}\n\n${surahNameFor(a.surah)} · الآية ${s.n(a.ayah)}'
+      '\n$appShareText';
+  try {
+    const MethodChannel channel = MethodChannel('app.iqra/notifications');
+    await channel.invokeMethod<bool>('share', <String, String>{'text': text});
+  } catch (_) {}
+}
+
+final Map<int, String> _names = <int, String>{};
+
+/// The surah's name as the mushaf prints it, for screens outside this file.
+String surahNameFor(int surah) => _names[surah] ?? '';
+/// The surahs, read once at startup: names for the band and for the hub, and
+/// the revelation place and ayah count for the band's metadata line.
+final Map<int, Surah> _surahRows = <int, Surah>{};
+
+/// A surah's ayah count from the rows read at startup, or 0 when the surah is
+/// not cached. Used where a count is needed without a database round trip.
+int surahAyahCountFor(int surah) => _surahRows[surah]?.ayahCount ?? 0;
+
+Future<void> cacheSurahNames() async {
+  final list = await Content.instance.surahs();
+  for (final s in list) {
+    _names[s.number] = s.displayName;
+    _surahRows[s.number] = s;
+  }
+}
+
+class TafsirPage extends StatefulWidget {
+  const TafsirPage({super.key, required this.ayah});
+  final Ayah ayah;
+  @override
+  State<TafsirPage> createState() => _TafsirPageState();
+}
+
+class _TafsirPageState extends State<TafsirPage> {
+  TafsirEntry? _entry;
+  bool _loading = true;
+  String _source = 'mokhtasar';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    final e = await Content.instance.tafsir(widget.ayah.number, source: _source);
+    if (mounted) {
+      setState(() {
+        _entry = e;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final tone = context.pageTone;
+    final s = Settings.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('التفسير')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(IqraSpace.s5),
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsets.all(IqraSpace.s5),
+                  decoration: BoxDecoration(
+                    color: tone.page,
+                    borderRadius: BorderRadius.circular(IqraRadius.rMd),
+                    border: Border.all(color: tone.rule),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text('${_names[widget.ayah.surah] ?? ''} · الآية ${s.n(widget.ayah.ayah)}',
+                          style: t.labelMedium?.copyWith(color: tone.marker)),
+                      const SizedBox(height: 8),
+                      Text(widget.ayah.text,
+                          style: IqraMushafText.at(s.mushafStep, color: tone.ink)),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: IqraSpace.s4),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(_entry?.sourceName ?? 'لا يوجد تفسير',
+                          style: t.labelLarge),
+                    ),
+                    DropdownButton<String>(
+                      value: _source,
+                      underline: const SizedBox.shrink(),
+                      items: const <DropdownMenuItem<String>>[
+                        DropdownMenuItem(value: 'mokhtasar', child: Text('المختصر')),
+                        DropdownMenuItem(value: 'saadi', child: Text('السعدي')),
+                      ],
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setState(() => _source = v);
+                        _load();
+                      },
+                    ),
+                  ],
+                ),
+                if (_entry == null)
+                  EmptyState(
+                    icon: Icons.menu_book_outlined,
+                    title: 'لا يوجد تفسير لهذه الآية',
+                    message: 'في هذا المصدر. جرّب مصدرًا آخر.',
+                    actionLabel: _source == 'mokhtasar' ? 'السعدي' : 'المختصر',
+                    onAction: () {
+                      setState(() => _source = _source == 'mokhtasar' ? 'saadi' : 'mokhtasar');
+                      _load();
+                    },
+                  )
+                else ...<Widget>[
+                  if (_entry!.isPassage)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: IqraSpace.s3),
+                      padding: const EdgeInsets.all(IqraSpace.s4),
+                      decoration: BoxDecoration(
+                        color: p.warningContainer,
+                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                      ),
+                      child: Text(
+                        'هذا التفسير يغطي مقطعًا من الآية ${s.n(_entry!.passageStart)} إلى ${s.n(_entry!.passageEnd)}، وليس هذه الآية وحدها.',
+                        style: t.bodySmall?.copyWith(height: 1.6),
+                      ),
+                    ),
+                  Text(_entry!.text, style: t.bodyLarge?.copyWith(height: 1.75)),
+                  if (_entry!.footnotes != null && _entry!.footnotes!.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s4),
+                    Text(_entry!.footnotes!,
+                        style: t.bodySmall?.copyWith(color: p.inkTertiary)),
+                  ],
+                ],
+                const SizedBox(height: IqraSpace.s7),
+              ],
+            ),
+    );
+  }
+}
+
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+
+class _SearchPageState extends State<SearchPage> {
+  final _controller = TextEditingController();
+  List<SearchHit>? _results;
+  bool _busy = false;
+  String _query = '';
+
+  Future<void> _run(String q) async {
+    setState(() {
+      _busy = true;
+      _query = q;
+    });
+    final hits = await Content.instance.search(q);
+    if (mounted) {
+      setState(() {
+        _results = hits;
+        _busy = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('البحث القرآني')),
+      body: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.all(IqraSpace.s4),
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              textInputAction: TextInputAction.search,
+              onSubmitted: _run,
+              decoration: const InputDecoration(
+                hintText: 'ابحث عن كلمة أو عبارة',
+                prefixIcon: Icon(Icons.search, size: 20),
+              ),
+            ),
+          ),
+          if (_busy) const LinearProgressIndicator(minHeight: 2),
+          Expanded(
+            child: _results == null
+                ? const EmptyState(
+                    icon: Icons.search,
+                    title: 'ابحث في المصحف',
+                    message: 'يتجاهل البحث التشكيل وصور الألف.',
+                  )
+                : _results!.isEmpty
+                    ? EmptyState(
+                        icon: Icons.search_off,
+                        title: Tr.t('لا نتائج لـ «{q}»', <String, String>{'q': _query}),
+                        message: 'جرّب كلمة أخرى أو صيغة أقصر.',
+                      )
+                    : ListView.separated(
+                        itemCount: _results!.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, i) {
+                          final h = _results![i];
+                          return ListTile(
+                            title: Text(
+                              '${_names[h.ayah.surah] ?? ''} · الآية ${Settings.instance.n(h.ayah.ayah)}',
+                              style: t.labelLarge,
+                            ),
+                            subtitle: Text(
+                              h.ayah.text,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: IqraMushafText.at(0),
+                            ),
+                            onTap: () => openReader(context,
+                                surah: h.ayah.surah, ayah: h.ayah.ayah),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RecitersPage extends StatefulWidget {
+  const RecitersPage({super.key, this.startSurah, this.startAyah});
+
+  /// When set, choosing a reciter plays this surah from this ayah directly -
+  /// the reader tapped an ayah and asked to start from there, so making him
+  /// pick the surah again would lose the place he chose.
+  final int? startSurah;
+  final int? startAyah;
+
+  @override
+  State<RecitersPage> createState() => _RecitersPageState();
+}
+
+class _RecitersPageState extends State<RecitersPage> {
+  String _query = '';
+
+  /// Changes the voice on the session that is already playing: same surah,
+  /// same ayah, same page, and still playing if it was playing. Then it goes
+  /// back to the reader in one pop rather than unwinding the picker flow.
+  Future<void> _swapReciter(
+      BuildContext context, Recitation r, int surahNo) async {
+    final AudioService a = AudioService.instance;
+    final int startAyah = a.currentAyah ?? 1;
+    final bool wasPlaying = a.isPlaying;
+    Settings.instance.reciterCode = r.code;
+    // Back to the reading first. The choice is the navigation, and a stream
+    // that fails to start must never leave him inside the picker: the service
+    // records its own error and the reader shows the bar it always shows.
+    if (context.mounted) {
+      if (ReaderPage.isOpen) {
+        Navigator.of(context).popUntil((Route<dynamic> route) =>
+            route.settings.name == ReaderPage.routeName);
+      } else {
+        Navigator.of(context).pop();
+      }
+    }
+    final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
+    if (ayahs.isEmpty) return;
+    try {
+      await a.play(
+        rec: r,
+        surahNo: surahNo,
+        name: _surahNameOf(surahNo),
+        ayahCount: ayahs.length,
+        startAyah: startAyah,
+      );
+      // play() starts the stream; a session that was paused stays paused.
+      if (!wasPlaying && a.isPlaying) await a.toggle();
+    } catch (_) {
+      // The service owns its error state; the reading is already back.
+    }
+  }
+
+  Future<void> _playFrom(BuildContext context, Recitation r) async {
+    final int surahNo = widget.startSurah!;
+    final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
+    if (ayahs.isEmpty) return;
+    await AudioService.instance.play(
+      rec: r,
+      surahNo: surahNo,
+      name: _surahNameOf(surahNo),
+      ayahCount: ayahs.length,
+      startAyah: widget.startAyah ?? 1,
+    );
+    Settings.instance.reciterCode = r.code;
+    if (!context.mounted) return;
+    // The recitation path always ends on the page that is playing. Choosing the
+    // surah used to leave the man in the player, having never seen the mushaf:
+    // the choice itself is the navigation.
+    final int at = widget.startAyah ?? 1;
+    if (ReaderPage.isOpen) {
+      // He came from inside the reader: go back to it, do not stack another.
+      // The open page already follows the recitation, so it arrives at what is
+      // playing without being told.
+      Navigator.of(context).popUntil(
+          (Route<dynamic> route) => route.settings.name == ReaderPage.routeName);
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        settings: const RouteSettings(name: ReaderPage.routeName),
+        builder: (_) => ReaderPage(surah: surahNo, ayah: at),
+      ),
+      (Route<dynamic> route) => route.isFirst,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final List<Recitation> all = RecitationCatalogue.instance.complete;
+    final String q = foldArabic(_query);
+    final List<Recitation> list = q.isEmpty
+        ? all
+        : all
+            .where((Recitation r) => foldArabic(r.name).contains(q))
+            .toList(growable: false);
+    // One tier: every recitation in the list is one the host publishes with
+    // its timings, so every one highlights. Nothing to order, nothing to label.
+    final List<Recitation> ordered = list;
+    return Scaffold(
+      appBar: AppBar(title: const Text('القراء')),
+      body: all.isEmpty
+          ? const EmptyState(
+              icon: Icons.mic_none,
+              title: 'قائمة القراء غير محمّلة',
+              message: 'لم تُقرأ قائمة التلاوات المرفقة.',
+            )
+          : Column(children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    IqraSpace.s5, IqraSpace.s3, IqraSpace.s5, IqraSpace.s2),
+                child: TextField(
+                  onChanged: (String v) => setState(() => _query = v),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'ابحث باسم القارئ',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'مسح',
+                            icon: const Icon(Icons.close, size: 18),
+                            onPressed: () => setState(() => _query = ''),
+                          ),
+                    isDense: true,
+                  ),
+                ),
+              ),
+              if (list.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(IqraSpace.s6),
+                  child: Text(
+                    'لا قارئ بهذا الاسم. القائمة تعرض '
+                    '${Settings.instance.n(all.length)} قارئًا.',
+                    style: t.bodySmall,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              Expanded(
+                child: ListView.builder(
+              itemCount: ordered.length,
+              itemBuilder: (context, i) {
+                final r = ordered[i];
+                return Column(
+                  children: <Widget>[
+                ListTile(
+                  onTap: () {
+                    // A session already exists: changing the voice is one
+                    // motion. The reciter is swapped on the surah and ayah
+                    // that are live and the picker pops back to the reader,
+                    // instead of pushing the surah wizard again and walking
+                    // him back through every step he already took.
+                    final AudioService live = AudioService.instance;
+                    final int? liveSurah = live.surah;
+                    if (live.recitation != null && liveSurah != null) {
+                      _swapReciter(context, r, liveSurah);
+                      return;
+                    }
+                    if (widget.startSurah == null) {
+                      Navigator.of(context).push(MaterialPageRoute<void>(
+                          builder: (_) => SurahPickerPage(recitation: r)));
+                      return;
+                    }
+                    _playFrom(context, r);
+                  },
+                  title: Text(r.name, style: t.bodyLarge),
+                  subtitle: Text('${r.style} · تُظلَّل الآية الجارية',
+                      style: t.bodySmall),
+                  trailing: Icon(
+                    r.highlightAvailable ? Icons.graphic_eq : Icons.play_arrow,
+                    size: 20,
+                    color: p.prayerNext,
+                  ),
+                ),
+                Divider(height: 1, color: p.hairline),
+                  ],
+                );
+              },
+                ),
+              ),
+              // Said once, where a reader chooses a reciter: the audio is
+              // streamed, never stored, so a reader without a connection hears
+              // nothing - and should know why before tapping.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    IqraSpace.s6, IqraSpace.s2, IqraSpace.s6, IqraSpace.s4),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(Icons.cloud_outlined, size: 16, color: p.inkTertiary),
+                    const SizedBox(width: IqraSpace.s3),
+                    Expanded(
+                      child: Text(
+                        'التلاوات تُبثّ من الشبكة ولا تُحفظ على الجهاز؛ تحتاج اتصالًا للاستماع.',
+                        style: t.bodySmall?.copyWith(
+                            color: p.inkTertiary, height: 1.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ]),
+    );
+  }
+}
+
+
+/// Is a bookmark's title the surah's own name? Compared without the marks, so
+/// "يس" typed by hand matches the database's "يٰسٓ" and the meta line can drop
+/// the name instead of printing it twice.
+bool _sameSurahName(String a, String b) => _stripMarks(a) == _stripMarks(b);
+
+String _stripMarks(String input) => input
+    .replaceAll(RegExp(r'[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]'), '')
+    .trim();
+
+/// Compare two ayah strings ignoring the vowel marks the two fields may spell
+/// differently, so "is this ayah the basmala" is answered by content.
+String _bare(String input) =>
+    input.replaceAll(RegExp(r'[\u064B-\u0652\u0670\u06D6-\u06ED\u0640]'), '').trim();
+
+class BookmarksPage extends StatelessWidget {
+  const BookmarksPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Scaffold(
+      appBar: AppBar(title: const Text('العلامات')),
+      body: AnimatedBuilder(
+        animation: Bookmarks.instance,
+        builder: (context, _) {
+          final items = Bookmarks.instance.items;
+          if (items.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(IqraSpace.s6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.bookmark_border, size: 44, color: p.inkTertiary),
+                    const SizedBox(height: 12),
+                    Text('لا علامات بعد', style: t.titleLarge),
+                    const SizedBox(height: 6),
+                    Text(
+                      'افتح المصحف وأضف علامة من شريط الصفحة، وسمِّها كما تشاء.',
+                      textAlign: TextAlign.center,
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(IqraSpace.s5),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: IqraSpace.s2),
+            itemBuilder: (context, i) {
+              final b = items[i];
+              return IqraCard(
+                padding: const EdgeInsets.all(IqraSpace.s4h),
+                onTap: () => openReader(context, surah: b.surah, ayah: b.ayah),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(b.name, style: t.bodyLarge),
+                          const SizedBox(height: 2),
+                          Text(
+                            // The surah name is on the meta line only when the
+                            // title is something else; a bookmark named after
+                            // its surah should not say it twice.
+                            <String>[
+                              if (!_sameSurahName(b.name, _names[b.surah] ?? ''))
+                                _names[b.surah] ?? '',
+                              'الآية ${Settings.instance.n(b.ayah)}',
+                              // The page is computed now: a stored page number
+                              // would be a lie after a change of page box.
+                              'صفحة ${Settings.instance.n(MushafLayout.instance.ready ? MushafLayout.instance.pageOfAyah(b.surah, b.ayah) : b.page)}',
+                            ].where((String s) => s.isNotEmpty).join(' · '),
+                            style: t.bodySmall,
+                          ),
+                          Text(fmtGregorian(b.createdAt, latin: Settings.instance.latinDigits),
+                              style: t.bodySmall?.copyWith(color: p.inkTertiary)),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      onSelected: (v) async {
+                        if (v == 'rename') {
+                          final controller = TextEditingController(text: b.name);
+                          final name = await showDialog<String>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('تعديل الاسم'),
+                              content: TextField(
+                                  controller: controller, autofocus: true),
+                              actions: <Widget>[
+                                TextButton(
+                                    onPressed: () => Navigator.of(ctx).pop(),
+                                    child: const Text('إلغاء')),
+                                FilledButton(
+                                    onPressed: () =>
+                                        Navigator.of(ctx).pop(controller.text.trim()),
+                                    child: const Text('حفظ')),
+                              ],
+                            ),
+                          );
+                          if (name != null && name.isNotEmpty) {
+                            await Bookmarks.instance.rename(b.id, name);
+                          }
+                        } else if (v == 'delete') {
+                          await Bookmarks.instance.remove(b.id);
+                        }
+                      },
+                      itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(value: 'rename', child: Text('تعديل الاسم')),
+                        PopupMenuItem<String>(value: 'delete', child: Text('حذف')),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+/// The note editor: one note per ayah, saved over the old one if it exists.
+Future<void> showNoteEditor(BuildContext context, Ayah ayah) async {
+  final existing = Notes.instance.byAyah(ayah.surah, ayah.ayah);
+  final controller = TextEditingController(text: existing?.text ?? '');
+  final action = await showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text('ملاحظة على ${_names[ayah.surah] ?? ''} · ${Settings.instance.n(ayah.ayah)}'),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        maxLines: 5,
+        minLines: 3,
+        textAlignVertical: TextAlignVertical.top,
+        decoration: const InputDecoration(hintText: 'اكتب ملاحظتك هنا'),
+      ),
+      actions: <Widget>[
+        if (existing != null)
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop('delete'),
+            child: const Text('حذف'),
+          ),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop('save'),
+          child: const Text('حفظ'),
+        ),
+      ],
+    ),
+  );
+  if (action == 'delete' && existing != null) {
+    await Notes.instance.remove(existing.id);
+    return;
+  }
+  if (action != 'save') return;
+  final text = controller.text.trim();
+  if (text.isEmpty) return;
+  await Notes.instance.save(
+    surah: ayah.surah,
+    ayah: ayah.ayah,
+    page: ayah.page,
+    text: text,
+  );
+}
+
+class NotesPage extends StatelessWidget {
+  const NotesPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Scaffold(
+      appBar: AppBar(title: const Text('الملاحظات')),
+      body: AnimatedBuilder(
+        animation: Notes.instance,
+        builder: (context, _) {
+          final items = Notes.instance.items;
+          if (items.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(IqraSpace.s6),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    Icon(Icons.edit_note, size: 44, color: p.inkTertiary),
+                    const SizedBox(height: 12),
+                    Text('لا ملاحظات بعد', style: t.titleLarge),
+                    const SizedBox(height: 6),
+                    Text(
+                      'اضغط رقم الآية في المصحف ثم «أضف ملاحظة».',
+                      textAlign: TextAlign.center,
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(IqraSpace.s5),
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const SizedBox(height: IqraSpace.s2),
+            itemBuilder: (context, i) {
+              final n = items[i];
+              return IqraCard(
+                padding: const EdgeInsets.all(IqraSpace.s4h),
+                onTap: () => openReader(context, surah: n.surah, ayah: n.ayah),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(n.text, style: t.bodyLarge?.copyWith(height: 1.6)),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${_names[n.surah] ?? ''} · الآية ${Settings.instance.n(n.ayah)} · '
+                            'صفحة ${Settings.instance.n(n.page)}',
+                            style: t.bodySmall?.copyWith(color: p.inkTertiary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    PopupMenuButton<String>(
+                      onSelected: (v) async {
+                        if (v == 'edit') {
+                          final a = await Content.instance.ayahAt(n.surah, n.ayah);
+                          if (a != null && context.mounted) {
+                            await showNoteEditor(context, a);
+                          }
+                        } else if (v == 'delete') {
+                          await Notes.instance.remove(n.id);
+                        }
+                      },
+                      itemBuilder: (context) => const <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(value: 'edit', child: Text('تعديل')),
+                        PopupMenuItem<String>(value: 'delete', child: Text('حذف')),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+
+
+/// Split a string into runs of Arabic-Indic numerals and everything else, so a
+/// line can set its numbers in the scripture face and its words in the
+/// interface face without changing a single character of the text.
+
+/// The surah heading. The name stands alone in the mushaf's own face, inside a
+/// band that takes its width from the string itself, so ص and الْمُطَفِّفِين
+/// both sit correctly. The ornament stays quieter than the scripture below it:
+/// one hairline above and below, and a small diamond at each end.
+
+/// How a page fills its frame: one glyph size for the whole mushaf, and the
+/// leading computed per page from the card's real content box and the number of
+/// lines the page actually produces. Sparse pages get airier lines, dense pages
+/// tighter ones, and the block is centred when the airiness hits its ceiling so
+/// a short page does not leave a hole under the text.
+/// How far past its box a page may run and still be drawn as it is, in dp.
+/// The frame's own bottom padding absorbs this much, so nothing is clipped and
+/// nothing needs a scroll view. Measured: eleven of the fifteen pages that
+/// overflow at the shipping size are over by 1.1 dp - the per-line rounding
+/// term - so they disappear from the count without a visible change.
+const double kPageAbsorbDp = 2.0;
+
+class MushafPageLayout {
+  const MushafPageLayout(this.style, this.topPad,
+      {this.overflow = false,
+      this.fill = 1,
+      this.overflowBy = 0,
+      this.topGap = 0,
+      this.gapAfterBand = false,
+      this.lines = 0,
+      this.capacity = 0});
+  final TextStyle style;
+  final double topPad;
+
+  /// How much of the content box the drawn block uses, 0..1.
+  final double fill;
+
+  /// True when the running text needed more room than the leading floor allows:
+  /// the page cannot hold what it was given. The paginator asks this of every
+  /// candidate page instead of guessing from the line count.
+  final bool overflow;
+
+  /// How far past the content box the page runs, in dp, when it overflows.
+  /// Zero otherwise. This is what says whether a scrolling page is over by a
+  /// line or by three, which decides whether the size is wrong or the page is
+  /// simply the densest one in the mushaf.
+  final double overflowBy;
+
+  /// Empty space above the block on a short page, in dp. Zero on a body page.
+  final double topGap;
+
+  /// Whether [topGap] goes below the band (the band stays at the top) or above
+  /// it (the band and the block move down together, as the print does).
+  final bool gapAfterBand;
+
+  /// How many lines of running text this page needs at this width, measured -
+  /// not the print's 15. A wider face wraps into more lines than the print did,
+  /// and this is the number that says by how much.
+  final double lines;
+
+  /// How many whole lines the content box holds at this pitch.
+  final int capacity;
+}
+
+const double mushafPitchRatio = 1.98;
+
+/// The floor on leading, as a multiple of the glyph size. A page whose own line
+/// count cannot be spread over the page's height at this ratio is set too tight
+/// to read, and the size that leaves every page above the floor is the size the
+/// mushaf is set at.
+const double kMushafMinPitchRatio = 1.5;
+
+/// The ceiling on leading, as a multiple of the glyph size. Above this a page
+/// is not filled, it is inflated - the print leaves a short page short instead
+/// of spreading its words down the paper, and page 2 of the Madinah mushaf ends
+/// at 48.6% of the page for exactly that reason.
+const double kMushafMaxPitchRatio = 2.6;
+/// The band the printed page keeps its baseline pitch in, as a multiple of the
+/// glyph height. Read by the fit test to describe that band; the page itself
+/// measures its own content rather than clamping to these.
+@visibleForTesting
+const double mushafLeadingFloor = 0.85;
+@visibleForTesting
+const double mushafLeadingCeiling = 1.45;
+
+/// How a page places its block when the surah ends on it and the page is
+/// short. Only pages 1 and 2 are short this way in the print: page 1 is
+/// al-Fatiha with the whole frame below it empty, page 2 is al-Baqarah's first
+/// five ayahs. From page 3 on every page starts on the same top line, because
+/// a hafiz reads by position.
+enum ShortPagePlacement {
+  /// The block starts at the top line, as a body page does.
+  top,
+
+  /// The band stays at the top and the block is centred in the space below it.
+  centreBelowBand,
+
+  /// The print's own composition, measured off the Madinah scan: the surah
+  /// band's top edge sits at 34.8% of the page height and the block follows it,
+  /// so the space above the band is the ornament's - here it is paper.
+  printComposition,
+}
+
+/// Which placement the reader uses for pages 1 and 2.
+///
+/// Chosen from two rendered frames on 25 Dec 2026: the print's composition, so
+/// the band and the block are one group in the lower middle of the page. The
+/// alternative - the band at the top and the block centred in the space below
+/// it - put the band 240 dp away from the words it names and read as three
+/// zones instead of one composed page. Both land within 0.3 of a point of each
+/// other on where the text sits; only the band's position differs.
+ShortPagePlacement shortPagePlacement = ShortPagePlacement.printComposition;
+
+MushafPageLayout mushafPageLayout({
+  required List<MushafSection> sections,
+  required TextStyle base,
+  required double width,
+  required double height,
+  required TextScaler scaler,
+  ShortPagePlacement placement = ShortPagePlacement.top,
+}) {
+  final double size = base.fontSize ?? IqraMushafType.mushafFit.size;
+  final double nominal = size * (base.height ?? 1.9);
+  // Everything that is not running text: headers and basmala lines.
+  double fixed = 0;
+  double textNominal = 0;
+  for (final MushafSection sec in sections) {
+    // Two dp per header line is layout rounding, not decoration: the band and
+    // the basmala each render a hair taller than their nominal box, and a page
+    // carrying three surahs (page 604 carries الإخلاص والفلق والناس) accumulated
+    // enough of that to push its last line under the card's edge - measured at
+    // 637 dp of content in a 633 dp box.
+    if (sec.showBand) fixed += SurahBand.extent + 2;
+    // The basmala line is measured, not estimated. The estimate it replaces
+    // (12 + (size-1) x leading) came out 12 dp short of the drawn line, and
+    // page 604 - three surahs, three bands, three basmalas - accumulated
+    // three of those and pushed its last line 12 dp past the card's edge.
+    // The line is a Text.rich in the base style at one point smaller with a
+    // forced strut and 12 dp of its own padding, so it is laid out here with
+    // the same four facts.
+    if (sec.bismillah != null) {
+      final TextStyle bis = base.copyWith(fontSize: size - 1);
+      final TextPainter bp = TextPainter(
+        text: TextSpan(text: sec.bismillah, style: bis),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        textScaler: scaler,
+        strutStyle: mushafStrut(bis),
+        textHeightBehavior: const TextHeightBehavior(),
+      )..layout(maxWidth: width);
+      fixed += 12 + bp.height;
+      bp.dispose();
+    }
+    final TextPainter tp = TextPainter(
+      text: TextSpan(children: sec.spans, style: base),
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+      textScaler: scaler,
+      strutStyle: mushafStrut(base),
+      textHeightBehavior: const TextHeightBehavior(),
+    );
+    tp.setPlaceholderDimensions(sec.placeholders);
+    tp.layout(maxWidth: width);
+    textNominal += tp.height;
+    tp.dispose();
+  }
+  // Whole lines, rounded up. This was the measured height divided by the
+  // nominal leading, which is a fraction - 21.8 lines on page 552 - and a
+  // fraction under-counts what the paragraph actually draws. The run always
+  // paints a whole number of lines, so the model has to as well: at step 2 that
+  // page draws 22 lines of 32.0 dp in a 702.0 dp box, 2.0 dp past the edge,
+  // while a fractional 21.8 said it fitted.
+  final double lines =
+      nominal <= 0 ? 1 : (textNominal / nominal).ceilToDouble().clamp(1, 400);
+  // One pitch for the whole mushaf, derived from the face's ink. The page is
+  // full up to the last whole line that fits at it, and a run that would need
+  // more lines than that does not belong on this page.
+  // The pitch is not a constant any more: it is whatever makes THIS page's own
+  // line count reach the foot of the page. A page with few lines gets looser
+  // leading instead of a dead band at the bottom, which is what the printed
+  // mushaf does and what the owner asked for - «يملي الصفحه مفيش حته فاضيه».
+  // Each line's box also rounds up in layout by up to a pixel and a half, and
+  // that rounding is per line, so it is reserved before the division.
+  final double usable = math.max(1, height - fixed - lines * 1.5);
+  // Two bounds, both from the print. The upper bound is what keeps a short page
+  // short, as the print's own page 2 is: a page with few lines is not stretched
+  // until its words float apart, it simply ends early. The lower bound is the
+  // legibility floor: a page whose own line count needs tighter leading than
+  // this is set too tight to read at this size, and that page decides the size.
+  final double natural = lines <= 0 ? nominal : usable / lines;
+  // Below the floor the page cannot be set legibly at this size; above the
+  // ceiling it would be inflated rather than filled. Between the two it fills.
+  final bool cramped = natural < kMushafMinPitchRatio * size;
+  final double pitch = cramped
+      ? kMushafMinPitchRatio * size
+      : math.min(natural, kMushafMaxPitchRatio * size);
+  final double ratio = size <= 0 ? 0 : pitch / size;
+  // ignore: avoid_print
+  if (sections.length > 2) print('LAYOUT secs=${sections.length} size=$size fixed=$fixed textNominal=$textNominal lines=$lines usable=$usable natural=$natural pitch=$pitch cramped=$cramped height=$height');
+  final TextStyle style = base.copyWith(height: ratio);
+  final int capacity = pitch <= 0 ? 0 : ((height - fixed) / pitch).floor();
+  // A page is legible while its leading stays at or above the floor the owner
+  // set: a pitch under 1.5 x the glyph is cramped, and a page that cannot reach
+  // it at this size is the page that decides the size for the whole mushaf.
+  final bool overflow = cramped;
+  final double used = fixed + lines * pitch;
+  // How far the page overruns the box when it is held at the legibility floor.
+  // The old expression read 0 for every cramped page - it compared the natural
+  // pitch against the floored one, which is always the tighter - so a page that
+  // could not be set legibly never took the scroll path and was simply set
+  // below the floor instead. Page 591 is that page: 16 lines where 15 fit at
+  // the floor.
+  final double overBy = cramped ? (fixed + lines * pitch) - height : 0;
+  // A short page's block does not start at the top line. The print puts the
+  // band at 34.8% of the page and lets the block follow it, because the space
+  // above the band carries its ornament; with our frame that space is paper.
+  // The alternative is to keep the band at the top and centre the block in the
+  // space below it. Either way the body grid is untouched: only a page whose
+  // surah ends on it can be short, and only pages 1 and 2 are.
+  double topGap = 0;
+  bool gapAfterBand = false;
+  if (placement != ShortPagePlacement.top) {
+    final double bandH =
+        sections.where((MushafSection s) => s.showBand).length * SurahBand.extent;
+    final double blockH = (fixed - bandH) + lines * pitch;
+    if (placement == ShortPagePlacement.centreBelowBand) {
+      topGap = math.max(0, (height - bandH - blockH) / 2);
+      gapAfterBand = true;
+    } else {
+      topGap = math.max(0, height * 0.348);
+    }
+  }
+  return MushafPageLayout(style, 0,
+      overflow: overflow,
+      overflowBy: overBy > 0 ? overBy : 0,
+      fill: (used / height).clamp(0.0, 1.0),
+      topGap: topGap,
+      gapAfterBand: gapAfterBand,
+      lines: lines,
+      capacity: capacity);
+}
+
+/// One surah's run on a page, as data: everything the page both draws and
+/// measures, so the fit and the render can never disagree.
+class MushafSection {
+  MushafSection({
+    required this.name,
+    required this.bismillah,
+    this.meta,
+    required this.spans,
+    required this.placeholders,
+    this.showBand = true,
+  });
+  final String name;
+
+  /// False when this run continues a surah that began on an earlier page: the
+  /// band and the basmala are drawn once, at the surah's first ayah.
+  final bool showBand;
+  final String? meta;
+  final String? bismillah;
+
+  /// Set when the basmala IS an ayah of this surah (al-Fatiha): the line is
+  /// drawn on its own, centred, with that ayah's own marker on it, and the
+  /// ayah is left out of the run below so it is never drawn twice.
+
+  final List<InlineSpan> spans;
+  final List<PlaceholderDimensions> placeholders;
+
+  /// Character range of the ayah the recitation is on, inside this section's
+  /// own text, so the highlight can be painted per line. Null when this
+  /// section does not hold it.
+  int? litStart;
+  int? litEnd;
+
+  /// Where each ayah sits inside this section's own text. A tap is resolved
+  /// against these, not against a guess from the tap's height: dividing the
+  /// block by the number of ayahs picked the wrong ayah on every page whose
+  /// ayahs are not one line each, which is most of them.
+  final List<AyahHit> hits = <AyahHit>[];
+}
+
+/// One ayah's character range inside a section's plain text.
+class AyahHit {
+  const AyahHit(this.start, this.end, this.surah, this.ayah);
+  final int start;
+  final int end;
+  final int surah;
+  final int ayah;
+}
+
+/// Which ayah a character offset belongs to. A tap in the gap between two
+/// ayahs belongs to the nearer one. Kept pure so it can be tested without a
+/// widget tree, since the reader's frame tests cannot run on this box.
+/// The ayah number as Arabic-Indic digits, always: the medallion is drawn by
+/// the mushaf face for U+0660-U+0669, so a Latin-digit setting must not reach
+/// the page's own numbering.
+String _arabicIndic(int n) {
+  final String d = n.toString();
+  final StringBuffer b = StringBuffer();
+  for (int i = 0; i < d.length; i++) {
+    b.writeCharCode(0x0660 + (d.codeUnitAt(i) - 0x30));
+  }
+  return b.toString();
+}
+
+AyahHit? ayahHitAt(List<AyahHit> hits, int offset) {
+  if (hits.isEmpty) return null;
+  for (final AyahHit h in hits) {
+    if (offset >= h.start && offset < h.end) return h;
+  }
+  AyahHit? best;
+  int bestD = 1 << 30;
+  for (final AyahHit h in hits) {
+    final int d = offset < h.start ? h.start - offset : offset - h.end;
+    if (d < bestD) {
+      bestD = d;
+      best = h;
+    }
+  }
+  return best;
+}
+
+/// Split a page's ayahs into one section per surah: its band, its basmala
+/// header (only when the basmala is not itself the first ayah - the rule
+/// belongs to the data, not to the surah number) and its continuous text with
+/// a marker per ayah.
+List<MushafSection> mushafSections({
+  required List<Ayah> ayahs,
+  required IqraPageTone tone,
+  required bool showNumbers,
+  required String Function(int) numeral,
+  required bool Function(int surah, int ayah) hasNote,
+  required String Function(int surah) surahName,
+  String Function(int surah, int juz)? surahMeta,
+  void Function(Ayah ayah)? onAyahTap,
+  int? highlightSurah,
+  int? highlightAyah,
+  Color? highlightColor,
+  /// Size the ayah medallion is set at. The mushaf face draws U+0660-U+0669 as
+  /// the print's own ornament, and the print sets that ornament at 25.8 dp on
+  /// our 38 dp pitch - 2.4x the text size, which is 0.68 of the pitch. The
+  /// font draws it at 0.6 of the em, so at the text size it comes out at two
+  /// fifths of the book's; the span is scaled up to put it back where the
+  /// print has it, and the page's strut is forced, so the leading does not move.
+  double? markerSize,
+}) {
+  final bySurah = <int, List<Ayah>>{};
+  for (final a in ayahs) {
+    (bySurah[a.surah] ??= <Ayah>[]).add(a);
+  }
+  final out = <MushafSection>[];
+  for (final entry in bySurah.entries) {
+    final list = entry.value;
+    // The surah's own beginning: ayah 1. A run that starts mid-surah gets no
+    // band and no basmala, however the page break fell.
+    final bool begins = list.first.ayah == 1;
+    // al-Fatiha is the one surah whose first ayah IS the basmala. There the
+    // header line would print it twice, and the owner's instruction is that it
+    // belongs beside the ayat, not above them: so the header basmala is
+    // suppressed and ayah 1 keeps its place in the run, with its own marker.
+    final String? openingBasmala = begins ? list.first.bismillahText : null;
+    final bool firstAyahIsBasmala = openingBasmala != null &&
+        entry.key == 1 &&
+        _bare(list.first.text) == _bare(openingBasmala);
+    final bismillah = firstAyahIsBasmala ? null : openingBasmala;
+    final spans = <InlineSpan>[];
+    final placeholders = <PlaceholderDimensions>[];
+    var offset = 0;
+    int? litStart;
+    int? litEnd;
+    final hits = <AyahHit>[];
+    final rosettes = <int>[];
+    for (final a in list) {
+      // al-Fatiha's basmala is ayah 1: it is drawn in the run, in its place,
+      // and not again above the ayat.
+      final int ayahStart = offset;
+      // The ayah the recitation is on: a tint behind its own words, in the
+      // same text run, so the page does not reflow when the highlight moves.
+      final bool lit = highlightSurah == a.surah &&
+          highlightAyah == a.ayah &&
+          highlightColor != null;
+      if (lit) litStart = offset;
+      // No space after the ayah's words: the medallion that follows must be
+      // contiguous with the last word, so there is no break opportunity between
+      // them and the number can never be left alone on the next line. A space
+      // here was the defect - measured on 25 Dec 2026, a marker on 75 of the
+      // 604 pages sat at the start of a line by itself, and the space was the
+      // break it used. The separation from the next ayah is the space AFTER the
+      // marker, and the ring's own margin does the rest.
+      spans.add(TextSpan(text: a.text));
+      offset += a.text.length;
+      // The highlight covers the ayah's words AND its medallion. The old rule
+      // stopped at the last letter, on the reasoning that the circled number is
+      // punctuation of the page - and he saw exactly what that produces: «التظليل
+      // مش بيغطي الآية كلها», the highlight does not cover the whole ayah. In
+      // the print the medallion IS the ayah's end mark, and it is drawn by the
+      // same face in the same run, so it is inside the band. litEnd is set after
+      // the medallion is appended, below.
+      if (hasNote(a.surah, a.ayah)) {
+        spans.add(WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s1),
+            child: Icon(Icons.edit_note, size: 14, color: tone.marker),
+          ),
+        ));
+        placeholders.add(const PlaceholderDimensions(
+            size: Size(18, 18), alignment: PlaceholderAlignment.middle));
+        offset += 1;
+      }
+      if (showNumbers) {
+        // The number as TEXT in the mushaf face, not a widget.
+        //
+        // UthmanicHafs draws U+0660-U+0669 as the print's own ayah medallion -
+        // crown, petals, inner ring, number inside - so the ornament is the
+        // book's rather than our approximation of it, and ٢٨٦ fits its ring
+        // because the Complex drew it to fit. It also binds to the word it
+        // follows, which is what a widget could never do: a placeholder is its
+        // own break opportunity, so the rosette could strand on a line by
+        // itself. A non-breaking space is enough here, and it works on text.
+        final String label = _arabicIndic(a.ayah);
+        // No space before the medallion: the ornament's own advance is its ink,
+        // so a space would be the only gap and would also be a break
+        // opportunity. Contiguous with the last word it cannot break away at
+        // all, and the medallion's own ring gives the separation.
+        // The medallion is the print's own gold. The owner picked it off a
+        // three-way strip at real size: on the night page the gold is calmer
+        // than the terracotta and reads as gold, and on paper and sand the
+        // darker gold keeps its contrast (5.55:1 paper, 4.72:1 sand, 8.19:1
+        // night, measured). Gold lives here and on the khatma bar, nowhere
+        // else; the surah header's rule stays the tone's marker colour.
+        spans.add(TextSpan(
+          text: label,
+          style: TextStyle(
+            fontFamily: IqraFonts.mushaf,
+            color: IqraPageColors.goldFor(tone.page),
+            fontSize: markerSize,
+            height: 1.0,
+          ),
+        ));
+        offset += label.length;
+      }
+      // The ayah ends with its medallion, so the band ends there too. The space
+      // that separates this ayah from the next is not part of either.
+      if (lit) litEnd = offset;
+      spans.add(const TextSpan(text: ' '));
+      offset += 1;
+      hits.add(AyahHit(ayahStart, offset, a.surah, a.ayah));
+    }
+    out.add(MushafSection(
+      // The band and the basmala are the surah's, not the page's: they are
+      // drawn only where the surah's own first ayah sits.
+      showBand: begins,
+      name: surahName(entry.key),
+      meta: surahMeta == null ? null : surahMeta(entry.key, list.first.juz),
+      bismillah: bismillah,
+      spans: spans,
+      placeholders: placeholders,
+    )
+      ..litStart = litStart
+      ..litEnd = litEnd
+      ..hits.addAll(hits));
+  }
+  return out;
+}
+
+/// One forced strut for the mushaf text: every line is exactly size x height,
+/// so the height measured before the page is drawn is the height it draws. The
+/// face's own box is 2.04 em, wider than any line here, and a forced strut is
+/// what stops the first and last lines of a block from being measured one way
+/// and laid out another.
+StrutStyle mushafStrut(TextStyle style) => StrutStyle(
+      fontFamily: IqraFonts.mushaf,
+      fontSize: style.fontSize,
+      height: style.height,
+      forceStrutHeight: true,
+    );
+
+/// Height the page's content needs at this style, measured with the same spans
+/// the page draws, so the fit is the layout's own answer.
+@visibleForTesting
+double mushafPageHeight(
+    List<MushafSection> sections, TextStyle style, double width, TextScaler scaler,
+    {double? bandExtent}) {
+  final double size = style.fontSize ?? IqraMushafType.mushafFit.size;
+  var total = 0.0;
+  for (final MushafSection sec in sections) {
+    if (sec.showBand) total += bandExtent ?? SurahBand.extent;
+    if (sec.bismillah != null) {
+      final TextStyle bis = style.copyWith(fontSize: size - 1);
+      final TextPainter bp = TextPainter(
+        text: TextSpan(text: sec.bismillah, style: bis),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+        textScaler: scaler,
+        strutStyle: mushafStrut(bis),
+        textHeightBehavior: const TextHeightBehavior(),
+      )..layout(maxWidth: width);
+      total += 12 + bp.height;
+      bp.dispose();
+    }
+    final TextPainter tp = TextPainter(
+      text: TextSpan(children: sec.spans, style: style),
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+      textScaler: scaler,
+      strutStyle: mushafStrut(style),
+      textHeightBehavior: const TextHeightBehavior(),
+    );
+    tp.setPlaceholderDimensions(sec.placeholders);
+    tp.layout(maxWidth: width);
+    total += tp.height;
+    tp.dispose();
+  }
+  return total;
+}
+
+/// The surah header, built from the reference the owner sent: not a box.
+///
+/// Three elements and a rule, top to bottom:
+///   * a hairline rule spanning the content width, interrupted at the centre by
+///     a small diamond;
+///   * the surah name centred beneath it, large, in the scripture face;
+///   * a metadata line under the name - مكية / مدنية, the ayah count, the juz.
+///
+/// The structure is the reference's; the styling is Iqra's own. The name is ink,
+/// the rule and the diamond are the terracotta rubric colour, the metadata line
+/// is secondary ink. No frame, no corner detail, no wash, no flanking ornament.
+/// How an ayah number is set: the face the digit is drawn in, and whether the
+/// marker is the old thin ring or a filled mushaf rosette.
+///
+/// The digit used to come from the interface face, which is why it read as a UI
+/// label; the mushaf's own numbers belong to a text face. Both parts are
+/// switchable so the choices can be rendered on the real page and judged there.
+class AyahMarkerStyle {
+  AyahMarkerStyle._();
+
+  /// The face the page number and the surah metadata line use. The mushaf face
+  /// draws every digit as a ringed medallion, so interface numerals - «صفحة
+  /// ٥٩١», «٧ آيات» - are set in the interface face instead.
+  static String numeralFont = IqraFonts.ui;
+}
+
+
+/// The recitation mark's colour: the page tone's own warm marker laid on the
+/// page's own paper, so the mark belongs to the page rather than to a
+/// highlighter.
+///
+/// It used to be mixed from the theme's primary, which is a cool navy in the
+/// light theme and a lavender in the dark one. On a cream page that produced
+/// the only cool colour on the screen, reading as a selection box from another
+/// app rather than a mark on this one. The marker is the same warm ink the page
+/// already uses for its medallions and rules, so the mark is a member of the
+/// page's palette instead of a visitor.
+///
+/// The alpha is not carried over from the navy mix. Warm ink on warm paper has
+/// less separation than cool on warm, so the same alpha came out softer; these
+/// values are set to match how far the navy mix stood off the page, measured as
+/// CIE76 ΔE against the page colour: paper 16.5 vs the old 15.8, sand 16.5 vs
+/// 15.7, night 26.4 vs 24.9, and the WCAG contrast ratio matches too (1.44
+/// light, 1.73 night). The owner asked for this mark to be darker than it was,
+/// so it must not come back weaker than the version he approved.
+///
+/// One opaque colour, not a translucent one painted per line: a translucent
+/// wash compounds wherever two shapes overlap, and the overlaps sit exactly on
+/// the line boundaries, which drew five darker stripes across a six-line ayah.
+/// The alpha is the lightest that still reads as a mark on paper while leaving
+/// the harakat the darkest thing on the page; on the night page the same warm
+/// marker is lighter than its paper, so it lifts instead of darkening.
+Color highlightWash(BuildContext context, IqraPageTone tone) {
+  final bool night = tone.page.computeLuminance() < 0.2;
+  final Color warm = tone.marker;
+  // Deepened on 28 December: at 12% the ayah being recited was too faint to
+  // find on the page - he circled it in the installed build and asked for it
+  // darker. The alphas above still read as a wash under the glyphs rather than
+  // a selection highlight, and the ink keeps its contrast in both tones.
+  return Color.alphaBlend(warm.withOpacity(night ? 0.30 : 0.24), tone.page);
+}
+
+/// Paints the recitation mark behind the ayah being recited.
+///
+/// A TextSpan background is a hard-edged rectangle per line, which reads as a
+/// text selection. This paints instead: the same spans are laid out at the same
+/// width and style, the boxes the ayah's own words occupy are read back, and
+/// each line of the ayah gets a rounded shape with room around the words.
+///
+/// The shapes are one path filled once, not one shape painted per line: a
+/// translucent wash painted per line compounds wherever two lines overlap, and
+/// those overlaps sit exactly on the line boundaries. Filling the union once
+/// cannot double, and because each line keeps its own extent the mark never
+/// runs into the words of the ayah before or after it.
+/// One ayah's mark, laid out: the rects that will be drawn, the line boxes
+/// they belong to, and the column they live in.
+class AyahMarkLayout {
+  const AyahMarkLayout(this.rects, this.lineBoxes, this.column,
+      [this.rosettes = const <Rect>[]]);
+
+  /// The shapes the canvas receives, one per line the ayah occupies.
+  final List<Rect> rects;
+
+  /// Every line box of the run, top to bottom, tiling without a seam.
+  final List<Rect> lineBoxes;
+
+  /// The page column, wider than the text box by the marks' own overshoot.
+  final Rect column;
+
+  /// The ink boxes of every medallion in the run. The mark is cut around them
+  /// when it is painted: an ornament is the page's punctuation, not a place
+  /// for the wash, but the band it sits in is still one piece.
+  final List<Rect> rosettes;
+
+  /// The line box a rect belongs to, found by where the rect sits.
+  Rect? lineBoxOf(Rect r) {
+    final double mid = r.center.dy;
+    for (final Rect b in lineBoxes) {
+      if (mid >= b.top && mid <= b.bottom) return b;
+    }
+    return null;
+  }
+}
+
+class AyahHighlightPainter extends CustomPainter {
+  AyahHighlightPainter({
+    required this.spans,
+    required this.placeholders,
+    required this.style,
+    required this.start,
+    required this.end,
+    required this.wash,
+  });
+
+  final List<InlineSpan> spans;
+  final List<PlaceholderDimensions> placeholders;
+  final TextStyle style;
+  final int start;
+  final int end;
+
+  /// The mark's colour, already laid on the page's own paper by the caller.
+  final Color wash;
+
+  /// Room around the words, and the corner radius of the shape.
+  ///
+  /// The radius is a corner, not a shape: at 14 on a band this tall the mark
+  /// read as an ellipse, and an ellipse cuts through the diacritics above and
+  /// below the line - part of the harakat outside the mark, part of the mark
+  /// covering empty space. 6 is IqraRadius.rXs, the app's own smallest corner,
+  /// so the mark is a rectangle with rounded corners and the marks stay inside
+  /// it.
+  static const double padX = 11;
+  static const double padY = 6;
+  static const double radius = IqraRadius.rXs;
+
+  /// The mark as the painter will draw it, together with the two boxes it has
+  /// to obey.
+  ///
+  /// One layout produces all three - the rects, the line boxes, the column - so
+  /// anything measuring the mark reads the same coordinates the canvas will.
+  /// A test that lays the run out a second time is measuring two spaces, and a
+  /// disagreement between them says nothing about the mark.
+  AyahMarkLayout computeMarkLayout(Size size) {
+    final Rect column = Rect.fromLTRB(-6, 0, size.width + 6, size.height);
+    if (size.width <= 0 || end <= start) {
+      return AyahMarkLayout(const <Rect>[], const <Rect>[], column);
+    }
+    final TextPainter tp = TextPainter(
+      text: TextSpan(children: spans, style: style),
+      textAlign: TextAlign.justify,
+      textDirection: TextDirection.rtl,
+      strutStyle: mushafStrut(style),
+      textHeightBehavior: const TextHeightBehavior(),
+    );
+    tp.setPlaceholderDimensions(placeholders);
+    tp.layout(maxWidth: size.width);
+
+    // The boxes of a wrapped ayah are merged by line before anything is drawn,
+    // so one line never gets two overlapping shapes.
+    final Map<int, Rect> perLine = <int, Rect>{};
+    for (final TextBox box in tp.getBoxesForSelection(
+      TextSelection(baseOffset: start, extentOffset: end),
+      boxHeightStyle: ui.BoxHeightStyle.tight,
+    )) {
+      final int key = (box.top * 2).round();
+      final Rect r = Rect.fromLTRB(box.left, box.top, box.right, box.bottom);
+      final Rect? prev = perLine[key];
+      perLine[key] = prev == null ? r : prev.expandToInclude(r);
+    }
+    // The rosette that ends an ayah, and the one that ended the ayah before
+    // it, are the page's punctuation: the padding must never reach into them.
+    // The nearest neighbour on each side that is not a space is measured - the
+    // rosette is a placeholder, so it is found the same way a word is - and the
+    // shape is cut back to it on whichever line it sits.
+    final StringBuffer plain = StringBuffer();
+    for (final InlineSpan sp in spans) {
+      plain.write(sp is TextSpan ? (sp.text ?? '') : '\uFFFC');
+    }
+    final String text = plain.toString();
+    Rect? boxAt(int i) {
+      if (i < 0 || i >= text.length) return null;
+      final List<TextBox> bs = tp.getBoxesForSelection(
+        TextSelection(baseOffset: i, extentOffset: i + 1),
+        boxHeightStyle: ui.BoxHeightStyle.tight,
+      );
+      if (bs.isEmpty) return null;
+      return Rect.fromLTRB(
+          bs.first.left, bs.first.top, bs.first.right, bs.first.bottom);
+    }
+
+    Rect? nearest(int from, int step) {
+      for (int i = from, n = 0; n < 4; i += step, n++) {
+        if (i < 0 || i >= text.length) return null;
+        if (text[i].trim().isEmpty) continue;
+        return boxAt(i);
+      }
+      return null;
+    }
+
+    // In this run the logical next character is drawn to the left, and the
+    // logical previous one to the right.
+    final Rect? next = nearest(end, 1);
+    final Rect? prev = nearest(start - 1, -1);
+
+    // The band each line owns: its line box, widened to the ink that sits on
+    // it. The ink is the reason this is measured rather than assumed - Arabic
+    // harakat run above the font's own box, so the first line's ink starts
+    // 1.9 dp above the layout origin, and a mark clamped to the box would leave
+    // those marks of the first line unwet on every page.
+    //
+    // The bands tile: each line's box, first line's ink on top, last line's ink
+    // at the bottom. A mark may fill its band - the gap between two lines is
+    // the mark's, and a mark that stopped at the letters would sit under the
+    // harakat - but it may not reach the next line's letters.
+    final List<Rect> bands = <Rect>[];
+    for (final LineMetrics lm in tp.computeLineMetrics()) {
+      final double lead = math.max(0, lm.height - lm.ascent - lm.descent);
+      bands.add(Rect.fromLTRB(0, lm.baseline - lm.ascent - lead / 2, size.width,
+          lm.baseline + lm.descent + lead / 2));
+    }
+    if (bands.isNotEmpty) {
+      // Only the two outer edges are widened to the ink: the first line's
+      // harakat sit above its own box, the last line's descenders below it, and
+      // there is no neighbouring line at those two edges to protect. Every
+      // boundary between two lines stays at the line box edge, which sits in
+      // the gap between their ink - so a mark never reaches the next line's
+      // letters, and two marks still meet with no seam.
+      double? firstTop;
+      double? lastBottom;
+      for (final TextBox b in tp.getBoxesForSelection(
+        TextSelection(baseOffset: 0, extentOffset: text.length),
+        boxHeightStyle: ui.BoxHeightStyle.tight,
+      )) {
+        final double mid = (b.top + b.bottom) / 2;
+        if (mid >= bands.first.top && mid <= bands.first.bottom) {
+          firstTop = firstTop == null ? b.top : math.min(firstTop, b.top);
+        }
+        if (mid >= bands.last.top && mid <= bands.last.bottom) {
+          lastBottom = lastBottom == null ? b.bottom : math.max(lastBottom, b.bottom);
+        }
+      }
+      if (firstTop != null) {
+        bands[0] = Rect.fromLTRB(bands[0].left, firstTop, bands[0].right, bands[0].bottom);
+      }
+      if (lastBottom != null) {
+        bands[bands.length - 1] = Rect.fromLTRB(bands[bands.length - 1].left,
+            bands[bands.length - 1].top, bands[bands.length - 1].right, lastBottom);
+      }
+    }
+    Rect? bandFor(Rect line) {
+      final double mid = (line.top + line.bottom) / 2;
+      for (final Rect b in bands) {
+        if (mid >= b.top && mid <= b.bottom) return b;
+      }
+      return null;
+    }
+
+    // Equal air above and below the words. The shape may reach the words
+    // themselves at the edges: a line that fills the column has no room for
+    // padding on either side, and clamping the mark inside the column clipped
+    // the first and last words of exactly those lines. A few dp of overshoot is
+    // allowed because Arabic glyph boxes run past their layout box by their own
+    // side bearings - the mark has to cover the ink, not the box.
+    final List<Rect> out = <Rect>[];
+    for (final Rect line in perLine.values) {
+      // Inside the text box, not inside the column's overshoot. The canvas is
+      // the text box, so a shape clamped to the wider column was painted past
+      // its own edge and clipped there - which is why a band that ran to the
+      // margin came out square at that end while its other end was oval, his
+      // «في اوله مكعب واخره بيضاوي». Kept inside the box, the radius is drawn at
+      // both ends of every segment. padX is 11 and the radius 10, so the words
+      // at the edge keep their coverage.
+      double left = (line.left - padX).clamp(0.0, size.width);
+      double right = (line.right + padX).clamp(0.0, size.width);
+      // A neighbour counts only when its own centre sits inside this shape's
+      // vertical span. The old test compared against the line box, which is
+      // taller than the shape: on the line where a wrapped ayah begins, the
+      // medallion that ends it sits on the NEXT line but still overlapped that
+      // box, so its edge was taken as this shape's edge and the rect came out
+      // inverted - left 145.7, right 41.2 - and the band was painted over the
+      // previous ayah's last words. Measured on page 499, ayah 3.
+      final double shapeTop = (line.top - padY);
+      final double shapeBottom = (line.bottom + padY);
+      bool shares(Rect r) => r.center.dy >= shapeTop && r.center.dy <= shapeBottom;
+      // Touching, never overlapping: the shape stops exactly at the
+      // neighbour's own box edge, so the words keep their full coverage and
+      // the rosette keeps its outline.
+      if (next != null && shares(next) && next.right > left && next.right < right) {
+        left = next.right;
+      }
+      if (prev != null && shares(prev) && prev.left < right && prev.left > left) {
+        right = prev.left;
+      }
+      // Vertically the shape is clamped to the band of the line it belongs to.
+      // The column's own top and bottom edges are layout edges, not ink edges -
+      // the first line's harakat sit above the layout top - so the band is what
+      // keeps a mark on its line, and the column keeps it inside the page
+      // sideways. A mark never paints outside its column or outside its line.
+      final Rect? band = bandFor(line);
+      final double top = band == null ? column.top : band.top;
+      final double bottom = band == null ? column.bottom : band.bottom;
+      if (bottom <= top) continue;
+      out.add(Rect.fromLTRB(
+        left,
+        (line.top - padY).clamp(top, bottom),
+        right,
+        (line.bottom + padY).clamp(top, bottom),
+      ));
+    }
+
+    // The page's rosettes are punctuation, and the mark must never cover one -
+    // not this ayah's, not a neighbour's. The padding above and below a line
+    // can reach into the next line's band, so every rosette in the run is
+    // measured and any shape that touches one is cut back: vertically when the
+    // rosette is on another line, sideways when it shares the line.
+    final List<Rect> rosetteBoxes = <Rect>[];
+    for (int i = 0; i < text.length; i++) {
+      if (text[i] != '\uFFFC') continue;
+      final List<TextBox> bs = tp.getBoxesForSelection(
+        TextSelection(baseOffset: i, extentOffset: i + 1),
+        boxHeightStyle: ui.BoxHeightStyle.tight,
+      );
+      for (final TextBox b in bs) {
+        rosetteBoxes.add(Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
+      }
+    }
+    for (int i = 0; i < out.length; i++) {
+      Rect r = out[i];
+      for (final Rect rb in rosetteBoxes) {
+        if (!r.overlaps(rb)) continue;
+        // Cut back to the rosette's edge, but never past the shape's own far
+        // edge: a cut that would invert the rect means the rosette sits on
+        // another line and the line clamp has already kept the shape off it.
+        // Same line or a neighbouring one is decided by how much of the
+        // rosette's height the shape actually shares, not by comparing two
+        // centres: the boxes differ by fractions of a dp and a centre test
+        // sent same-line rosettes down the vertical branch, which left the
+        // band's edge running through the marker.
+        final double shared = math.min(r.bottom, rb.bottom) - math.max(r.top, rb.top);
+        final bool sameLine = shared > rb.height * 0.4;
+        if (!sameLine && rb.center.dy < r.center.dy) {
+          r = Rect.fromLTRB(r.left, math.min(rb.bottom, r.bottom), r.right, r.bottom);
+        } else if (!sameLine && rb.center.dy > r.center.dy) {
+          r = Rect.fromLTRB(r.left, r.top, r.right, math.max(rb.top, r.top));
+        } else if (rb.center.dx < r.center.dx) {
+          r = Rect.fromLTRB(math.min(rb.right, r.right), r.top, r.right, r.bottom);
+        } else {
+          r = Rect.fromLTRB(r.left, r.top, math.max(rb.left, r.left), r.bottom);
+        }
+      }
+      out[i] = r;
+    }
+    tp.dispose();
+    return AyahMarkLayout(List<Rect>.unmodifiable(out),
+        List<Rect>.unmodifiable(bands), column);
+  }
+
+  /// The rects the mark is drawn from, one per line the ayah occupies.
+  ///
+  /// Public so a test can measure them against the text instead of trusting a
+  /// frame: the mark is only right if it covers the ayah's first word to its
+  /// last and stops before the next ayah's words.
+  List<Rect> markRects(Size size) => computeMarkLayout(size).rects;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final List<Rect> rects = markRects(size);
+    if (rects.isEmpty) return;
+    // One band, not a stack of lozenges. Only the ayah's own two ends are
+    // rounded; where the mark continues onto the next line the corners are
+    // square, so a three-line ayah reads as one shape that bends rather than
+    // as three pills. The owner saw the difference on the phone: the mark
+    // looked rounded at both ends on a one-line ayah and square at the start on
+    // a wrapped one, which is the same shape described twice.
+    final Path path = Path();
+    final Radius round = Radius.circular(radius);
+    const Radius square = Radius.zero;
+    for (int i = 0; i < rects.length; i++) {
+      final bool first = i == 0;
+      final bool last = i == rects.length - 1;
+      path.addRRect(RRect.fromRectAndCorners(
+        rects[i],
+        topLeft: first ? round : square,
+        topRight: first ? round : square,
+        bottomLeft: last ? round : square,
+        bottomRight: last ? round : square,
+      ));
+    }
+    // One fill for the whole ayah: a second pass over an overlapping edge is
+    // how a translucent mark turns into a stripe.
+    canvas.drawPath(path, Paint()..color = wash);
+  }
+
+  @override
+  bool shouldRepaint(covariant AyahHighlightPainter old) =>
+      old.start != start ||
+      old.end != end ||
+      old.wash != wash ||
+      old.style != style ||
+      old.spans != spans;
+}
+
+/// One page of the mushaf, as the pager shows it: the page frame, that page's
+/// own ayahs, the surah header and the recitation highlight. The reader turns
+/// these left and right; each frame loads only its own page.
+class _PageFrame extends StatefulWidget {
+  const _PageFrame({
+    super.key,
+    required this.page,
+    required this.highlightSurah,
+    required this.highlightAyah,
+    required this.onAyahTap,
+    required this.onLoaded,
+    this.onLineEdges,
+    this.onOverflow,
+  });
+  final int page;
+  final int? highlightSurah;
+  final int? highlightAyah;
+  final void Function(BuildContext context, Ayah ayah) onAyahTap;
+  final void Function(int page, List<Ayah> ayahs) onLoaded;
+
+  /// Where each line of this page ends, in global coordinates, top to bottom.
+  /// The chrome uses them to end its opaque edge in a gap between two lines
+  /// instead of across one.
+  final void Function(int page, List<Rect> boxes)? onLineEdges;
+
+  /// Where each line of this page ends, in global coordinates, top to bottom.
+  /// The chrome uses them to end its opaque edge in a gap between two lines
+  /// instead of across one.
+  final void Function(int page, List<double> edges)? onLineEdges;
+
+  /// Reports whether this page needs to scroll at the current size, so the
+  /// reader can mark it. Only the page on screen is believed.
+  final void Function(int page, bool overflow)? onOverflow;
+
+  @override
+  State<_PageFrame> createState() => _PageFrameState();
+}
+
+class _PageFrameState extends State<_PageFrame> {
+  List<Ayah> _ayahs = const [];
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final List<Ayah> list = MushafLayout.instance.ayahsOfPage(widget.page);
+      if (!mounted) return;
+      setState(() {
+        _ayahs = list;
+        _loading = false;
+      });
+      // The page map is now synchronous, so telling the parent during this
+      // frame's own build would be a setState inside build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        widget.onLoaded(widget.page, list);
+        // The lines exist only once the runs have been laid out, so the edges
+        // are read on the frame after the one that built them.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _reportLineEdges();
+        });
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
+      }
+    }
+  }
+
+  /// Every line box on this page, bottom edge, in global coordinates, top to
+  /// bottom. A bar whose opaque edge lands on one of these hides whole lines
+  /// and shows whole lines, with no row of glyph tops peeking out under it.
+  void _reportLineEdges() {
+    final void Function(int, List<Rect>)? report = widget.onLineEdges;
+    if (report == null) return;
+    final RenderObject? root = context.findRenderObject();
+    if (root == null) return;
+    final List<Rect> boxes = <Rect>[];
+    void visit(RenderObject o) {
+      if (o is RenderParagraph) {
+        final String text = o.text.toPlainText();
+        if (text.trim().isEmpty) return;
+        final List<TextBox> lineBoxes = o.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: text.length),
+          boxHeightStyle: ui.BoxHeightStyle.tight,
+        );
+        for (final TextBox b in lineBoxes) {
+          final Offset top = o.localToGlobal(Offset(0, b.top));
+          final Offset bottom = o.localToGlobal(Offset(0, b.bottom));
+          boxes.add(Rect.fromLTRB(0, top.dy, 1, bottom.dy));
+        }
+        return;
+      }
+      o.visitChildren(visit);
+    }
+    visit(root);
+    report(widget.page, boxes);
+  }
+
+  /// Every line box on this page, bottom edge, in global coordinates, top to
+  /// bottom. A bar whose opaque edge lands on one of these hides whole lines
+  /// and shows whole lines, with no row of glyph tops peeking out under it.
+  void _reportLineEdges() {
+    final void Function(int, List<double>)? report = widget.onLineEdges;
+    if (report == null) return;
+    final RenderObject? root = context.findRenderObject();
+    if (root == null) return;
+    final List<double> edges = <double>[];
+    void visit(RenderObject o) {
+      if (o is RenderParagraph) {
+        final String text = o.text.toPlainText();
+        if (text.trim().isEmpty) return;
+        final List<TextBox> boxes = o.getBoxesForSelection(
+          TextSelection(baseOffset: 0, extentOffset: text.length),
+          boxHeightStyle: BoxHeightStyle.includeLineSpacingMiddle,
+        );
+        for (final TextBox b in boxes) {
+          edges.add(o.localToGlobal(Offset(0, b.bottom)).dy);
+        }
+        return;
+      }
+      o.visitChildren(visit);
+    }
+    visit(root);
+    edges.sort();
+    report(widget.page, edges);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final IqraPageTone tone = context.pageTone;
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: IqraSpace.s4),
+      decoration: BoxDecoration(
+        color: tone.page,
+        borderRadius: BorderRadius.circular(IqraRadius.rMd),
+        border: Border.all(color: tone.rule),
+      ),
+      child: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? ErrorState(
+                  title: 'تعذّر عرض هذه الصفحة',
+                  message: 'لم تُقرأ بيانات المصحف. أعد المحاولة.',
+                  onRetry: _load,
+                )
+              : _ayahs.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.menu_book_outlined,
+                      title: 'لا نص لهذه الصفحة',
+                      message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+                    )
+                  : _body(context, tone),
+    );
+  }
+
+  /// The page is the unit: a mushaf page never scrolls, and one size serves the
+  /// whole mushaf - the base step is measured so that every page fits at it.
+  Widget _body(BuildContext context, IqraPageTone tone) {
+    return Padding(
+      // No side padding: the page is the screen. With s5 on each side the
+      // paper stopped short of both edges and the reader showed two dark bands,
+      // which read as a page that failed to fill rather than as a margin.
+      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s5),
+      child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
+        // The glyph size comes from the width this page actually got, measured
+        // here rather than assumed from a device name.
+        final TextStyle base = IqraMushafText.fittedFor(c.maxWidth,
+            step: Settings.instance.mushafStep, color: tone.ink);
+        final List<MushafSection> sections = _sections(context, tone, base);
+        // A page whose surah ends on it can be short, and page 1 is the one
+        // page the print gives its own composition to: the band sits low and
+        // the block follows it, measured off the Madinah scan.
+        //
+        // Page 2 used to inherit that, and it was wrong. He saw it at once:
+        // «الفاتحه والبقره بيبدئو من نصف الصفحه ليه؟» - page 2 put البقرة at a
+        // third of the frame with paper above it. The print starts page 2 at
+        // the top line like any body page, and so does this now. Every page
+        // from 2 on is anchored to the top line, because a hafiz reads by
+        // position and a page that starts lower is a different page.
+        final ShortPagePlacement place = widget.page == 1
+            ? shortPagePlacement
+            : ShortPagePlacement.top;
+        final MushafPageLayout layout = mushafPageLayout(
+          sections: sections,
+          base: base,
+          width: c.maxWidth,
+          height: c.maxHeight,
+          scaler: MediaQuery.textScalerOf(context),
+          placement: place,
+        );
+        final List<Widget> flow = _flow(context, sections, layout.style, tone);
+        if (layout.topGap > 0) {
+          final Widget gap = SizedBox(height: layout.topGap);
+          if (layout.gapAfterBand && flow.isNotEmpty) {
+            flow.insert(1, gap);
+          } else {
+            flow.insert(0, gap);
+          }
+        }
+        final Widget page = ClipRect(
+          child: Padding(
+            padding: EdgeInsets.only(top: layout.topPad),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: flow,
+            ),
+          ),
+        );
+        // A printed page's ayahs are fixed, so a page that is taller than the
+        // box at the reader's chosen size scrolls inside its own frame. It is
+        // never re-paginated and never shrunk: shrinking it would make the size
+        // control lie, because the number would go up while the text did not.
+        //
+        // It must not be wrapped in a FittedBox: that lays its child out with
+        // unbounded width, the stretch Column then hands every Text an infinite
+        // width, and the subtree either throws or scales to nothing - which is
+        // how a page came out blank at the first size step.
+        final void Function(int, bool)? report = widget.onOverflow;
+        if (report != null) {
+          WidgetsBinding.instance.addPostFrameCallback(
+              (_) => report(widget.page, layout.overflow));
+        }
+        // A page over by a rounding pixel or two is absorbed by the frame's own
+        // bottom padding: nothing is clipped, and the last line's descenders
+        // sit in the padding rather than below the frame. Wrapping those in a
+        // scroll view would give a page that looks scrollable with nothing to
+        // scroll to. Past the absorption the page really does not fit, and then
+        // it scrolls inside its own frame.
+        if (!layout.overflow || layout.overflowBy <= kPageAbsorbDp) return page;
+        // The scroll viewport cuts at the frame's edge, so at rest the first
+        // line's marks and the last line's tails were sliced by it: measured
+        // at 2.0 the content began exactly at the viewport's top, 0.0 dp of
+        // headroom. The padding is headroom, not decoration - it is what stops
+        // a line coming to rest with its ink cut in half.
+        return SingleChildScrollView(
+          primary: false,
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2h),
+          child: page,
+        );
+      }),
+    );
+  }
+
+  List<MushafSection> _sections(BuildContext context, IqraPageTone tone,
+      [TextStyle? base]) {
+    final s = Settings.instance;
+    return mushafSections(
+      ayahs: _ayahs,
+      tone: tone,
+      showNumbers: true,
+      numeral: s.n,
+      hasNote: Notes.instance.has,
+      surahName: _surahNameOf,
+      onAyahTap: (Ayah a) => widget.onAyahTap(context, a),
+      surahMeta: surahHeaderMeta,
+      highlightSurah: widget.highlightSurah,
+      highlightAyah: widget.highlightAyah,
+      highlightColor: highlightWash(context, tone),
+      markerSize: base == null ? null : (base.fontSize ?? 17) * 2.4,
+    );
+  }
+
+  /// The page as a mushaf page: ayahs run continuously across the width and
+  /// wrap, with the ayah marker inline at the end of each ayah, the basmala
+  /// centred on its own line, and the surah header above each run.
+  List<Widget> _flow(BuildContext context, List<MushafSection> sections, TextStyle style,
+      IqraPageTone tone) {
+    final out = <Widget>[];
+    for (final sec in sections) {
+      if (sec.showBand) out.add(SurahBand(name: sec.name, meta: sec.meta));
+      if (sec.bismillah != null) {
+        out.add(Padding(
+          padding: const EdgeInsets.only(bottom: IqraSpace.s3h, top: IqraSpace.s1),
+          child: Builder(builder: (BuildContext context) {
+            final TextStyle bis = style.copyWith(fontSize: (style.fontSize ?? 16) - 1);
+            // A plain centred line. al-Fatiha's basmala never comes through
+            // here: there it is ayah 1 and is drawn in the run, in its place.
+            return Text.rich(
+              TextSpan(text: sec.bismillah!),
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.rtl,
+              style: bis,
+              strutStyle: mushafStrut(bis),
+              textHeightBehavior: const TextHeightBehavior(),
+            );
+          }),
+        ));
+      }
+      final Widget run = Text.rich(
+        TextSpan(children: sec.spans),
+        style: style,
+        strutStyle: mushafStrut(style),
+        textHeightBehavior: const TextHeightBehavior(),
+        textAlign: TextAlign.justify,
+        textDirection: TextDirection.rtl,
+      );
+      // The tap must resolve against THIS run's own paragraph. Handing the
+      // page's context down made _paragraphIn return the first paragraph in the
+      // page - the surah band - so every tap was measured against the band's
+      // tiny offsets and landed on the page's first ayah.
+      out.add(Builder(builder: (BuildContext runContext) => GestureDetector(
+        onTapUp: (TapUpDetails details) => _onPageTap(runContext, details, sec),
+        child: sec.litStart == null
+            ? run
+            : Stack(
+                children: <Widget>[
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: AyahHighlightPainter(
+                        spans: sec.spans,
+                        placeholders: sec.placeholders,
+                        style: style,
+                        start: sec.litStart!,
+                        end: sec.litEnd ?? sec.litStart!,
+                        wash: highlightWash(runContext, tone),
+                      ),
+                    ),
+                  ),
+                  run,
+                ],
+              ),
+      )));
+    }
+    return out;
+  }
+
+  /// The tapped ayah is the one whose characters are under the finger. The
+  /// text is laid out by Flutter, so its own paragraph is the authority: the
+  /// tap is turned into a character offset and matched against the ranges
+  /// recorded while the spans were built.
+  void _onPageTap(BuildContext context, TapUpDetails details, MushafSection sec) {
+    if (_ayahs.isEmpty || sec.hits.isEmpty) return;
+    final RenderParagraph? para = _paragraphIn(context);
+    AyahHit? hit;
+    if (para != null) {
+      final TextPosition at =
+          para.getPositionForOffset(para.globalToLocal(details.globalPosition));
+      hit = ayahHitAt(sec.hits, at.offset);
+    }
+    // No paragraph means the tap could not be measured. Doing nothing is
+    // right; opening the page's first ayah was worse than nothing.
+    if (hit == null) return;
+    for (final Ayah a in _ayahs) {
+      if (a.surah == hit.surah && a.ayah == hit.ayah) {
+        widget.onAyahTap(context, a);
+        return;
+      }
+    }
+  }
+
+  /// The paragraph that actually drew this run, wherever it sits under the
+  /// tapped box (a highlight wraps the text in a Stack, so it is not always
+  /// the box's own render object).
+  RenderParagraph? _paragraphIn(BuildContext context) {
+    final RenderObject? root = context.findRenderObject();
+    if (root == null) return null;
+    RenderParagraph? found;
+    void visit(RenderObject o) {
+      if (found != null) return;
+      if (o is RenderParagraph) {
+        found = o;
+        return;
+      }
+      o.visitChildren(visit);
+    }
+    visit(root);
+    return found;
+  }
+}
+
+String _surahNameOf(int n) => _names[n] ?? '';
+
+/// مكية / مدنية · عدد الآيات · الجزء - every part of it read from the database:
+/// surahs.revelation_type, surahs.ayah_count, and the juz of the section's own
+/// first ayah. Nothing here is typed in by hand.
+String surahHeaderMeta(int surah, int juz) {
+  final s = Settings.instance;
+  final Surah? row = _surahRows[surah];
+  if (row == null) return 'الجزء ${s.n(juz)}';
+  return '${row.kindAr} · ${ayahCountPhrase(row.ayahCount, latin: s.latinDigits)} · الجزء ${s.n(juz)}';
+}
+
+/// The journey the owner described: القرآن ← القارئ ← السورة ← التلاوة.
+///
+/// A reciter is chosen on the reciters list, then the surah on this page, then
+/// the recitation starts at ayah 1 of that surah. All 114 are listed with the
+/// name the mushaf prints (surahs.name_ar_tashkeel). Timings are fetched per
+/// surah, so the badge marks the surahs already on this device; the header says
+/// what the recitation offers for the rest, rather than promising a highlight
+/// it cannot know about yet.
+class SurahPickerPage extends StatefulWidget {
+  const SurahPickerPage({super.key, required this.recitation});
+  final Recitation recitation;
+
+  @override
+  State<SurahPickerPage> createState() => _SurahPickerPageState();
+}
+
+class _SurahPickerPageState extends State<SurahPickerPage> {
+  List<Surah> _surahs = const [];
+  Set<int> _cached = <int>{};
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final List<Surah> list = await Content.instance.surahs();
+    final Set<int> cached =
+        await TimingRepository.instance.cachedSurahs(widget.recitation.code);
+    // Warm the surah he is most likely to start, while he is still reading the
+    // list: the first resolve in a process is the only cost this page can move
+    // off the play tap (48 ms cold against 70 us warm, measured).
+    final int likely = Settings.instance.lastSurah ?? 1;
+    unawaited(AudioService.instance.warm(widget.recitation, likely));
+    if (!mounted) return;
+    setState(() {
+      _surahs = list;
+      _cached = cached;
+      _loading = false;
+    });
+  }
+
+  Future<void> _play(Surah s) async {
+    final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(s.number);
+    if (ayahs.isEmpty || !mounted) return;
+    Settings.instance.reciterCode = widget.recitation.code;
+    // Choosing a surah used to open the full player on top of the reader, and
+    // closing it put him back on the page he had been reading - so he had to
+    // find the surah himself while the recitation ran three or four ayahs
+    // ahead. The flow ends on the page instead: the reader is told which surah
+    // to open, the stack above it comes off, and the compact player is what
+    // plays while he reads.
+    // The stack first: the picker and the reciters list come off, and the
+    // reader stays if it is already open. Popping to the root took an open
+    // reader with it, so the request that moves the page had nothing left to
+    // move and he was left on the index hunting for the surah while the voice
+    // ran on - which is exactly what he reported.
+    final NavigatorState nav = Navigator.of(context, rootNavigator: true);
+    nav.popUntil((Route<dynamic> r) =>
+        r.isFirst || r.settings.name == ReaderPage.routeName);
+    // Then the landing: an open reader follows the request, and with none open
+    // the request is set before the reader is pushed, so it opens following.
+    AudioService.instance.followRequest.value = s.number;
+    if (!ReaderPage.isOpen) {
+      nav.push(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: ReaderPage.routeName),
+        builder: (_) => ReaderPage(surah: s.number, ayah: 1),
+      ));
+    }
+    // The voice starts after the page is his. Waiting for the decoder first
+    // meant a slow or failed start left him nowhere, and the landing is the
+    // thing he asked for.
+    await AudioService.instance.play(
+      rec: widget.recitation,
+      surahNo: s.number,
+      name: s.displayName,
+      ayahCount: ayahs.length,
+      startAyah: 1,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.recitation.name)),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : Column(
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s3),
+                  child: Text(
+                    widget.recitation.highlightAvailable
+                        ? 'تلاوة مع توقيت الآيات — يُجلب توقيت كل سورة عند تشغيلها'
+                        : 'تلاوة عامة — لا تظليل آية بآية لهذا القارئ',
+                    style: t.bodySmall,
+                  ),
+                ),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: _surahs.length,
+                    separatorBuilder: (_, __) => Divider(height: 1, color: p.hairline),
+                    itemBuilder: (BuildContext context, int i) {
+                      final Surah s = _surahs[i];
+                      final bool cached = _cached.contains(s.number);
+                      // 72 dp a row: the name at 18, the metadata at 12, and
+                      // the space taken out of the padding rather than out of
+                      // the metadata line. The tap target stays 48 dp.
+                      return InkWell(
+                        onTap: () => _play(s),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 72),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: IqraSpace.s5, vertical: IqraSpace.s3),
+                          child: Row(
+                            children: <Widget>[
+                              // Scripture numerals beside a scripture name.
+                              SizedBox(
+                                width: 34,
+                                child: Text(
+                                  Settings.instance.n(s.number),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: IqraFonts.mushaf,
+                                    fontSize: 14,
+                                    height: 1.2,
+                                    color: p.inkTertiary,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: <Widget>[
+                                    Text(
+                                      s.displayName,
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        fontFamily: IqraFonts.mushaf,
+                                        fontSize: IqraType.subtitle.size,
+                                        height: 1.3,
+                                        color: p.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 1),
+                                    Text(
+                                      '${s.kindAr} · '
+                                      '${ayahCountPhrase(s.ayahCount, latin: Settings.instance.latinDigits)}',
+                                      style: TextStyle(
+                                        fontSize: IqraType.caption.size,
+                                        height: 1.35,
+                                        color: p.inkTertiary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (cached)
+                                Icon(Icons.graphic_eq, size: 18, color: p.prayerNext),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+class SurahBand extends StatelessWidget {
+  const SurahBand({super.key, required this.name, this.meta});
+  final String name;
+
+  /// The metadata line under the name, already formatted from the database.
+  final String? meta;
+
+  /// Vertical margin above and below the header.
+  static const double margin = 5;
+
+  /// The name's line box at 22 / 1.3.
+  static const double nameLine = 22 * 1.3;
+
+  /// The metadata line's box at 11 / 1.35.
+  static const double metaLine = 11 * 1.35;
+
+  /// The band's total height, so a page can be measured before it is laid out.
+  /// margin + rule row + gap + name + gap + meta + margin.
+  /// test/page_fit_test.dart asserts the drawn band really is this tall.
+  static const double extent =
+      margin + 4 + 3 + nameLine + 2 + metaLine + margin;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = context.pageTone;
+    // The surah header's rule stays the page tone's own mark colour. Gold was
+    // tried here and withdrawn: at real size it either went olive against the
+    // glyphs or washed out on the cream, and the medallions' terracotta is the
+    // only one of the three that separates the mark from the words.
+    final Color rubric = tone.marker;
+    final Color ink = tone.ink.withOpacity(0.92);
+    final Color secondary = tone.ink.withOpacity(0.55);
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: margin),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(child: Container(height: 1, color: rubric.withOpacity(0.45))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3),
+                child: Transform.rotate(
+                  angle: 0.785398,
+                  child: Container(width: 4, height: 4, color: rubric.withOpacity(0.7)),
+                ),
+              ),
+              Expanded(child: Container(height: 1, color: rubric.withOpacity(0.45))),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.visible,
+            style: TextStyle(
+              fontFamily: IqraFonts.mushaf,
+              fontSize: IqraType.h1.size,
+              height: 1.3,
+              color: ink,
+            ),
+          ),
+          if (meta != null) ...<Widget>[
+            const SizedBox(height: 2),
+            // Every number on the page is one family: the words stay in the
+            // interface face, the numerals are set in the scripture face.
+            // The metadata is interface text, so it is set in the interface
+            // face - including its numerals. Setting the digits in the mushaf
+            // face drew them as the print's ringed ornamental numerals, which
+            // read as empty boxes at this size.
+            Text(
+              meta!,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              style: TextStyle(
+                fontSize: IqraType.micro.size,
+                height: 1.35,
+                color: secondary,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+
+

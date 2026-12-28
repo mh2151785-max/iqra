@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "effective_from": "2026-12-01",
+  "method": "egyptian",
+  "fajr_angle": 19.5,
+  "isha_angle": 17.5,
+  "isha_interval": 0,
+  "madhab": "shafi",
+  "method_adjustments": {
+    "fajr": 0,
+    "sunrise": 0,
+    "dhuhr": 1,
+    "asr": 0,
+    "maghrib": 0,
+    "isha": 0
+  },
+  "note": "Egyptian General Authority of Survey. Dhuhr carries the method's own +1 minute so the adhan never precedes the zenith. Calibrated against the ESA monthly sheet; see test/esa_times_test.dart."
+}

@@ -1,0 +1,503 @@
+// Hifz: what he is memorising, what is due, and how late it is.
+//
+// The screen leads with what is due, and says how many days late each one is
+// instead of re-basing the schedule to today. Ranges are real: they come from
+// the surah's own ayah count, and a range that overlaps one he already keeps is
+// refused rather than merged, so the progress number cannot double-count.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import '../core/format.dart';
+import '../core/settings.dart';
+import '../data/content.dart';
+import '../data/hifz.dart';
+import 'quran_page.dart' show openReader, surahNameFor;
+import 'widgets.dart';
+import '../core/strings.dart';
+
+class HifzPage extends StatelessWidget {
+  const HifzPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final h = Hifz.instance;
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('الحفظ والمراجعة'),
+        actions: <Widget>[
+          // In the app bar rather than a floating button: a floating one sits on
+          // top of the last card's actions in a short list.
+          TextButton.icon(
+            onPressed: () => showHifzEditor(context),
+            icon: const Icon(Icons.add, size: 20),
+            label: const Text('نطاق جديد'),
+          ),
+        ],
+      ),
+      body: ListenableBuilder(
+        // Settings too, not only the list: «فهمت» writes the flag that hides
+        // the card, and a builder that listened to the list alone left the card
+        // on screen until the page was left and opened again.
+        listenable: Listenable.merge(<Listenable>[h, Settings.instance]),
+        builder: (context, _) {
+          final due = h.due;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+                IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s8),
+            children: <Widget>[
+              IqraCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('المستحق اليوم', style: t.headlineMedium),
+                    const SizedBox(height: 4),
+                    Text(
+                      due.isEmpty
+                          ? 'لا شيء مستحق اليوم.'
+                          : '${rangeCountPhrase(due.length, latin: s.latinDigits)} للمراجعة.',
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              for (final item in due)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                  child: _ItemCard(item: item, showLateness: true),
+                ),
+              if (h.learning.isNotEmpty) ...<Widget>[
+                const SizedBox(height: IqraSpace.s3),
+                const SectionHeader('قيد الحفظ'),
+                for (final item in h.learning)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                    child: _ItemCard(item: item),
+                  ),
+              ],
+              if (h.memorised.isNotEmpty) ...<Widget>[
+                const SizedBox(height: IqraSpace.s3),
+                const SectionHeader('محفوظ'),
+                for (final item in h.memorised)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                    child: _ItemCard(item: item),
+                  ),
+              ],
+              if (h.items.isEmpty) ...<Widget>[
+                const SizedBox(height: IqraSpace.s4),
+                IqraCard(
+                  child: Text(
+                    'لم تحدّد نطاقًا بعد. اختر سورة ونطاق آيات، وسيتابع التطبيق المراجعة عليك.',
+                    style: t.bodySmall?.copyWith(height: 1.6, color: p.inkTertiary),
+                  ),
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ItemCard extends StatelessWidget {
+  const _ItemCard({required this.item, this.showLateness = false});
+  final HifzItem item;
+  final bool showLateness;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    final int late = item.daysOverdue(Hifz.instance.today);
+    final String name = surahNameFor(item.surah);
+    return IqraCard(
+      padding: const EdgeInsets.all(IqraSpace.s4h),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text('$name · ${_range(item, s)}', style: t.bodyLarge),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3, vertical: IqraSpace.s1),
+                decoration: BoxDecoration(
+                  color: p.surfaceSunken,
+                  borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                ),
+                // The chip says what is true now: an overdue range is due, not
+                // "memorised", even though that is what it was when it was last
+                // reviewed. Two statements that disagree on one card are worse
+                // than one that is merely old.
+                child: Text(
+                  late > 0 ? 'مستحق للمراجعة' : item.state.label,
+                  style: t.bodySmall,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            <String>[
+              '${s.n(item.ayahCount)} آية',
+              if (item.lastReviewedAt != null)
+                'آخر مراجعة ${fmtGregorian(item.lastReviewedAt!, latin: s.latinDigits)}',
+              if (showLateness && late > 0)
+                'متأخر ${dayCountPhrase(late, latin: s.latinDigits)}',
+              if (!showLateness && item.nextReviewAt != null)
+                'المراجعة ${fmtGregorian(item.nextReviewAt!, latin: s.latinDigits)}',
+            ].join(' · '),
+            style: t.bodySmall?.copyWith(
+                color: late > 0 ? p.ink : p.inkTertiary),
+          ),
+          const SizedBox(height: IqraSpace.s3),
+          Wrap(
+            spacing: 8,
+            children: <Widget>[
+              if (item.state == HifzState.learning)
+                FilledButton.tonal(
+                  onPressed: () => Hifz.instance.markMemorised(item.id),
+                  child: const Text('أتممت حفظه'),
+                )
+              else ...<Widget>[
+                FilledButton.tonal(
+                  onPressed: () => Hifz.instance.reviewed(item.id),
+                  child: const Text('راجعته'),
+                ),
+                OutlinedButton(
+                  onPressed: () async {
+                    await Hifz.instance.markNeedsReview(item.id);
+                    if (!context.mounted) return;
+                    // The badge changes, but a badge is not an answer to «what
+                    // did that just do». It comes back tomorrow, and now the
+                    // app says so.
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(Tr.t('ستعود للمراجعة غدًا.')),
+                      ),
+                    );
+                  },
+                  child: const Text('يحتاج مراجعة'),
+                ),
+              ],
+              TextButton(
+                onPressed: () => openReader(context,
+                    surah: item.surah, ayah: item.fromAyah),
+                child: const Text('افتح في المصحف'),
+              ),
+              IconButton(
+                tooltip: 'حذف النطاق',
+                onPressed: () => _confirmDelete(context),
+                icon: const Icon(Icons.delete_outline, size: 20),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _range(HifzItem item, Settings s) => item.fromAyah == item.toAyah
+      ? 'الآية ${s.n(item.fromAyah)}'
+      : 'الآيات ${s.n(item.fromAyah)}–${s.n(item.toAyah)}';
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('حذف النطاق؟'),
+        content: const Text('يُحذف النطاق وسجل مراجعته. لا يمكن التراجع.'),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: const Text('إلغاء')),
+          FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: const Text('احذف')),
+        ],
+      ),
+    );
+    if (ok == true) await Hifz.instance.remove(item.id);
+  }
+}
+
+/// Add a range: the surah, the first and last ayah, and whether it is already
+/// held. The ayah bounds come from the surah's own count, so an impossible
+/// range cannot be entered.
+/// Open the add-range sheet. With [surah] and [fromAyah] it arrives already
+/// filled - that is the «أكمل من الآية ٨» row: the next range starts where the
+/// held one stopped, and he should not have to retype what the app already
+/// knows. [toAyah] fills the end too; without it the range runs to the end of
+/// the surah, as the sheet always did.
+Future<void> showHifzEditor(
+  BuildContext context, {
+  int? surah,
+  int? fromAyah,
+  int? toAyah,
+}) async {
+  final List<Surah> surahs = await Content.instance.surahs();
+  if (!context.mounted) return;
+  Surah? initial;
+  for (final Surah s in surahs) {
+    if (s.number == surah) initial = s;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => HifzEditorDialog(
+      surahs: surahs,
+      initialSurah: initial,
+      initialFrom: fromAyah,
+      initialTo: toAyah,
+    ),
+  );
+}
+
+class HifzEditorDialog extends StatefulWidget {
+  const HifzEditorDialog({
+    super.key,
+    required this.surahs,
+    this.initialSurah,
+    this.initialFrom,
+    this.initialTo,
+  });
+  final List<Surah> surahs;
+  final Surah? initialSurah;
+  final int? initialFrom;
+  final int? initialTo;
+
+  @override
+  State<HifzEditorDialog> createState() => _HifzEditorState();
+}
+
+class _HifzEditorState extends State<HifzEditorDialog> {
+  late Surah _surah = widget.surahs.first;
+  final TextEditingController _from = TextEditingController(text: '١');
+  late final TextEditingController _to =
+      TextEditingController(text: toArabicDigits('${_surah.ayahCount}'));
+  bool _memorised = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _from.dispose();
+    _to.dispose();
+    super.dispose();
+  }
+
+  int? get _fromValue => parseEitherDigits(_from.text.trim());
+  int? get _toValue => parseEitherDigits(_to.text.trim());
+
+  Future<void> _submit() async {
+    final int? from = _fromValue;
+    final int? to = _toValue;
+    if (from == null || to == null || from < 1 || to > _surah.ayahCount || to < from) {
+      setState(() => _error =
+          'المدى غير صحيح: من ١ إلى ${Settings.instance.n(_surah.ayahCount)}');
+      return;
+    }
+    final HifzItem? clash = Hifz.instance.overlapping(_surah.number, from, to);
+    if (clash != null) {
+      setState(() => _error = 'هذا المدى يتقاطع مع نطاق محفوظ بالفعل');
+      return;
+    }
+    await Hifz.instance.add(
+      surah: _surah.number,
+      fromAyah: from,
+      toAyah: to,
+      surahAyahCount: _surah.ayahCount,
+      state: _memorised ? HifzState.memorised : HifzState.learning,
+    );
+    if (mounted) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final s = Settings.instance;
+    final p = context.midad;
+    // One axis: the title and every block below it start at the same edge, so
+    // nothing in this dialog floats free of the thing it describes.
+    const EdgeInsets axis = EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s6, IqraSpace.s7, IqraSpace.s0);
+    Widget labelled(String label, Widget field) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(label,
+                style: t.labelMedium?.copyWith(color: p.inkSecondary)),
+            const SizedBox(height: 4),
+            field,
+          ],
+        );
+    return AlertDialog(
+      titlePadding: axis,
+      contentPadding: const EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s4, IqraSpace.s7, IqraSpace.s0),
+      title: const Text('نطاق حفظ جديد'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            labelled(
+              'السورة',
+              DropdownButtonFormField<Surah>(
+                value: _surah,
+                isExpanded: true,
+                decoration: const InputDecoration(isDense: true),
+                items: <DropdownMenuItem<Surah>>[
+                  for (final Surah su in widget.surahs)
+                    DropdownMenuItem<Surah>(
+                      value: su,
+                      child: Text('${s.n(su.number)} · ${su.displayName}',
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (Surah? su) {
+                  if (su == null) return;
+                  setState(() {
+                    _surah = su;
+                    _from.text = '١';
+                    _to.text = toArabicDigits('${su.ayahCount}');
+                    _error = null;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(height: IqraSpace.s4),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Expanded(
+                  child: labelled(
+                    'من الآية',
+                    TextField(
+                      controller: _from,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: const <TextInputFormatter>[
+                        ArabicDigitInputFormatter(),
+                      ],
+                      decoration: const InputDecoration(isDense: true),
+                      onChanged: (_) => setState(() => _error = null),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: IqraSpace.s3),
+                Expanded(
+                  child: labelled(
+                    'إلى الآية',
+                    TextField(
+                      controller: _to,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: const <TextInputFormatter>[
+                        ArabicDigitInputFormatter(),
+                      ],
+                      decoration: const InputDecoration(isDense: true),
+                      onChanged: (_) => setState(() => _error = null),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            // What will be recorded, before it is recorded: the range, its
+            // length, and when the first question comes. The owner asked for
+            // this line by name, so a person knows what he is about to keep.
+            Builder(builder: (BuildContext c) {
+              final int? from = _fromValue;
+              final int? to = _toValue;
+              if (from == null || to == null || to < from) {
+                return const SizedBox.shrink();
+              }
+              final int n = to - from + 1;
+              final Settings st = Settings.instance;
+              return Padding(
+                padding: const EdgeInsets.only(top: IqraSpace.s2),
+                child: Text(
+                  Tr.t('سيُسجَّل: {s} {r} · {n} آيات · أول مراجعة غدًا',
+                      <String, String>{
+                        's': _surah.displayName,
+                        'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
+                        'n': st.n(n),
+                      }),
+                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
+                        color: context.midad.inkSecondary,
+                      ),
+                ),
+              );
+            }),
+            // The range these two fields live in, under the pair they describe.
+            Text(
+              '${_surah.displayName}: ${s.n(_surah.ayahCount)} آية، '
+              'من ${s.n(1)} إلى ${s.n(_surah.ayahCount)}',
+              style: t.bodySmall?.copyWith(color: p.inkSecondary),
+            ),
+            const SizedBox(height: IqraSpace.s3),
+            // A proper row: the caption and its explanation on one axis, the
+            // switch on the other, and the whole row is the label for it.
+            InkWell(
+              onTap: () => setState(() => _memorised = !_memorised),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2h),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('أحفظه بالفعل', style: t.bodyMedium),
+                          Text('يبدأ في جدول المراجعة من اليوم',
+                              style: t.bodySmall?.copyWith(color: p.inkSecondary)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: IqraSpace.s3),
+                    Switch(
+                      value: _memorised,
+                      onChanged: (bool v) => setState(() => _memorised = v),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: IqraSpace.s2),
+                child: Text(_error!,
+                    style: t.bodySmall?.copyWith(color: p.error)),
+              ),
+          ],
+        ),
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actionsPadding: const EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s3, IqraSpace.s7, IqraSpace.s5),
+      actions: <Widget>[
+        TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('إلغاء')),
+        FilledButton(onPressed: _submit, child: const Text('أضف')),
+      ],
+    );
+  }
+}
+
+/// A range as it must be read: «١–٧», never «٧–١».
+///
+/// Arabic-Indic digits are their own bidi class, and the en dash between two
+/// such runs takes the paragraph's direction, so in an RTL paragraph the range
+/// printed backwards - «البقرة ٧–١» for al-Baqarah 1-7. Seven ways of writing
+/// it were rendered side by side and looked at (test/_rtl_variants.dart): an
+/// isolate around the whole run (FSI, LRE, LRI) changed nothing, a plain
+/// hyphen changed nothing, and what works is a LEFT-TO-RIGHT MARK on each side
+/// of the dash - «١‎–‎٧» - which makes the dash itself strong-LTR and
+/// stops it from carrying the paragraph's direction between the two numbers.
+String hifzRangeText(HifzItem item, Settings s) => item.fromAyah == item.toAyah
+    ? Tr.t('الآية {n}', <String, String>{'n': s.n(item.fromAyah)})
+    : Tr.t('الآيات {r}', <String, String>{
+        'r': '${s.n(item.fromAyah)}\u200E–\u200E${s.n(item.toAyah)}',
+      });

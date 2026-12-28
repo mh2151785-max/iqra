@@ -1,0 +1,2626 @@
+// Prayer: times, location, calculation method, alert settings, qibla.
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import '../core/format.dart';
+import '../core/geomagnetic.dart';
+import '../core/haptics.dart';
+import '../core/time_zone.dart';
+import '../core/settings.dart';
+import '../core/strings.dart';
+import '../data/daily_message.dart';
+import '../data/notifications.dart';
+import '../data/params_doc.dart';
+import '../data/prayer.dart';
+import 'salawat_design.dart';
+import 'widgets.dart';
+import 'direction.dart';
+
+class PrayerPage extends StatelessWidget {
+  const PrayerPage({super.key});
+
+  /// The twilight angles actually in force, so a minute that looks wrong can be
+  /// traced to the parameters on the device instead of to a guess.
+  static String _anglesLabel() {
+    final d = ParamsService.instance.current;
+    final s = Settings.instance;
+    // The one decimal formatter: the hand-written copy here converted the
+    // separator to «٫» and left the digits Latin, which is the mixed line he
+    // reported.
+    String angle(double v) => fmtDecimal(v, latin: s.latinDigits);
+    return '${angle(d.fajrAngle)} / ${angle(d.ishaAngle)}';
+  }
+
+  /// One line under the table that says what the alerts are actually doing:
+  /// allowed or not, how many the system holds, and when the next one fires.
+  static String _alertsSummary() {
+    final n = PrayerNotifications.instance;
+    if (!n.notificationsAllowed) {
+      return 'الإشعارات غير مسموحة — افتح الصفحة للسماح';
+    }
+    if (n.storedCount == 0) return 'التنبيهات غير مضبوطة بعد';
+    if (n.registeredCount < n.storedCount) {
+      return 'التنبيهات لم تُثبَّت كلها — افتح الصفحة';
+    }
+    final String when = n.nextFire == null
+        ? ''
+        : ' · التالي ${_fireLabel(n.nextFire!)}';
+    final String late = n.exactAllowed
+        ? ''
+        : ' · قد يتأخر قليلًا (بلا إذن التنبيه المضبوط)';
+    return 'التنبيهات مضبوطة$when$late';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return AnimatedBuilder(
+      animation: Listenable.merge(<Listenable>[
+        PrayerService.instance,
+        Settings.instance,
+        PrayerNotifications.instance,
+      ]),
+      builder: (context, _) {
+        final s = Settings.instance;
+        final pr = PrayerService.instance;
+        final latin = s.latinDigits;
+        final next = pr.today.isEmpty ? null : pr.next();
+        final current = pr.current();
+        final modes = s.adhanModes;
+        return SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Text('الصلاة', style: t.displaySmall),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'إعدادات المواقيت',
+                    onPressed: () => _push(context, const CalculationPage()),
+                    icon: const Icon(Icons.tune, size: 23),
+                  ),
+                ],
+              ),
+              InkWell(
+                onTap: () => _push(context, const LocationPage()),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        Icons.place_outlined,
+                        size: 18,
+                        color: p.inkSecondary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        '${s.cityName}، ${s.cityCountry}',
+                        style: t.labelLarge,
+                      ),
+                      const Icon(Icons.keyboard_arrow_down, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              PrayerHero(
+                label: next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة',
+                name: next?.slot.ar ?? '',
+                timeText: next == null
+                    ? ''
+                    : fmtTimeZoned(next.at, latin: latin),
+                ringText: fmtRemaining(pr.remaining(), latin: latin),
+                progress: pr.progress(),
+                onTap: () => _push(context, const AlertsPage()),
+                emptyMessage: next == null ? 'لم يُحدَّد الموقع' : null,
+                onEmptyAction: () => _push(context, const LocationPage()),
+                errorMessage: pr.error == null ? null : 'تعذّر حساب المواقيت',
+                onErrorAction: () => _push(context, const CalculationPage()),
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              // The honest alerts page had no door: it existed, and the only
+              // row in the menu led to a retired page that still said
+              // notifications were not connected. One page, one door, on the
+              // tab the alerts belong to.
+              IqraCard(
+                onTap: () async {
+                  final n = PrayerNotifications.instance;
+                  // When the card is already saying the notifications are off,
+                  // the tap goes straight to the system page that can turn them
+                  // on. Opening a page that also cannot grant them is a dead
+                  // end, and a silent adhan is the complaint this card exists
+                  // for.
+                  if (!n.notificationsAllowed) {
+                    await n.openNotificationSettings();
+                    await n.refreshPermissions();
+                    await n.refreshArmed();
+                    return;
+                  }
+                  // Otherwise he walks this path: tap the card, grant in the
+                  // page, come back. The row must say the new truth without him
+                  // leaving the tab, so the state is re-read on the way back.
+                  await _push(context, const AlertsPage());
+                  await n.refreshPermissions();
+                  await n.refreshArmed();
+                },
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      PrayerNotifications.instance.notificationsAllowed
+                          ? Icons.notifications_active_outlined
+                          : Icons.notifications_off_outlined,
+                      size: 20,
+                      color: PrayerNotifications.instance.notificationsAllowed
+                          ? p.prayerNext
+                          : p.warning,
+                    ),
+                    const SizedBox(width: IqraSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('التنبيهات والأذان', style: t.bodyLarge),
+                          Text(
+                            _alertsSummary(),
+                            style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    chevronForward(context, size: 18),
+                  ],
+                ),
+              ),
+              IqraCard(
+                // Ten, not fourteen: the three fixed columns and the name need
+                // the width more than the card needs the inset, and at fourteen
+                // the name column came to 34.8dp, which cut three of the six
+                // names.
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IqraSpace.s3h,
+                  vertical: IqraSpace.s1,
+                ),
+                child: _PrayerTable(
+                  armed:
+                      PrayerNotifications.instance.notificationsAllowed,
+                  onMode: (PrayerSlot slot, AdhanMode m) async {
+                    final n = PrayerNotifications.instance;
+                    // Without the notification permission an alarm cannot fire
+                    // at all, so choosing أذان goes to the one place that can
+                    // ask for it.
+                    if (m == AdhanMode.adhan && !n.notificationsAllowed) {
+                      _push(context, const AlertsPage());
+                      return;
+                    }
+                    await s.setAdhanMode(slot.key, m);
+                    await n.reschedule();
+                  },
+                  entries: <_PrayerEntry>[
+                    for (final slot in PrayerSlot.values)
+                      _PrayerEntry(
+                        slot: slot,
+                        // One prayer, one time. After Isha the hero and the
+                        // alerts line name tomorrow's Fajr, so the row must
+                        // show tomorrow's value too: it used to print today's,
+                        // a minute or two apart, and the screen contradicted
+                        // itself. The row does not say «غدًا» - the hero does
+                        // that, and the row already says «لاحقًا».
+                        at: (next?.slot == slot && (next?.tomorrow ?? false))
+                            ? (pr.tomorrow[slot] ?? pr.today[slot])
+                            : pr.today[slot],
+                        isCurrent: current == slot,
+                        isNext: next?.slot == slot,
+                        nextTomorrow:
+                            next?.slot == slot && (next?.tomorrow ?? false),
+                        mode: modes[slot.key] ?? AdhanMode.vibrate,
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s2),
+              // The muezzin chooser used to sit here as a second, collapsed
+              // copy of the one inside التنبيهات والأذان - three places
+              // governing the adhan on one tab, which he called duplication and
+              // was right about. The top card is now the single entry: it opens
+              // AlertsPage, and AlertsPage already carries the full chooser
+              // with the four recordings and the preview. Nothing was reachable
+              // only from here.
+              IqraCard(
+                onTap: () => _push(context, const QiblaPage()),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: p.accentContainer,
+                        borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                      ),
+                      child: Icon(
+                        Icons.explore_outlined,
+                        color: p.onAccentContainer,
+                      ),
+                    ),
+                    const SizedBox(width: IqraSpace.s4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('القبلة', style: t.titleLarge),
+                          Text(
+                            '${degrees(qiblaBearing(s.lat, s.lng).round(), latin: s.latinDigits)} من الشمال · ${s.cityName}',
+                            style: t.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    chevronForward(context, size: 20),
+                  ],
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s2),
+              IqraCard(
+                onTap: () => _push(context, const CalculationPage()),
+                child: Row(
+                  children: <Widget>[
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: p.surfaceSunken,
+                        borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                      ),
+                      child: Icon(Icons.mosque_outlined, color: p.prayerNext),
+                    ),
+                    const SizedBox(width: IqraSpace.s4),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('طريقة الحساب', style: t.bodyLarge),
+                          Text(
+                            Tr.t(kMethods[s.method] ?? s.method),
+                            style: t.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    chevronForward(context, size: 20),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  IqraSpace.s2,
+                  IqraSpace.s4,
+                  IqraSpace.s2,
+                  IqraSpace.s0,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(Icons.place_outlined, size: 18, color: p.inkTertiary),
+                    const SizedBox(width: IqraSpace.s3),
+                    Expanded(
+                      child: Text(
+                        'المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، '
+                        'بزوايا ${_anglesLabel()}، لموقع المدينة المختارة.',
+                        style: t.bodySmall?.copyWith(height: 1.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  IqraSpace.s2,
+                  IqraSpace.s3,
+                  IqraSpace.s2,
+                  IqraSpace.s6,
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.notifications_none,
+                      size: 18,
+                      color: p.inkTertiary,
+                    ),
+                    const SizedBox(width: IqraSpace.s3),
+                    Expanded(
+                      child: Text(
+                        'التنبيهات تُثبَّت في النظام لكل صلاة مفعّلة، وتُعاد جدولتها عند كل فتح '
+                        'للتطبيق من نفس الأوقات.',
+                        style: t.bodySmall?.copyWith(height: 1.6),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  static Future<void> _push(BuildContext context, Widget page) {
+    return Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+}
+
+/// The row's fixed measures, in dp. The time column and the chips are widths,
+/// not minimums: the point of them is that all six rows line up, and a column
+/// that grows with its content lines up only when the content happens to be
+/// the same length. The name takes what is left and ellipsises.
+const double _kTimeColumn = 56;
+const double _kChipWidth = 54;
+const double _kChipHeight = 48;
+const double _kChipGap = 6;
+
+class _PrayerRow extends StatelessWidget {
+  const _PrayerRow({
+    required this.slot,
+    required this.at,
+    required this.isCurrent,
+    required this.isNext,
+    required this.nextTomorrow,
+    required this.mode,
+    this.onMode,
+    this.armed = true,
+  });
+  final PrayerSlot slot;
+  final DateTime? at;
+  final bool isCurrent;
+
+  final bool isNext;
+  final bool nextTomorrow;
+  final AdhanMode mode;
+  final ValueChanged<AdhanMode>? onMode;
+
+  /// Whether the chosen mode can fire tonight; false while notifications are
+  /// not allowed, when every alarm on this screen is dropped by the system.
+  final bool armed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    // One mark in the table, and it is the bar: no colour for "this window is
+    // running", because a colour with no legend is a word the person has to be
+    // taught. The hero above already says which prayer is next and how long is
+    // left, which is the only part he can act on.
+    // The next prayer takes the row mark, not the brand accent: #2E3478 on the
+    // ordinary row ink #14172B is 1.58:1 - the same colour twice at reading
+    // size, which is what he circled. The mark is its own token so repainting
+    // the prayer table cannot repaint every screen that borrows the accent.
+    final color = isNext
+        ? p.nextMark
+        : slot.isPrayer
+        ? p.ink
+        : p.inkTertiary;
+
+    // The columns grow with the system font scale, so a larger setting makes
+    // the row taller rather than cutting a time.
+    final double k = MediaQuery.textScalerOf(context).scale(1.0);
+
+    // The current prayer says so in words, because a colour with no legend is
+    // a word the person has to be taught. It sits on the name's own line, so it
+    // cannot change the row's height - which is the defect he reported.
+    final Widget nameText = Row(
+      children: <Widget>[
+        Flexible(
+          child: Text(
+      slot.ar,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      // The next prayer is named in the accent colour and a little heavier,
+      // and marked by the bar at the row's leading edge. No word: a word here
+      // took its width out of the mode chips, which are the only thing in the
+      // row a person taps.
+      style: t.bodyLarge?.copyWith(
+        color: color,
+        fontWeight: isNext ? FontWeight.w600 : null,
+      ),
+          ),
+        ),
+        if (isCurrent) ...<Widget>[
+          const SizedBox(width: 6),
+          Text(
+            '• الآن',
+            maxLines: 1,
+            softWrap: false,
+            style: t.bodySmall?.copyWith(
+              color: p.currentMark,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+
+    final Widget timeText = Text(
+      key: ValueKey<String>('prayer-time-${slot.name}'),
+      at == null
+          ? '—'
+          : fmtTimeZoned(
+              at!,
+              latin: Settings.instance.latinDigits,
+              // الشروق ends the dawn window; every other row begins one.
+              entry: slot != PrayerSlot.sunrise,
+            ),
+      maxLines: 1,
+      style: tabular(t.bodyLarge!.copyWith(color: color)),
+    );
+
+    // Three chips of one width, in every row, whether or not the row is the
+    // next prayer: the mark at the leading edge must never be paid for by the
+    // thing a person taps.
+    final Widget? chips = onMode == null
+        ? null
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (final (int i, AdhanMode m)
+                  in AdhanMode.values.indexed) ...<Widget>[
+                if (i > 0) const SizedBox(width: _kChipGap),
+                SizedBox(
+                  width: _kChipWidth * k,
+                  // A height of its own, so the three chips are one height in
+                  // every row: two glyph sets that round differently in their
+                  // line boxes were making the middle chip taller.
+                  height: _kChipHeight * k,
+                  child: _ModePill(
+                    label: adhanModeLabel(m),
+                    icon: adhanModeIcon(m),
+                    selected: mode == m,
+                    onTap: () => onMode!(m),
+                    compact: true,
+                    armed: armed,
+                    dimmed: passed,
+                  ),
+                ),
+              ],
+            ],
+          );
+
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: p.hairline)),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2),
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          // The bar sits inside the row's own padding, and only on the row it
+          // marks, so the time column and the chips keep one x in all six.
+          final bool marked = isNext;
+          final double chipsW = 3 * _kChipWidth * k + 2 * _kChipGap;
+          // The name comes first: its own width, measured, before the chips are
+          // given theirs. When both cannot share the line the chips take a line
+          // of their own, which is the layout this row already used for large
+          // text scales. What must never happen is the name paying for them.
+          final TextPainter namePainter = TextPainter(
+            text: TextSpan(
+              text: slot.ar,
+              style: t.bodyLarge?.copyWith(fontSize: (t.bodyLarge?.fontSize ?? 16) * k),
+            ),
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )..layout();
+          final double nameW = namePainter.width;
+          final double nameH = namePainter.height;
+          namePainter.dispose();
+          final double needed = chipsW + _kTimeColumn * k + 6 + 6;
+          // The name's own width is part of what has to fit: if it does not,
+          // the chips take their own line rather than the name being cut. (The
+          // chip pill itself overflows at 320 dp past a 1.5 text scale - an
+          // older defect, unrelated to the name, recorded in the ledger.)
+          // Stacking is a property of the table, not of one row: if the
+          // widest name cannot share the line, every row puts its chips on
+          // their own line. Deciding per row left «الشروق» stacked beside an
+          // «الفجر» that was not, which is the ragged table he saw.
+          double widest = 0;
+          for (final PrayerSlot sl in PrayerSlot.values) {
+            final TextPainter p2 = TextPainter(
+              text: TextSpan(
+                text: sl.ar,
+                style: t.bodyLarge?.copyWith(
+                    fontSize: (t.bodyLarge?.fontSize ?? 16) * k),
+              ),
+              textDirection: Directionality.of(context),
+              maxLines: 1,
+            )..layout();
+            if (p2.width > widest) widest = p2.width;
+            p2.dispose();
+          }
+          final bool stack =
+              needed > c.maxWidth || needed + widest > c.maxWidth;
+
+          final Widget head = Row(
+            children: <Widget>[
+              // The sunrise row says its state in the chip slot, so its name
+              // column has no word under it - and the row would sit 14 dp
+              // shorter than its neighbours. The column keeps the height a
+              // worded one has, so the table does not jump.
+              Expanded(
+                child: slot == PrayerSlot.sunrise
+                    ? ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: nameH + 2 + 11 * 1.1 * k,
+                        ),
+                        child: nameText,
+                      )
+                    : nameText,
+              ),
+              const SizedBox(width: 6),
+              SizedBox(
+                width: _kTimeColumn * k,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: timeText,
+                ),
+              ),
+            ],
+          );
+
+          // A row with no chips keeps the chips' width empty, so its time is
+          // in the same column as the rest.
+          if (chips == null) {
+            // Same column as the rest while the row is one line; on the
+            // stacked layout there is no chip column to line up with.
+            if (stack) return head;
+            return Row(
+              children: <Widget>[
+                Expanded(child: head),
+                SizedBox(width: chipsW + 6),
+              ],
+            );
+          }
+
+          // Either the text scale or the name's own width says the chips
+          // cannot share the line: they take a line of their own, still equal.
+          if (stack) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                head,
+                const SizedBox(height: 4),
+                Row(
+                  children: <Widget>[
+                    for (final (int i, AdhanMode m) in AdhanMode.values.indexed)
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsetsDirectional.only(
+                            start: i == 0 ? 0 : _kChipGap,
+                          ),
+                          // No fixed height on this line: the pill's own
+                          // content is taller than _kChipHeight once the text
+                          // scale passes 1.5, and a fixed box clipped it.
+                          child: _ModePill(
+                            label: adhanModeLabel(m),
+                            icon: adhanModeIcon(m),
+                            selected: mode == m,
+                            onTap: () => onMode!(m),
+                            compact: true,
+                            armed: armed,
+                            dimmed: passed,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            children: <Widget>[
+              Expanded(child: head),
+              // Six, not ten: every dp between the time and the chips is a dp
+              // the name does not have, and «المغرب» ellipsised at ten.
+              const SizedBox(width: 6),
+              chips,
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class LocationPage extends StatefulWidget {
+  const LocationPage({super.key});
+  @override
+  State<LocationPage> createState() => _LocationPageState();
+}
+
+class _LocationPageState extends State<LocationPage> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _useGps() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final enabled = await Geolocator.isLocationServiceEnabled();
+      if (!enabled) {
+        setState(() => _error = 'خدمة الموقع مغلقة في الجهاز');
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        setState(() => _error = 'الإذن مرفوض — اختر مدينتك من القائمة');
+        return;
+      }
+      final pos = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.low,
+        ),
+      ).timeout(const Duration(seconds: 12));
+      await Settings.instance.setGpsLocation(pos.latitude, pos.longitude);
+      PrayerService.instance.compute();
+      if (mounted) Navigator.of(context).pop();
+    } catch (e) {
+      setState(() => _error = 'تعذّر تحديد الموقع — اختر مدينتك من القائمة');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('الموقع')),
+      body: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+        children: <Widget>[
+          IqraCard(
+            onTap: _busy ? null : _useGps,
+            child: Row(
+              children: <Widget>[
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                  ),
+                  child: _busy
+                      ? const Padding(
+                          padding: EdgeInsets.all(IqraSpace.s3h),
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Icon(
+                          Icons.my_location,
+                          size: 20,
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onPrimaryContainer,
+                        ),
+                ),
+                const SizedBox(width: IqraSpace.s4),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('موقعي الحالي', style: t.bodyLarge),
+                      Text(
+                        _busy
+                            ? 'جارٍ تحديد الموقع…'
+                            : 'يُستخدم لحساب المواقيت والقبلة فقط',
+                        style: t.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: IqraSpace.s3),
+              child: Text(
+                _error!,
+                style: t.bodySmall?.copyWith(color: p.warning),
+              ),
+            ),
+          SectionHeader('المدن'),
+          for (final c in kCities)
+            Padding(
+              padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+              child: IqraCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: IqraSpace.s4h,
+                  vertical: IqraSpace.s4,
+                ),
+                onTap: () {
+                  Settings.instance.setCity(c);
+                  PrayerService.instance.compute();
+                  Navigator.of(context).pop();
+                },
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(c.label, style: t.bodyLarge),
+                          Text(Tr.t(kMethods[c.method] ?? ''), style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                    if (Settings.instance.cityName == c.name)
+                      Icon(Icons.check, size: 20, color: p.prayerNext),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: IqraSpace.s5),
+        ],
+      ),
+    );
+  }
+}
+
+class CalculationPage extends StatelessWidget {
+  const CalculationPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('إعدادات المواقيت')),
+      body: AnimatedBuilder(
+        animation: Listenable.merge(<Listenable>[
+          s,
+          PrayerNotifications.instance,
+        ]),
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.only(top: IqraSpace.s4),
+              child: Text('طريقة الحساب', style: t.labelLarge),
+            ),
+            const SizedBox(height: IqraSpace.s2),
+            // The method for the country the city belongs to comes first and is
+            // named as such; the rest follow under a divider. Nine identical
+            // cards buried the Egyptian method at the top of a long list, which
+            // is how it came to look like it was missing.
+            for (final String key in <String>[
+              'egyptian',
+              ...kMethods.keys.where((String k) => k != 'egyptian'),
+            ])
+              if (kMethods.containsKey(key))
+                IqraCard(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: IqraSpace.s4h,
+                    vertical: IqraSpace.s3h,
+                  ),
+                  onTap: () {
+                    s.methodId = key;
+                    PrayerService.instance.compute();
+                  },
+                  child: Row(
+                    children: <Widget>[
+                      Icon(
+                        s.method == key
+                            ? Icons.radio_button_checked
+                            : Icons.radio_button_off,
+                        size: 20,
+                        color: s.method == key ? p.prayerNext : p.inkTertiary,
+                      ),
+                      const SizedBox(width: IqraSpace.s3),
+                      Expanded(child: Text(Tr.t(kMethods[key]!), style: t.bodyLarge)),
+                      if (key == 'egyptian')
+                        Text(
+                          'المعتمدة في مصر',
+                          style: t.bodySmall?.copyWith(color: p.inkTertiary),
+                        ),
+                    ],
+                  ),
+                ),
+            Padding(
+              padding: const EdgeInsets.only(
+                top: IqraSpace.s5,
+                bottom: IqraSpace.s2,
+              ),
+              child: Text('المنطقة الزمنية', style: t.labelLarge),
+            ),
+            IqraCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: IqraSpace.s4h,
+                vertical: IqraSpace.s3,
+              ),
+              onTap: () => _pickZone(context),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.public, size: 20, color: p.inkSecondary),
+                  const SizedBox(width: IqraSpace.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          s.timeZoneId.isEmpty
+                              ? 'تلقائي — ساعة الجهاز (${zoneLabel(s.effectiveTimeZone, at: PrayerService.instance.now, latin: s.latinDigits)})'
+                              : zoneLabel(
+                                  s.timeZoneId,
+                                  at: PrayerService.instance.now,
+                                  latin: s.latinDigits,
+                                ),
+                          style: t.bodyLarge,
+                        ),
+                        Text(
+                          'المواقيت تُحسب للمدينة المختارة وتُعرض على هذه الساعة.',
+                          style: t.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  chevronForward(context, size: 20),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IqraSpace.s2,
+                IqraSpace.s3,
+                IqraSpace.s2,
+                IqraSpace.s0,
+              ),
+              child: Text(
+                'الظهر يُحتسب بعد الزوال بدقيقة أو دقيقتين احتياطًا، فلا يسبق الأذانُ الزوال.',
+                style: t.bodySmall?.copyWith(height: 1.6),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                IqraSpace.s2,
+                IqraSpace.s3,
+                IqraSpace.s2,
+                IqraSpace.s6,
+              ),
+              child: Text(
+                'تُطبَّق الطريقة المختارة على المدينة الحالية فقط. الطرق المصرية لا تصلح لخطوط العرض العالية.',
+                style: t.bodySmall?.copyWith(height: 1.6),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _pickZone(BuildContext context) async {
+    final s = Settings.instance;
+    final String? picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (BuildContext ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: <Widget>[
+            ListTile(
+              title: const Text('تلقائي — ساعة الجهاز'),
+              trailing: s.timeZoneId.isEmpty
+                  ? const Icon(Icons.check, size: 20)
+                  : null,
+              onTap: () => Navigator.pop(ctx, ''),
+            ),
+            for (final String id in kZoneChoices)
+              ListTile(
+                title: Text(zoneLabel(id, at: PrayerService.instance.now)),
+                trailing: id == s.timeZoneId
+                    ? const Icon(Icons.check, size: 20)
+                    : null,
+                onTap: () => Navigator.pop(ctx, id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    await s.setTimeZone(picked);
+    // The alerts fire at instants, which the display zone does not move; only
+    // the clock the times are read on changes.
+    PrayerService.instance.compute();
+  }
+}
+
+class AlertsPage extends StatefulWidget {
+  const AlertsPage({super.key});
+  @override
+  State<AlertsPage> createState() => _AlertsPageState();
+}
+
+class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Ask the system what is really armed before drawing anything, so the
+    // numbers on this screen are the system's, not the app's last intention.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _recheck());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // He can grant the permission in Android's settings and come back: the
+    // page asks again the moment it is in front of him.
+    if (state == AppLifecycleState.resumed) _recheck();
+  }
+
+  /// Every number on this page comes from a call made now, never from a flag
+  /// remembered from an earlier session.
+  Future<void> _recheck() async {
+    final n = PrayerNotifications.instance;
+    await n.refreshPermissions();
+    await n.refreshArmed();
+    await n.refreshPower();
+    await n.refreshGap();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    final n = PrayerNotifications.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('التنبيهات والأذان')),
+      body: AnimatedBuilder(
+        // The permission can change while this page is open (he grants it in
+        // the system dialog and comes back), so the rows redraw from the same
+        // state the status card reads.
+        animation: Listenable.merge(<Listenable>[
+          s,
+          PrayerNotifications.instance,
+        ]),
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+          children: <Widget>[
+            IqraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('حالة الإشعارات', style: t.titleLarge),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        !n.permissionKnown
+                            ? Icons.help_outline
+                            : n.notificationsAllowed
+                            ? Icons.check_circle_outline
+                            : Icons.error_outline,
+                        size: 18,
+                        color: !n.permissionKnown
+                            ? p.inkSecondary
+                            : n.notificationsAllowed
+                            ? p.success
+                            : p.warning,
+                      ),
+                      const SizedBox(width: IqraSpace.s2),
+                      Expanded(
+                        child: Text(
+                          !n.permissionKnown
+                              ? 'لم يستجب النظام للسؤال — أعد الفحص'
+                              : n.notificationsAllowed
+                              ? 'إشعارات التطبيق مسموحة'
+                              : 'إشعارات التطبيق غير مسموحة — لن يصلك تنبيه',
+                          style: t.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (n.channelMuted) ...<Widget>[
+                    const SizedBox(height: 6),
+                    Row(
+                      children: <Widget>[
+                        Icon(Icons.notifications_off_outlined,
+                            size: 18, color: p.warning),
+                        const SizedBox(width: IqraSpace.s2),
+                        Expanded(
+                          child: Text(
+                            'قناة تنبيهات الصلاة موقوفة في إعدادات أندرويد — '
+                            'لن يظهر تنبيه ولو كان التطبيق مسموحًا',
+                            style: t.bodySmall?.copyWith(color: p.warning),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Row(
+                    children: <Widget>[
+                      Icon(
+                        n.exactAllowed ? Icons.alarm_on : Icons.alarm_off,
+                        size: 18,
+                        color: n.exactAllowed ? p.success : p.warning,
+                      ),
+                      const SizedBox(width: IqraSpace.s2),
+                      Expanded(
+                        child: Text(
+                          n.exactAllowed
+                              ? 'التنبيه المضبوط مسموح — يصل في وقته'
+                              : 'التنبيه المضبوط غير مسموح — قد يتأخر الوقت قليلًا',
+                          style: t.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  // No counts here. He asked why a person would ever see the
+                  // number 296, and what he is meant to understand from it: the
+                  // answer is nothing, so it does not belong on a screen he
+                  // opens to fix a problem. The counts live on the diagnostics
+                  // page, which is reached deliberately.
+                  if (n.notificationsAllowed)
+                    Text(
+                      n.storedCount == 0
+                          ? Tr.t('التنبيهات غير مضبوطة بعد')
+                          : Tr.t('التنبيهات مضبوطة'),
+                      style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                    ),
+                  if (n.nextFire != null)
+                    Text(
+                      'التنبيه القادم: ${_fireLabel(n.nextFire!)}',
+                      style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                    ),
+                  // The log is the only witness that an alarm ever reached the
+                  // app, so an empty one says so instead of printing nothing: a
+                  // missing line reads as a missing feature, and today that line
+                  // was the only thing that told the truth.
+                  if (n.lastFired.isEmpty)
+                    Text(
+                      'لم يصل أي تنبيه بعد',
+                      style: t.bodySmall?.copyWith(color: p.warning),
+                    )
+                  else
+                    for (final Map<String, dynamic> e
+                        in n.lastFired.take(3).toList())
+                      Text(
+                        firedLabel(e),
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                      ),
+                  if (!n.notificationsAllowed) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      'الإشعارات مغلقة، ولذلك لا شيء مجدول. اسمح بها من الزر أدناه '
+                      'وسيُجدول التنبيه فورًا.',
+                      style: t.bodySmall?.copyWith(
+                        color: p.warning,
+                        height: 1.6,
+                      ),
+                    ),
+                  ] else if (n.storedCount > 0 &&
+                      n.registeredCount < n.storedCount) ...<Widget>[
+                    const SizedBox(height: 8),
+                    Text(
+                      'التنبيهات لم تُثبَّت كلها عند النظام — اضغط «أعِد الجدولة».',
+                      style: t.bodySmall?.copyWith(
+                        color: p.warning,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: IqraSpace.s2,
+                    children: <Widget>[
+                      if (!n.notificationsAllowed)
+                        FilledButton.tonal(
+                          onPressed: () async {
+                            final n = PrayerNotifications.instance;
+                            await n.requestPermissions();
+                            if (n.notificationsAllowed) {
+                              await n.reschedule();
+                              await n.refreshArmed();
+                            }
+                          },
+                          child: const Text('السماح بالإشعارات'),
+                        ),
+                      TextButton(
+                        onPressed: PrayerNotifications
+                            .instance
+                            .openNotificationSettings,
+                        child: const Text('إعدادات الإشعارات'),
+                      ),
+                      if (!n.exactAllowed)
+                        TextButton(
+                          onPressed: PrayerNotifications
+                              .instance
+                              .openExactAlarmSettings,
+                          child: const Text('السماح بالتنبيه المضبوط'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: IqraSpace.s3),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const DiagnosticsPage(),
+                  ),
+                ),
+                child: const Text('تشخيص'),
+              ),
+            ),
+            _BatteryCard(),
+            const SizedBox(height: IqraSpace.s4),
+            const AdhanSoundsCard(),
+            const SizedBox(height: IqraSpace.s4),
+            IqraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Text('تنبيه كل صلاة', style: t.titleLarge),
+                  const SizedBox(height: 4),
+                  Text(
+                    'صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. '
+                    'أذان: يُسمع الأذان عند دخول الوقت.',
+                    style: t.bodySmall?.copyWith(height: 1.6),
+                  ),
+                  // The choice below is not in force while notifications are
+                  // closed: the system drops every one of these, the vibration
+                  // included. Said here, where the choices are, in words that
+                  // cannot be read as "handled".
+                  if (!n.notificationsAllowed) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s3),
+                    // The warning and its button are in the card at the top of
+                    // this page. This line points there; a second copy of the
+                    // panel and a second button would be the same sentence
+                    // twice and two ways to do one thing.
+                    Text(
+                      'الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى '
+                      'تسمح بها من البطاقة أعلاه.',
+                      style: t.bodySmall?.copyWith(
+                        color: p.warning,
+                        height: 1.6,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: IqraSpace.s4),
+                  for (final slot in PrayerSlot.values)
+                    if (slot.isPrayer)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: IqraSpace.s3h),
+                        child: Row(
+                          children: <Widget>[
+                            SizedBox(
+                              width: 58,
+                              child: Text(slot.ar, style: t.bodyLarge),
+                            ),
+                            const SizedBox(width: 8),
+                            for (final mode in AdhanMode.values)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    end: 6,
+                                  ),
+                                  child: _ModePill(
+                                    label: adhanModeLabel(mode),
+                                    icon: adhanModeIcon(mode),
+                                    armed: n.notificationsAllowed,
+                                    selected:
+                                        (s.adhanModes[slot.key] ??
+                                            AdhanMode.vibrate) ==
+                                        mode,
+                                    onTap: () async {
+                                      await s.setAdhanMode(slot.key, mode);
+                                      await PrayerNotifications.instance
+                                          .reschedule();
+                                    },
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                ],
+              ),
+            ),
+            const SizedBox(height: IqraSpace.s4),
+            const _DailyMessageNoticeCard(),
+            // The owner's placement, chosen from frames on 27 December:
+            // option A - its own section, with its own header, under the daily
+            // message.
+            const Padding(
+              padding: EdgeInsets.only(top: IqraSpace.s3),
+              child: SalawatSection(),
+            ),
+            const SizedBox(height: IqraSpace.s7),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The daily message's own controls, inside the alerts page rather than a
+/// screen of their own: a person looking for "why did nothing arrive" looks
+/// here, and a second place to look is a second place to forget.
+class _DailyMessageNoticeCard extends StatelessWidget {
+  const _DailyMessageNoticeCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    final n = PrayerNotifications.instance;
+    final DateTime today = DateTime.now();
+    final Map<PrayerSlot, DateTime> times = PrayerService.instance.timesOn(today);
+    final int enabledWindows = s.dailyMessageWindows.length;
+    final int perDay = s.dailyMessagePerDay;
+    final int effective = perDay > enabledWindows ? enabledWindows : perDay;
+
+    Future<void> apply() async {
+      // One decision, not two: the settings are read back out of the platform
+      // after arming, so the page cannot say "set" while nothing is held.
+      await PrayerNotifications.instance.reschedule();
+      await PrayerNotifications.instance.refreshArmed();
+    }
+
+    String clock(DateTime at) =>
+        fmtTime(wallClock(at, s.effectiveTimeZone), latin: s.latinDigits);
+
+    return IqraCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(Tr.t('الرسالة القرآنية اليومية'), style: t.titleLarge),
+          const SizedBox(height: 4),
+          Text(
+            Tr.t('إشعار صامت يعرض آية اليوم ومرجعها، في النوافذ التي تختارها.'),
+            style: t.bodySmall?.copyWith(height: 1.6),
+          ),
+          const SizedBox(height: IqraSpace.s3),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  Tr.t('تنبيه بالرسالة اليومية'),
+                  style: t.bodyLarge,
+                ),
+              ),
+              Switch.adaptive(
+                value: s.dailyMessageNotify,
+                onChanged: (bool v) async {
+                  await s.setDailyMessageNotify(v);
+                  await apply();
+                },
+              ),
+            ],
+          ),
+          if (!s.dailyMessageNotify)
+            Text(
+              Tr.t('البطاقة في الرئيسية تعرض الرسالة دائمًا؛ هذا الإعداد للتنبيه وحده.'),
+              style: t.bodySmall?.copyWith(
+                color: p.inkSecondary,
+                height: 1.6,
+              ),
+            )
+          else ...<Widget>[
+            const SizedBox(height: IqraSpace.s2),
+            for (final MessageSlot slot in MessageSlot.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: IqraSpace.s2h),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(Tr.t(slotTitle(slot)), style: t.bodyLarge),
+                          Text(
+                            clock(dailyNoticeTime(slot, times) ?? today),
+                            style: t.bodySmall?.copyWith(
+                              color: p.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Switch.adaptive(
+                      value: s.dailyMessageWindows.contains(slot.name),
+                      onChanged: (bool v) async {
+                        await s.setDailyMessageWindow(slot.name, v);
+                        await apply();
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: IqraSpace.s2),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: Text(Tr.t('أقصى عدد في اليوم'), style: t.bodyLarge),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: Tr.t('أقل'),
+                  onPressed: perDay > 1
+                      ? () async {
+                          await s.setDailyMessagePerDay(perDay - 1);
+                          await apply();
+                        }
+                      : null,
+                  icon: const Icon(Icons.remove, size: 18),
+                ),
+                Text(s.n(effective), style: t.titleMedium),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: Tr.t('أكثر'),
+                  onPressed: perDay < 4
+                      ? () async {
+                          await s.setDailyMessagePerDay(perDay + 1);
+                          await apply();
+                        }
+                      : null,
+                  icon: const Icon(Icons.add, size: 18),
+                ),
+              ],
+            ),
+            Text(
+              // The question this line answers, in the owner's own words on 27
+              // December: «لو عملت اتنين بتجيبلي نفس الايه مرتين ولا بتعمل ايه؟»
+              // The answer, checked in the builder and held by a test: the two
+              // alerts of a day are two windows, and two windows never pick the
+              // same verse (the pick steps by 20 in an 82-verse set). The line
+              // used to say only how many would arrive.
+              Tr.t(
+                '{n} تنبيه في اليوم، وكل تنبيه بآية مختلفة، ولا تتكرر الآية نفسها مرتين.',
+                <String, String>{'n': s.n(effective)},
+              ),
+              // The answer to a question he asked is not small print: it takes
+              // the size and weight of the label it answers, in the second ink.
+              style: t.bodyLarge?.copyWith(color: p.inkSecondary),
+            ),
+            if (perDay > enabledWindows)
+              Text(
+                Tr.t('اخترتَ {n}، والمفعَّل {m} نافذة، فالحد الأعلى {e}.',
+                    <String, String>{
+                      'n': s.n(perDay),
+                      'm': s.n(enabledWindows),
+                      'e': s.n(effective),
+                    }),
+                style: t.bodyLarge?.copyWith(color: p.inkSecondary),
+              ),
+            if (enabledWindows == 0)
+              Text(
+                Tr.t('لا نافذة مفعّلة — لن يصل تنبيه'),
+                style: t.bodySmall?.copyWith(color: p.warning, height: 1.6),
+              ),
+            if (!n.notificationsAllowed)
+              Text(
+                Tr.t(
+                  'الإشعارات مغلقة: يبقى الاختيار محفوظًا، ولا يصل شيء حتى تسمح بها من البطاقة أعلاه.',
+                ),
+                style: t.bodySmall?.copyWith(color: p.warning, height: 1.6),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ qibla
+
+String adhanModeLabel(AdhanMode m) => switch (m) {
+  AdhanMode.silent => 'صامت',
+  AdhanMode.vibrate => 'هزاز',
+  AdhanMode.adhan => 'أذان',
+};
+
+IconData adhanModeIcon(AdhanMode m) => switch (m) {
+  AdhanMode.silent => Icons.notifications_off_outlined,
+  AdhanMode.vibrate => Icons.vibration,
+  AdhanMode.adhan => Icons.volume_up_outlined,
+};
+
+String adhanModeLabel(AdhanMode m) => switch (m) {
+  AdhanMode.silent => Tr.t('صامت'),
+  AdhanMode.vibrate => Tr.t('هزاز'),
+  AdhanMode.adhan => Tr.t('أذان'),
+};
+
+IconData adhanModeIcon(AdhanMode m) => switch (m) {
+  AdhanMode.silent => Icons.notifications_off_outlined,
+  AdhanMode.vibrate => Icons.vibration,
+  AdhanMode.adhan => Icons.volume_up_outlined,
+};
+
+class _ModePill extends StatelessWidget {
+  const _ModePill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    this.compact = false,
+    this.armed = true,
+    this.dimmed = false,
+  });
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  /// Whether the chosen mode can actually fire. A pill that looks armed when
+  /// the system will drop the alarm is the app agreeing with a state it cannot
+  /// deliver; the choice stays visible and settable, it just stops looking
+  /// ready.
+  final bool armed;
+
+  /// On the prayer table the pill sits inside a row that already carries the
+  /// prayer and its time, so it is drawn smaller there than on the alerts page.
+  final bool compact;
+
+  /// An ended row is grey throughout, the controls included - the text greyed
+  /// and the chips stayed bright, which made an ended row look live at the one
+  /// place a person touches. The selected chip keeps a visible selected
+  /// treatment in the greyed palette rather than losing the distinction.
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: label,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            vertical: compact ? IqraSpace.s2h : IqraSpace.s3,
+            horizontal: compact ? IqraSpace.s1 : IqraSpace.s2,
+          ),
+          decoration: BoxDecoration(
+            // Selected is always filled, whether or not the mode can fire: the
+            // selected state has to be the strongest signal in the group and
+            // the three chips have to read as one control. An unarmed choice
+            // fills with a warning tint rather than dropping to an outline,
+            // which is what made the row look like three outlines with one
+            // coloured differently.
+            color: selected
+                ? (armed
+                    ? (dimmed
+                        ? p.prayerNext.withValues(alpha: 0.30)
+                        : p.prayerNext)
+                    : p.warning.withValues(alpha: dimmed ? 0.12 : 0.22))
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+            border: Border.all(
+              color: selected
+                  ? (armed
+                      ? (dimmed
+                          ? p.prayerNext.withValues(alpha: 0.45)
+                          : p.prayerNext)
+                      : p.warning.withValues(alpha: dimmed ? 0.45 : 1))
+                  : (dimmed
+                      ? p.borderControl.withValues(alpha: 0.55)
+                      : p.borderControl),
+              width: 1,
+            ),
+          ),
+          child: Column(
+            children: <Widget>[
+              Icon(
+                icon,
+                size: compact ? 17 : 17,
+                color: dimmed
+                    ? (selected ? p.ink : p.inkTertiary.withValues(alpha: 0.7))
+                    : selected && armed
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : selected
+                    ? p.warning
+                    : p.inkSecondary,
+              ),
+              SizedBox(height: compact ? 1 : 3),
+              Text(
+                label,
+                maxLines: 1,
+                style: t.labelSmall?.copyWith(
+                  fontSize: compact ? 10 : 11,
+                  // One line box for every label, so the three chips in a row
+                  // are one height and not three: a taller glyph used to make
+                  // the middle chip 0.8dp taller than its neighbours.
+                  height: 1.0,
+                  color: dimmed
+                      ? (selected ? p.ink : p.inkTertiary.withValues(alpha: 0.7))
+                      : selected && armed
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : selected
+                      ? p.warning
+                      : p.inkSecondary,
+                  // One weight for all three: a heavier face has different
+                  // font metrics, and it made the selected chip 0.8dp taller
+                  // than its neighbours. Selection is carried by the fill and
+                  // the border, not by the weight.
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+double qiblaBearing(double lat, double lng) {
+  const kaabaLat = 21.4224779;
+  const kaabaLng = 39.8251832;
+  final phi1 = lat * math.pi / 180;
+  final phi2 = kaabaLat * math.pi / 180;
+  final dLng = (kaabaLng - lng) * math.pi / 180;
+  final y = math.sin(dLng) * math.cos(phi2);
+  final x =
+      math.cos(phi1) * math.sin(phi2) -
+      math.sin(phi1) * math.cos(phi2) * math.cos(dLng);
+  final brng = math.atan2(y, x) * 180 / math.pi;
+  return (brng + 360) % 360;
+}
+
+/// The shortest way round from one bearing to another, in degrees, in
+/// (-180, 180]. Plain subtraction is wrong across north: 359 and 1 are two
+/// degrees apart, not 358.
+double _signedAngle(double d) {
+  var x = d % 360;
+  if (x > 180) x -= 360;
+  if (x <= -180) x += 360;
+  return x;
+}
+
+class QiblaPage extends StatefulWidget {
+  const QiblaPage({super.key});
+  @override
+  State<QiblaPage> createState() => _QiblaPageState();
+}
+
+class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
+  double? _heading;
+
+  /// The dial listens to this, so a heading change repaints the needle and not
+  /// the screen. The words below the dial only need whole degrees, and those
+  /// still go through setState - at most a few times per turn instead of
+  /// seventeen times a second.
+  final ValueNotifier<double?> _headingN = ValueNotifier<double?>(null);
+  int _shownDeg = -999;
+  // The raw sensor vectors. The heading is computed from both of them, because
+  // the magnetometer alone only knows the field's angle in the phone's own
+  // frame: tilt the phone, which is how it is held to pray, and the angle moves
+  // by tens of degrees. See compassAzimuth.
+  Timer? _poll;
+  Timer? _sensorCheck;
+  int _accuracy = -1; // SensorManager's own verdict: 0 unreliable .. 3 high
+  // Medium is not high. The platform's own scale says so, and the six degrees
+  // between his phone's reading and the qibla is exactly what medium means:
+  // the needle is usable, the number beside it is not to be trusted to a
+  // degree. The screen now says which of the two it is showing.
+  /// Set when the reading was untrusted and then became trusted, so the screen
+  /// can confirm the calibration took instead of silently changing state.
+  bool _justCalibrated = false;
+  Timer? _calibratedTimer;
+  bool _sensorMissing = false;
+  double? _declination;
+  bool _declinationTried = false;
+  double? _declLat;
+  double? _declLng;
+  bool _wasAligned = false;
+  /// Whether the arrival tick is ready to fire again. Armed on entry, disarmed
+  /// by the tick, re-armed only after he leaves the line by more than ten
+  /// degrees.
+  bool _arrivalArmed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // The heading comes from the platform's rotation vector, polled ten times a
+    // second: faster than a needle needs, and far cheaper than a rebuild per
+    // sensor sample, which is what made the screen feel heavy.
+    compassStart();
+    // Polled at the sensor's own rate. The rotation vector is registered at
+    // SENSOR_DELAY_UI, about 60 ms, so a slower timer was sampling less often
+    // than the platform updates and adding up to a tenth of a second of pure
+    // latency before a reading was even looked at.
+    _poll = Timer.periodic(const Duration(milliseconds: 60), (_) => _tick());
+    // Held, not thrown away: an uncancelled timer outlives the page it was
+    // created for, which is how a closed screen keeps waking the device.
+    _sensorCheck = Timer(const Duration(seconds: 3), () {
+      if (mounted && _heading == null) setState(() => _sensorMissing = true);
+    });
+    _loadDeclination();
+    // The declination belongs to a place, and the saved place can change while
+    // this screen is open. Reloading when it does costs one platform call and
+    // stops a stranger in another country reading a correction computed for
+    // the city he was in before.
+    Settings.instance.addListener(_onPlaceChanged);
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Coming back to the screen after the app was in the background is the
+    // other moment the position may have moved, and it costs nothing to ask
+    // again: the answer is a pure function of place and date.
+    if (state == AppLifecycleState.resumed) _loadDeclination();
+  }
+
+  void _onPlaceChanged() {
+    final s = Settings.instance;
+    if (_declLat != s.lat || _declLng != s.lng) _loadDeclination();
+  }
+
+  Future<void> _tick() async {
+    final CompassReading r = await compassRead();
+    if (!mounted) return;
+    if (!r.hasSensor) {
+      if (!_sensorMissing) setState(() => _sensorMissing = true);
+      return;
+    }
+    if (_accuracy != r.accuracy) {
+      final bool was = _accuracy >= 2;
+      final bool now = r.accuracy >= 2;
+      setState(() => _accuracy = r.accuracy);
+      if (!was && now) {
+        _calibratedTimer?.cancel();
+        setState(() => _justCalibrated = true);
+        _calibratedTimer = Timer(const Duration(seconds: 4), () {
+          if (mounted) setState(() => _justCalibrated = false);
+        });
+      }
+    }
+    final double? h = r.azimuth;
+    if (h == null) return;
+    _recompute(h);
+  }
+
+  /// The needle's smoothing, by how far the heading moved since the last
+  /// sample. Higher is faster and lets more jitter through; one step is the
+  /// 60 ms poll, so the time to cover 90% of a movement is about
+  /// ln(0.1)/ln(1 - alpha) steps.
+  ///
+  ///   quick turn, over 25 deg: 0.55 - about 3.5 steps, 0.2 s, no overshoot
+  ///   medium, 6 to 25 deg:     0.40 - about 4.5 steps, 0.27 s
+  ///   slow aim, under 6 deg:   0.60 - about 2.5 steps, 0.15 s
+  ///
+  /// The slow-aim weight was 0.35, which took 5.4 steps and 0.32 s to settle -
+  /// and aiming at the qibla is a slow aim, so that was the lag he felt. Raise
+  /// the slow number for a livelier needle, lower it for a calmer one.
+  static const double _alphaQuick = 0.55;
+  static const double _alphaMedium = 0.40;
+  static const double _alphaSlow = 0.60;
+
+  /// One heading, smoothed. The smoothing is the same delta-weighted filter as
+  /// before; what changed is where the number comes from - the platform's fused
+  /// rotation vector instead of atan2 of the raw field, which was only the
+  /// heading while the phone lay perfectly flat.
+  void _recompute(double h) {
+    final double? last = _heading;
+    final double delta = last == null ? 180 : _signedAngle(h - last).abs();
+    // Weights, and what they cost in settle time at the 60 ms poll: a slow aim
+    // is a run of small deltas, and 0.12 took eighteen steps - 1.8 s - to
+    // cover 90% of a small movement, which is the lag he felt. 0.35 takes about
+    // five steps, 0.32 s, and leaves the quick-turn branch as it was: a flick
+    // is still answered in a fifth of a second and does not overshoot.
+    final double alpha = last == null
+        ? 1.0
+        : delta > 25
+        ? _alphaQuick
+        : delta > 6
+        ? _alphaMedium
+        : _alphaSlow;
+    final double smoothed = last == null
+        ? h
+        : (last + _signedAngle(h - last) * alpha + 360) % 360;
+    if (!mounted) return;
+    // A tenth of a degree is below what the ring can show.
+    if (last != null && _signedAngle(smoothed - last).abs() < 0.1) return;
+    _heading = smoothed;
+    _headingN.value = smoothed;
+    final double trueDeg = trueHeadingFrom(smoothed, _declination);
+    final int deg = trueDeg.round() % 360;
+    if (deg != _shownDeg) setState(() => _shownDeg = deg);
+  }
+
+  /// Ask the platform for the local declination once, for the place the times
+  /// are computed for. A null answer is not an error: the screen then says the
+  /// needle is on magnetic north.
+  Future<void> _loadDeclination() async {
+    final s = Settings.instance;
+    final double lat = s.lat;
+    final double lng = s.lng;
+    final d = await magneticDeclination(lat: lat, lng: lng);
+    if (!mounted) return;
+    setState(() {
+      _declination = d;
+      _declinationTried = true;
+      _declLat = lat;
+      _declLng = lng;
+    });
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _headingN.dispose();
+    _calibratedTimer?.cancel();
+    _sensorCheck?.cancel();
+    Settings.instance.removeListener(_onPlaceChanged);
+    WidgetsBinding.instance.removeObserver(this);
+    compassStop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final s = Settings.instance;
+    final bearing = qiblaBearing(s.lat, s.lng);
+    // The magnetometer reads magnetic north; the bearing above is from true
+    // north. Correct one to the other before comparing or drawing.
+    final heading = _heading == null
+        ? null
+        : trueHeadingFrom(_heading!, _declination);
+    // The shortest arc between the two, so "facing it" is true on both sides of
+    // north as well: comparing raw differences said a phone 2 degrees from the
+    // qibla was 358 degrees away whenever the bearing sat near zero.
+    // A direction is only claimed when the platform trusts its own reading.
+    // Below medium accuracy the screen says so instead of drawing a confident
+    // needle that can be thirty degrees wrong.
+    final bool reliable = _accuracy >= 2;
+    // High is the platform saying it trusts the reading; medium is it saying
+    // the needle is usable. Treating the two the same is how a six-degree
+    // error reads as "you are facing it" when he is not quite.
+    final bool exact = _accuracy >= 3;
+    final double offBy = heading == null
+        ? 180
+        : _signedAngle(bearing - heading).abs();
+    final aligned = reliable && heading != null && offBy < 4;
+    if (aligned != _wasAligned) {
+      _wasAligned = aligned;
+      if (aligned && _arrivalArmed) {
+        // One short tick on arrival, through the same vibrator route the
+        // counter uses - the view's own haptic is dropped when touch vibration
+        // is off, so a device would feel nothing and the arrival would be
+        // silent. 40 ms is a single discernible tap and no longer; a man
+        // standing there does not want a phone that hums while he prays.
+        _arrivalArmed = false;
+        hapticTick(ms: 40);
+      }
+    }
+    // Re-armed only after he is well away from the line, not the moment he
+    // crosses it: with the threshold at four degrees, standing on the boundary
+    // would tick him again every time the needle wobbled, which reads as a
+    // fault rather than as confirmation.
+    if (!aligned && offBy > 10) _arrivalArmed = true;
+    return Scaffold(
+      appBar: AppBar(title: const Text('القبلة')),
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  Center(
+                    child: SizedBox(
+                      width: 264,
+                      height: 264,
+                      child: ValueListenableBuilder<double?>(
+                        valueListenable: _headingN,
+                        builder: (BuildContext c, double? raw, Widget? _) =>
+                            QiblaDial(
+                          bearing: bearing,
+                          heading: raw == null
+                              ? null
+                              : trueHeadingFrom(raw, _declination),
+                          aligned: aligned,
+                          palette: p,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: IqraSpace.s4),
+                  // The reading sits below the dial, never on the needle: the number
+                  // and the arrow used to overlap, and the number you cannot read is
+                  // the one that tells you where to point.
+                  Center(
+                    child: Text.rich(
+                      TextSpan(
+                        children: <InlineSpan>[
+                          TextSpan(text: 'القبلة ', style: t.bodySmall),
+                          TextSpan(
+                            text: degrees(
+                              bearing.round(),
+                              latin: s.latinDigits,
+                            ),
+                            style: tabular(t.titleLarge!),
+                          ),
+                          TextSpan(text: ' من الشمال', style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (heading != null) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s1),
+                    Center(
+                      child: Text(
+                        'الهاتف الآن على ${degrees(heading.round(), latin: s.latinDigits)} من الشمال',
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                      ),
+                    ),
+                  ],
+                  // The distance between the two numbers above, in the same
+                  // place: a person reading ١٣١ against ١٣٧ can see the six
+                  // degrees instead of concluding the app is wrong, and when
+                  // the sensor is only medium the line says so underneath.
+                  if (heading != null && reliable) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Center(
+                      child: Text(
+                        offBy < 1
+                            ? Tr.t('الفارق أقل من درجة')
+                            : Tr.t('الفارق {d}', <String, String>{'d': degrees(offBy.round(), latin: s.latinDigits)}),
+                        style: t.bodySmall?.copyWith(
+                          color: exact ? p.inkTertiary : p.warning,
+                        ),
+                      ),
+                    ),
+                  ],
+                  if (heading != null) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s3),
+                    Center(
+                      child: Text(
+                        !reliable
+                            ? Tr.t('الاتجاه غير موثوق — اضبط البوصلة')
+                            : aligned
+                            ? Tr.t('أنت متجه إلى القبلة')
+                            : !exact
+                            ? Tr.t('قريب من القبلة · دقة البوصلة متوسطة')
+                            : Tr.t('أدِر الهاتف حتى تأتي الكعبة تحت المؤشر'),
+                        style: t.titleLarge?.copyWith(
+                          color: aligned
+                              ? p.success
+                              : reliable
+                              ? p.ink
+                              : p.warning,
+                        ),
+                      ),
+                    ),
+                  ],
+                  // The platform says how much it trusts its own reading. Below medium
+                  // the screen asks for the figure-8 instead of drawing a direction it
+                  // cannot stand behind: a compass that admits it does not know is worth
+                  // more than one that is confidently thirty degrees wrong. The state is
+                  // not a dead end - it is read again ten times a second, so it clears
+                  // by itself the moment the sensor settles, and the screen says so.
+                  if (!reliable && !_sensorMissing) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s2),
+                    Center(
+                      child: Text(
+                        'حرّك الهاتف على شكل ٨ في الهواء حتى تستقر البوصلة.\n'
+                        'يختفي هذا التنبيه وحده عندما تصحّ القراءة.',
+                        style: t.bodySmall?.copyWith(
+                          color: p.warning,
+                          height: 1.6,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                  // Only when the platform says it trusts the reading. At
+                  // medium, «تم ضبط البوصلة» would claim a precision the
+                  // sentence right above it is denying.
+                  if (_justCalibrated && exact) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s2),
+                    Center(
+                      child: Text(
+                        Tr.t('تم ضبط البوصلة.'),
+                        style: t.bodySmall?.copyWith(color: p.success),
+                      ),
+                    ),
+                  ],
+                  if (compassCaption(
+                        sensorMissing: _sensorMissing,
+                        declinationTried: _declinationTried,
+                        declination: _declination,
+                      ) !=
+                      null) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s2),
+                    Center(
+                      child: Text(
+                        compassCaption(
+                          sensorMissing: _sensorMissing,
+                          declinationTried: _declinationTried,
+                          declination: _declination,
+                        )!,
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: IqraSpace.s5),
+                  if (_sensorMissing)
+                    IqraCard(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(Icons.sensors_off, size: 20, color: p.warning),
+                          const SizedBox(width: IqraSpace.s3),
+                          Expanded(
+                            child: Text(
+                              'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. '
+                              'الاتجاه من الشمال هو ${degrees(bearing.round(), latin: s.latinDigits)} — استخدمه بوصلةً ثابتة.',
+                              style: t.bodySmall?.copyWith(height: 1.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    IqraCard(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(
+                            Icons.explore_outlined,
+                            size: 20,
+                            color: p.inkSecondary,
+                          ),
+                          const SizedBox(width: IqraSpace.s3),
+                          Expanded(
+                            child: Text(
+                              Tr.t('ابعد الهاتف عن المعادن. إن انحرف السهم فحرّكه على شكل رقم ٨ لإعادة المعايرة.'),
+                              style: t.bodySmall?.copyWith(height: 1.6),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  const SizedBox(height: IqraSpace.s6),
+                  // No sensor, no recalibration: offering to calibrate something the
+                  // device does not have is the screen not reading itself.
+                  if (!_sensorMissing)
+                    OutlinedButton(
+                      onPressed: () {
+                        // A real reset: drop the averaged heading and ask for the
+                        // figure-8 again. Nothing here claims the sensor is calibrated.
+                        hapticTick();
+                        setState(() {
+                          _heading = null;
+                          _headingN.value = null;
+                          _wasAligned = false;
+                          _arrivalArmed = true;
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              Tr.t('حرّك الهاتف على شكل رقم ٨ حتى يستقر السهم.'),
+                            ),
+                          ),
+                        );
+                      },
+                      child: Text(Tr.t('إعادة المعايرة')),
+                    ),
+                  const SizedBox(height: IqraSpace.s5),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// The compass face.
+///
+/// North is up and the phone's own heading is drawn as a rim marker, so the
+/// Kaaba mark sits at the qibla bearing and never moves with the hand. The
+/// previous face rotated a single arrow by (bearing - heading) and printed the
+/// bearing in the middle of it: the number sat on top of the needle, and there
+/// was nothing on the dial that looked like the Kaaba.
+/// The compass from the reference the user chose: the ring turns with the
+/// phone and carries the numbers, the cardinal letters and the Kaaba marker,
+/// while a fixed needle at the top is the phone's own forward direction. When
+/// the Kaaba marker comes round to the needle, the phone is facing the qibla.
+class QiblaDial extends StatelessWidget {
+  const QiblaDial({
+    super.key,
+    required this.bearing,
+    required this.heading,
+    required this.aligned,
+    required this.palette,
+  });
+
+  final double bearing;
+  final double? heading;
+  final bool aligned;
+  final IqraPalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _QiblaPainter(
+        bearing: bearing,
+        heading: heading,
+        aligned: aligned,
+        palette: palette,
+        numberStyle: Theme.of(context).textTheme.labelSmall!,
+      ),
+    );
+  }
+}
+
+class _QiblaPainter extends CustomPainter {
+  _QiblaPainter({
+    required this.bearing,
+    required this.heading,
+    required this.aligned,
+    required this.palette,
+    required this.numberStyle,
+  });
+
+  final double bearing;
+  final double? heading;
+  final bool aligned;
+  final IqraPalette palette;
+  final TextStyle numberStyle;
+
+  /// The ring's labels are Latin, as in the reference: numerals every thirty
+  /// degrees and the eight cardinal letters between them.
+  static const List<String> _cardinals = <String>[
+    'N',
+    'NE',
+    'E',
+    'SE',
+    'S',
+    'SW',
+    'W',
+    'NW',
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = size.center(Offset.zero);
+    final double r = size.shortestSide / 2;
+    // The ring turns so that the reading under the fixed needle is the
+    // heading: with no heading yet it stays where north was.
+    final double turn = -((heading ?? 0) * math.pi / 180);
+
+    // the rim
+    canvas.drawCircle(
+      c,
+      r - 2,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = aligned ? 3 : 1.2
+        ..color = aligned ? palette.success : palette.hairline,
+    );
+
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(turn);
+
+    // ticks every five degrees, longer every thirty
+    final Paint tick = Paint()
+      ..strokeWidth = 1.4
+      ..strokeCap = StrokeCap.round
+      ..color = palette.inkTertiary;
+    for (int deg = 0; deg < 360; deg += 5) {
+      final bool major = deg % 30 == 0;
+      final double a = (deg - 90) * math.pi / 180;
+      final Offset unit = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(unit * (r - (major ? 18 : 11)), unit * (r - 4), tick);
+    }
+
+    // numerals every thirty degrees, Latin
+    for (int deg = 0; deg < 360; deg += 30) {
+      final double a = (deg - 90) * math.pi / 180;
+      final Offset at = Offset(math.cos(a), math.sin(a)) * (r - 30);
+      _label(canvas, '$deg', at, palette.inkSecondary, numberStyle);
+    }
+
+    // the eight cardinals, inside the numerals, set tangentially: each letter
+    // turns with the ring so it follows the circle rather than standing
+    // upright, which is what makes the dial read as an instrument
+    for (int i = 0; i < _cardinals.length; i++) {
+      final double deg = i * 45.0;
+      final double a = (deg - 90) * math.pi / 180;
+      final Offset at = Offset(math.cos(a), math.sin(a)) * (r - 50);
+      // On the lower half the letter is turned a further half turn, so it is
+      // set tangentially without standing on its head.
+      final bool lower = deg > 90 && deg < 270;
+      canvas.save();
+      canvas.translate(at.dx, at.dy);
+      canvas.rotate((deg + (lower ? 180 : 0)) * math.pi / 180);
+      _label(
+        canvas,
+        _cardinals[i],
+        Offset.zero,
+        palette.inkTertiary,
+        numberStyle.copyWith(letterSpacing: 0.5),
+      );
+      canvas.restore();
+    }
+
+    // the Kaaba, set into the ring at the qibla bearing, so it travels with
+    // the ring and comes under the needle when the phone faces it
+    final double ka = (bearing - 90) * math.pi / 180;
+    final Offset k = Offset(math.cos(ka), math.sin(ka)) * (r - 15);
+    canvas.save();
+    canvas.translate(k.dx, k.dy);
+    canvas.rotate(-turn); // the building stays upright as the ring turns
+    _kaaba(canvas, palette);
+    canvas.restore();
+
+    canvas.restore();
+
+    // the fixed needle: the phone's forward direction, never turning
+    final Paint needle = Paint()
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round
+      ..color = aligned ? palette.success : palette.accent;
+    // The needle reaches the ring, so the Kaaba marker coming under its tip is
+    // the moment the phone faces the qibla.
+    canvas.drawLine(c + const Offset(0, -18), c + Offset(0, -(r - 34)), needle);
+    final Path tip = Path()
+      ..moveTo(c.dx, c.dy - (r - 26))
+      ..lineTo(c.dx - 6, c.dy - (r - 38))
+      ..lineTo(c.dx + 6, c.dy - (r - 38))
+      ..close();
+    canvas.drawPath(
+      tip,
+      Paint()..color = aligned ? palette.success : palette.accent,
+    );
+
+    // the fixed crosshair at the centre, which never turns with the ring
+    final Paint hair = Paint()
+      ..strokeWidth = 1.2
+      ..strokeCap = StrokeCap.round
+      ..color = palette.inkTertiary;
+    canvas.drawLine(c + const Offset(0, -11), c + const Offset(0, 11), hair);
+    canvas.drawLine(c + const Offset(-11, 0), c + const Offset(11, 0), hair);
+    canvas.drawCircle(c, 2.6, Paint()..color = palette.inkTertiary);
+  }
+
+  /// The Kaaba: a dark cube with its gold band and door, upright, at the
+  /// origin of the current transform.
+  void _kaaba(Canvas canvas, IqraPalette palette) {
+    const double w = 20, h = 22;
+    final RRect cube = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset.zero, width: w, height: h),
+      const Radius.circular(3),
+    );
+    canvas.drawRRect(cube, Paint()..color = const Color(0xFF1B1A20));
+    canvas.drawRRect(
+      cube,
+      Paint()
+        ..color = palette.inkTertiary
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+    canvas.drawRect(
+      Rect.fromCenter(
+        center: const Offset(0, -h / 2 + 6),
+        width: w,
+        height: 2.4,
+      ),
+      Paint()..color = palette.accent,
+    );
+    canvas.drawRect(
+      Rect.fromCenter(center: const Offset(0, 4), width: 4.5, height: 7),
+      Paint()..color = const Color(0xFFF2F0EA),
+    );
+  }
+
+  void _label(
+    Canvas canvas,
+    String s,
+    Offset at,
+    Color color,
+    TextStyle style,
+  ) {
+    final TextPainter tp = TextPainter(
+      text: TextSpan(
+        text: s,
+        style: style.copyWith(color: color),
+      ),
+      // Latin labels, read left to right even on an Arabic page.
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.center,
+    )..layout();
+    tp.paint(canvas, at - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  @override
+  bool shouldRepaint(_QiblaPainter old) =>
+      old.bearing != bearing ||
+      old.heading != heading ||
+      old.aligned != aligned;
+}
+
+/// The five recordings that ship with the build, each one hearable before it is
+/// chosen. Nothing here is named after a reciter: the app knows which files it
+/// carries, not who recorded them, and inventing a name would be worse than
+/// numbering them.
+class AdhanSoundsCard extends StatefulWidget {
+  const AdhanSoundsCard({super.key, this.collapsible = false});
+
+  /// On the Prayer tab the card sits under the table, where a full four-row
+  /// chooser would push everything below it: it opens collapsed to one line
+  /// that names the current recording, and expands on tap.
+  final bool collapsible;
+
+  // Not const: the names are the app's words, which change with the language.
+  static List<String> get _names => <String>[
+        Tr.t('الأول'),
+        Tr.t('الثاني'),
+        Tr.t('الثالث'),
+        Tr.t('الرابع'),
+      ];
+
+  @override
+  State<AdhanSoundsCard> createState() => _AdhanSoundsCardState();
+}
+
+class _AdhanSoundsCardState extends State<AdhanSoundsCard>
+    with WidgetsBindingObserver {
+  bool _open = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // The players are prepared before the tap, one per recording, so the tap
+    // itself is seekTo(0) plus start(). Preparing on open is what makes the
+    // preview instant; releasing on leave and on background is what keeps that
+    // from being a leak.
+    unawaited(PrayerNotifications.instance.prepareAdhan());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(PrayerNotifications.instance.releaseAdhan());
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.detached) {
+      unawaited(PrayerNotifications.instance.releaseAdhan());
+    } else if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(PrayerNotifications.instance.prepareAdhan());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final s = Settings.instance;
+    final List<String> names = AdhanSoundsCard._names;
+    final bool collapsed = widget.collapsible && !_open;
+    return AnimatedBuilder(
+      // Both: the chosen recording lives in Settings, and which preview is
+      // playing lives in the notifications service. Listening to Settings
+      // alone left every row showing its play triangle while a preview ran -
+      // the state changed and the card never heard about it.
+      animation: Listenable.merge(
+          <Listenable>[s, PrayerNotifications.instance]),
+      builder: (BuildContext context, _) => IqraCard(
+        onTap: widget.collapsible ? () => setState(() => _open = !_open) : null,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                Expanded(child: Text(Tr.t('صوت الأذان'), style: t.titleLarge)),
+                if (widget.collapsible)
+                  Row(
+                    children: <Widget>[
+                      Text(
+                        Tr.t('الأذان {n}', <String, String>{
+                          'n': names[s.adhanRecording],
+                        }),
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                      ),
+                      Icon(
+                        _open ? Icons.expand_less : Icons.expand_more,
+                        size: 20,
+                        color: p.inkSecondary,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            if (collapsed)
+              Padding(
+                padding: const EdgeInsets.only(top: IqraSpace.s1),
+                child: Text(
+                  Tr.t('اضغط لاختيار المؤذن أو سماعه'),
+                  style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                ),
+              ),
+            if (!collapsed) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                Tr.t('اختر التسجيل الذي يُسمع عند دخول الوقت. اسمع كل واحد قبل أن تختار.'),
+                style: t.bodySmall?.copyWith(height: 1.6),
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              for (int i = 0; i < names.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: IqraSpace.s3),
+                  child: InkWell(
+                    onTap: () => s.setAdhanRecording(i),
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    child: Container(
+                      padding: const EdgeInsetsDirectional.only(
+                        start: 12,
+                        end: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: s.adhanRecording == i ? p.surfaceSunken : null,
+                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                        border: Border.all(
+                          color: s.adhanRecording == i
+                              ? p.prayerNext
+                              : p.hairline,
+                          width: s.adhanRecording == i ? 2 : 1,
+                        ),
+                      ),
+                      child: Row(
+                        children: <Widget>[
+                          Icon(
+                            PrayerNotifications.instance.previewing == i
+                                ? Icons.graphic_eq
+                                : s.adhanRecording == i
+                                ? Icons.radio_button_checked
+                                : Icons.radio_button_unchecked,
+                            size: 18,
+                            color: PrayerNotifications.instance.previewing == i
+                                ? p.accent
+                                : s.adhanRecording == i
+                                ? p.prayerNext
+                                : p.inkTertiary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              Tr.t('الأذان {n}', <String, String>{'n': names[i]}),
+                              style: t.bodyLarge,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip:
+                                PrayerNotifications.instance.previewing == i
+                                ? Tr.t('إيقاف')
+                                : Tr.t('اسمع'),
+                            onPressed: () {
+                              final n = PrayerNotifications.instance;
+                              if (n.previewing == i) {
+                                n.stopAdhan();
+                              } else {
+                                n.previewAdhan(i);
+                              }
+                            },
+                            // 28 dp inside the IconButton's own 48 dp target:
+                            // he asked for a bigger glyph, not a bigger button,
+                            // and the row's height is set by the 48 dp box, so
+                            // it does not move.
+                            iconSize: 28,
+                            icon: Icon(
+                              PrayerNotifications.instance.previewing == i
+                                  ? Icons.stop_circle_outlined
+                                  : Icons.play_circle_outline,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The next alarm as a day and a clock time, in the reader's own numerals.
+/// "آخر تنبيه: كان مجدولًا ١١:٥٦:٠٠ — أُطلق ١١:٥٧:٣١ · متأخر ٩١ ث". The pair is
+/// the measurement; the difference is only arithmetic on it.
+
+
+String _fireLabel(DateTime at) {
+  final s = Settings.instance;
+  final t = wallClock(at, s.effectiveTimeZone);
+  final now = wallClock(DateTime.now(), s.effectiveTimeZone);
+  final sameDay =
+      t.year == now.year && t.month == now.month && t.day == now.day;
+  // The one formatter. This line used to convert the hour and leave the
+  // minutes in Latin digits, which is exactly the «٢:٤٣» he reported.
+  final clock = fmtTime(t, latin: s.latinDigits);
+  if (sameDay) return Tr.t('اليوم {t}', <String, String>{'t': clock});
+  final tomorrow = now.add(const Duration(days: 1));
+  if (t.year == tomorrow.year &&
+      t.month == tomorrow.month &&
+      t.day == tomorrow.day) {
+    return Tr.t('غدًا {t}', <String, String>{'t': clock});
+  }
+  return '${s.n(t.day)}/${s.n(t.month)} $clock';
+}
+
+
+/// The battery card, saying what is actually true on this phone.
+///
+/// It used to warn in general terms ("some devices may delay the alert"), which
+/// a person cannot act on and which cannot tell him whether he is affected. The
+/// platform answers three questions - is the app exempt from battery
+/// optimisation, is it background-restricted, which standby bucket is it in -
+/// and the card prints the one that is wrong, with the button that opens that
+/// page. When nothing is wrong it says so and stays quiet.
+class _BatteryCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final n = PrayerNotifications.instance;
+    final bool sleeping = n.standbyBucket == 40 || n.standbyBucket == 45;
+    final bool wrong =
+        n.powerKnown && (!n.ignoringOptimizations || n.backgroundRestricted);
+    final bool gap = n.gapMissed > 0;
+    final String line;
+    if (!n.powerKnown) {
+      line = Tr.t('تعذّر قراءة حالة تحسين البطارية على هذا الجهاز.');
+    } else if (!n.ignoringOptimizations) {
+      line = Tr.t('أنت غير مستثنى من تحسين البطارية — النظام قد يؤخّر التنبيه أو يمنعه.');
+    } else if (n.backgroundRestricted) {
+      line = Tr.t('التطبيق مقيّد في الخلفية — افتح إعدادات التطبيق وأزل التقييد.');
+    } else if (sleeping) {
+      line = Tr.t('النظام وضع التطبيق في مجموعة نائمة — قد لا يصل التنبيه في وقته.');
+    } else {
+      line = Tr.t('التطبيق مستثنى من تحسين البطارية وغير مقيّد.');
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        if (n.shortTotal > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+            child: IqraCard(
+              color: p.errorContainer,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(Icons.error_outline, size: 20, color: p.error),
+                  const SizedBox(width: IqraSpace.s3),
+                  Expanded(
+                    child: Text(
+                      Tr.t(
+                        'لم تُثبَّت كل التنبيهات عند النظام — ناقص {list}. اضغط «أعِد الجدولة».',
+                        <String, String>{'list': _shortList(n)},
+                      ),
+                      style: t.bodySmall?.copyWith(height: 1.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        if (gap)
+          Padding(
+            padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+            child: IqraCard(
+              color: p.errorContainer,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(Icons.error_outline, size: 20, color: p.error),
+                  const SizedBox(width: IqraSpace.s3),
+                  Expanded(
+                    child: Text(
+                      'لم يصل تنبيه في وقته: النظام لم يسلّم سلسلة التنبيهات. '
+                      'اضبط البطارية ثم اضغط «أعِد الجدولة».',
+                      style: t.bodySmall?.copyWith(height: 1.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        IqraCard(
+          color: wrong ? p.warningContainer : p.surfaceRaised,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Icon(
+                    wrong ? Icons.battery_alert : Icons.battery_saver,
+                    size: 20,
+                    color: wrong ? p.warning : p.inkTertiary,
+                  ),
+                  const SizedBox(width: IqraSpace.s3),
+                  Expanded(
+                    child: Text(line,
+                        style: t.bodySmall?.copyWith(height: 1.6)),
+                  ),
+                ],
+              ),
+              if (wrong)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(
+                    onPressed: n.openBatterySettings,
+                    child: Text(Tr.t('إعدادات البطارية')),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Which series the platform refused, in words: the reminder is named first
+/// because it is the one that went missing without a word.
+String _shortList(PrayerNotifications n) {
+  final List<String> parts = <String>[];
+  if (n.shortSalawat > 0) {
+    parts.add('الصلاة على النبي ${Settings.instance.n(n.shortSalawat)}');
+  }
+  if (n.shortDaily > 0) {
+    parts.add('رسالة اليوم ${Settings.instance.n(n.shortDaily)}');
+  }
+  if (n.shortPrayer > 0) {
+    parts.add('الصلاة ${Settings.instance.n(n.shortPrayer)}');
+  }
+  return parts.join('، ');
+}

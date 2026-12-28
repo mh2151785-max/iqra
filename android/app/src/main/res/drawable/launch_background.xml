@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch window: the launch screen's own ground with the mark centred,
+     so the first frame of the app continues the same picture instead of
+     jumping from a white window into a navy one. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/iqra_launch" />
+    <item>
+        <bitmap
+            android:gravity="center"
+            android:src="@mipmap/ic_splash" />
+    </item>
+</layer-list>

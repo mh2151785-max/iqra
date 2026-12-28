@@ -1,0 +1,19 @@
+# Build output
+/build/
+/android/.gradle/
+/android/app/build/
+/android/local.properties
+.dart_tool/
+.flutter-plugins-dependencies
+*.iml
+
+# Signing material never enters the repo
+keys/
+*.jks
+*.keystore
+key.properties
+
+# Local logs and generated test artifacts
+*.log
+flutter_*.log
+test/failures/

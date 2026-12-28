@@ -1,0 +1,197 @@
+// The five-tab shell: one Navigator per tab inside an IndexedStack, so a tab
+// keeps its stack and scroll when you leave it. The tab bar is the Midad bar:
+// 23 dp glyph, 11 sp label, and the accent indicator hanging from the top
+// hairline rather than colliding with the label.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import 'adhkar_page.dart';
+import 'home_page.dart';
+import 'more_page.dart';
+import 'prayer_page.dart';
+import 'quran_page.dart';
+
+class RootShell extends StatefulWidget {
+  const RootShell({super.key});
+  static final List<GlobalKey<NavigatorState>> navKeys =
+      List<GlobalKey<NavigatorState>>.generate(5, (_) => GlobalKey<NavigatorState>());
+  static final ValueNotifier<int> tab = ValueNotifier<int>(0);
+
+  @override
+  State<RootShell> createState() => _RootShellState();
+}
+
+class _RootShellState extends State<RootShell> {
+  static const _items = <List<Object>>[
+    <Object>['الرئيسية', Icons.home_outlined, Icons.home],
+    <Object>['الصلاة', Icons.mosque_outlined, Icons.mosque],
+    <Object>['القرآن', Icons.menu_book_outlined, Icons.menu_book],
+    // Neither a flame nor a seated figure: the first said nothing about dhikr,
+    // the second read as a yoga posture. Quotation marks are the one glyph that
+    // says "words said" without borrowing the book two tabs away.
+    <Object>['الأذكار', Icons.format_quote_outlined, Icons.format_quote],
+    <Object>['المزيد', Icons.more_horiz, Icons.more_horiz],
+  ];
+
+  /// One rule for every tab, held by the thing that owns tab navigation: a tab
+  /// is always entered at its own root.
+  ///
+  /// The rule hangs off the tab value itself rather than off the tap, so it
+  /// holds however the tab changes - a tap, the back button, a deep link.
+  /// Leaving a tab closes its sub-screens; what the man chose or counted
+  /// inside is not held by those screens, it is in settings, so the state
+  /// survives and only the position is dropped.
+  @override
+  void initState() {
+    super.initState();
+    // The day's question, after the first frame so it never stands between a
+    // person and the app. The day is written down before it is shown, so it
+    // cannot appear twice in one day, and dismissing it is final until
+    // tomorrow.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await maybeShowDailyHifz(context);
+    });
+    _lastTab = RootShell.tab.value;
+    RootShell.tab.addListener(_onTabChanged);
+  }
+
+  @override
+  void dispose() {
+    RootShell.tab.removeListener(_onTabChanged);
+    super.dispose();
+  }
+
+  int _lastTab = 0;
+
+  void _onTabChanged() {
+    final int now = RootShell.tab.value;
+    if (now == _lastTab) return;
+    final int left = _lastTab;
+    _lastTab = now;
+    RootShell.navKeys[left]
+        .currentState
+        ?.popUntil((Route<dynamic> r) => r.isFirst);
+  }
+
+  /// A tap on the tab you are already in closes that tab's sub-screens; a tap
+  /// on another tab switches, and [_onTabChanged] closes the one being left.
+  void _select(int i) {
+    if (RootShell.tab.value == i) {
+      RootShell.navKeys[i].currentState?.popUntil((Route<dynamic> r) => r.isFirst);
+    } else {
+      RootShell.tab.value = i;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? result) {
+        if (didPop) return;
+        final nav = RootShell.navKeys[RootShell.tab.value].currentState!;
+        if (nav.canPop()) {
+          nav.pop();
+        } else if (RootShell.tab.value != 0) {
+          RootShell.tab.value = 0;
+        } else {
+          SystemNavigator.pop();
+        }
+      },
+      // The shell listens to the settings itself: the tab labels and the whole
+      // chrome's language come from them, and a const `home:` in the app means
+      // the shell is not rebuilt when the language changes unless it asks.
+      child: AnimatedBuilder(
+        animation: Settings.instance,
+        builder: (BuildContext context, _) => ValueListenableBuilder<int>(
+        valueListenable: RootShell.tab,
+        builder: (context, index, _) => Scaffold(
+          body: IndexedStack(
+            index: index,
+            children: <Widget>[
+              _tab(0, const HomePage()),
+              _tab(1, const PrayerPage()),
+              _tab(2, const QuranPage()),
+              _tab(3, const AdhkarPage()),
+              _tab(4, const MorePage()),
+            ],
+          ),
+          bottomNavigationBar: Container(
+            decoration: BoxDecoration(
+              color: p.surface,
+              border: Border(top: BorderSide(color: p.hairline)),
+            ),
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 68,
+                child: Row(
+                  children: List<Widget>.generate(_items.length, (i) {
+                    final on = i == index;
+                    final item = _items[i];
+                    return Expanded(
+                      child: InkWell(
+                        splashColor: Colors.transparent,
+                        highlightColor: p.surfaceSunken.withAlpha(90),
+                        onTap: () => _select(i),
+                        child: Stack(
+                          alignment: Alignment.topCenter,
+                          children: <Widget>[
+                            if (on)
+                              Container(
+                                width: 26,
+                                height: 3,
+                                decoration: BoxDecoration(
+                                  color: p.accent,
+                                  borderRadius: const BorderRadius.vertical(
+                                      bottom: Radius.circular(3)),
+                                ),
+                              ),
+                            Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: <Widget>[
+                                Icon(
+                                  on ? item[2] as IconData : item[1] as IconData,
+                                  size: 23,
+                                  color: on ? p.prayerNext : p.inkTertiary,
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  item[0] as String,
+                                  style: TextStyle(
+                                    fontSize: IqraType.micro.size,
+                                    height: 1.35,
+                                    fontWeight: on ? FontWeight.w600 : FontWeight.w500,
+                                    color: on ? p.prayerNext : p.inkTertiary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }),
+                ),
+              ),
+            ),
+          ),
+        ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tab(int i, Widget root) {
+    return Navigator(
+      key: RootShell.navKeys[i],
+      onGenerateRoute: (settings) => MaterialPageRoute<dynamic>(
+        settings: settings,
+        builder: (_) => root,
+      ),
+    );
+  }
+}

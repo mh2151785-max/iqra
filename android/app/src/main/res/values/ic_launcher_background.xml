@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Flat fallback for contexts that cannot use the gradient artwork.
+         The adaptive background itself is the gradient mipmap. -->
+    <color name="ic_launcher_background">#2E3478</color>
+</resources>

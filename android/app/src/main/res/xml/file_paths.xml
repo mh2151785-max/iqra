@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the backup share may hand out: the backups folder, inside the app's
+     own external files dir and its internal files dir. Nothing else. -->
+<paths>
+    <external-files-path name="backups_external" path="backups/" />
+    <files-path name="backups_internal" path="backups/" />
+    <!-- The ayah share image: one PNG written to the cache and handed to
+         another app. Nothing else in the cache is shared. -->
+    <cache-path name="share" path="share/" />
+</paths>

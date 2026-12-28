@@ -1,0 +1,1422 @@
+// More: display, audio, sources and licences, about, permissions.
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import '../core/app_links.dart';
+import '../core/format.dart';
+import '../core/links.dart';
+import '../core/settings.dart';
+import '../core/strings.dart';
+import '../data/update_check.dart';
+import '../core/version.dart';
+import '../data/audio.dart';
+import '../data/bookmarks.dart';
+import '../data/content.dart';
+import '../data/notes.dart';
+import 'backup_page.dart';
+import 'help_page.dart';
+import 'widgets.dart';
+import 'prayer_page.dart' show AlertsPage;
+import 'direction.dart';
+
+class MorePage extends StatelessWidget {
+  const MorePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    // The page's own words come from the settings, and this tab is built once
+    // inside a const list: without listening here a language change would leave
+    // the page in the old language until something else rebuilt it.
+    return AnimatedBuilder(
+      animation: Settings.instance,
+      builder: (BuildContext context, _) => SafeArea(
+      bottom: false,
+      child: ListView(
+        padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+        children: <Widget>[
+          const SizedBox(height: IqraSpace.s2),
+          Text(Tr.t('المزيد'), style: t.displaySmall),
+          const SizedBox(height: IqraSpace.s4),
+          _group(context, Tr.t('العرض'), <Widget>[
+            // One row, one destination. Two rows that opened the same page
+            // looked like two different settings and told him nothing.
+            _row(
+              context,
+              Icons.brightness_6_outlined,
+              Tr.t('المظهر وحجم الخط'),
+              () => _push(context, const DisplayPage()),
+            ),
+            // Hidden in every shipped build until the conversion is complete:
+            // a half-English app reads as work that was cut off mid-way.
+            if (Tr.languageRowEnabled) _languageRow(context),
+            // A preference, not a page about the app, so it belongs beside the
+            // display settings - and it carries a bell rather than the shield
+            // with a tick it used to, which read as security.
+            _row(
+              context,
+              Icons.notifications_none,
+              Tr.t('التنبيهات والأذان'),
+              () => _push(context, const AlertsPage()),
+            ),
+          ]),
+          AnimatedBuilder(
+            animation: Listenable.merge(<Listenable>[
+              Bookmarks.instance,
+              Notes.instance,
+            ]),
+            builder: (context, _) => _group(context, Tr.t('مكتبتي'), <Widget>[
+              _row(
+                context,
+                Icons.bookmark_border,
+                _counted(Tr.t('العلامات'), Bookmarks.instance.items.length),
+                () => _push(context, const BookmarksPage()),
+              ),
+              _row(
+                context,
+                Icons.edit_note,
+                _counted(Tr.t('الملاحظات'), Notes.instance.items.length),
+                () => _push(context, const NotesPage()),
+              ),
+            ]),
+          ),
+          _group(context, Tr.t('البيانات'), <Widget>[
+            _row(
+              context,
+              Icons.archive_outlined,
+              Tr.t('النسخ الاحتياطي والاستعادة'),
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const BackupPage()),
+              ),
+            ),
+          ]),
+          // The share belongs to the actions, not only to the paragraph on
+          // About that asks the reader to pass the app on: someone looking for
+          // something to do finds it here without reading a whole page. Both
+          // call the same share path.
+          _group(context, Tr.t('المشاركة'), <Widget>[
+            _row(
+              context,
+              Icons.share_outlined,
+              Tr.t('شارك التطبيق'),
+              () async {
+                final bool shared = await shareApp();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      shared
+                          ? 'الرابط جاهز للمشاركة'
+                          : 'تعذّرت المشاركة على هذا الجهاز',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ]),
+          _group(context, Tr.t('عن التطبيق'), <Widget>[
+            _row(
+              context,
+              Icons.help_outline,
+              Tr.t('المساعدة والأسئلة الشائعة'),
+              () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => const HelpPage())),
+            ),
+            _row(
+              context,
+              Icons.info_outline,
+              Tr.t('عن إقرأ'),
+              () => _push(context, const AboutPage()),
+            ),
+            _row(
+              context,
+              Icons.description_outlined,
+              Tr.t('المصادر والتراخيص'),
+              () => _push(context, const SourcesPage()),
+            ),
+            // Privacy is a page about the app, so it is the last row of this
+            // card. It used to have a section header of its own with one row
+            // under it, which printed the word «الخصوصية» twice and gave the
+            // same destination a second door.
+            _row(
+              context,
+              Icons.privacy_tip_outlined,
+              Tr.t('الخصوصية'),
+              () => _push(context, const PrivacyPage()),
+            ),
+            // The permanent door to the update. The card on home is the passive
+            // notice; this row is always here and always tells the truth about
+            // what the last check established - including that it could not
+            // check, which is never reported as being up to date.
+            AnimatedBuilder(
+              animation: UpdateCheck.instance,
+              builder: (BuildContext context, _) {
+                final UpdateCheck u = UpdateCheck.instance;
+                final bool hasUpdate = u.state == UpdateState.update;
+                return _row(
+                  context,
+                  Icons.system_update_alt,
+                  Tr.t('التحديثات'),
+                  () async {
+                    if (hasUpdate) {
+                      openLink(UpdateCheck.downloadUrl);
+                      return;
+                    }
+                    await u.checkNow();
+                    if (u.state == UpdateState.update) {
+                      openLink(UpdateCheck.downloadUrl);
+                    }
+                  },
+                  subtitle: Text(
+                    u.rowSubtitle,
+                    key: const ValueKey<String>('updatesRowState'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: hasUpdate
+                              ? context.midad.accent
+                              : context.midad.inkTertiary,
+                        ),
+                  ),
+                );
+              },
+            ),
+          ]),
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: IqraSpace.s5),
+            child: _VersionFooter(),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
+  /// "العلامات" with the count in Arabic-Indic digits when there is one, so the
+  /// row says how much is in there without a second line.
+  static String _counted(String label, int count) {
+    if (count == 0) return label;
+    return '$label (${Settings.instance.n(count)})';
+  }
+
+  static void _push(BuildContext context, Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+
+  Widget _group(BuildContext context, String title, List<Widget> rows) {
+    final t = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(
+            top: IqraSpace.s4,
+            bottom: IqraSpace.s2,
+          ),
+          child: Text(Tr.t(title), style: t.labelLarge),
+        ),
+        IqraCard(
+          padding: EdgeInsets.zero,
+          child: Column(children: rows),
+        ),
+      ],
+    );
+  }
+
+  /// The app's own language, as two choices in one row. Choosing one changes
+  /// every word the app says about itself and flips the chrome's direction;
+  /// the mushaf and the adhkar stay Arabic in both, because they are content.
+  /// Each option is written in its own language, the way a language list is
+  /// always written - an English option labelled in Arabic is a puzzle.
+  Widget _languageRow(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final s = Settings.instance;
+    return AnimatedBuilder(
+      animation: s,
+      builder: (BuildContext context, _) => Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(
+            IqraSpace.s4, IqraSpace.s1, IqraSpace.s3, IqraSpace.s1),
+        child: Row(
+          children: <Widget>[
+            const Icon(Icons.translate, size: 22),
+            const SizedBox(width: IqraSpace.s3),
+            Expanded(child: Text(Tr.t('اللغة'), style: t.bodyLarge)),
+            for (final (String code, String label) in <(String, String)>[
+              ('ar', 'العربية'),
+              ('en', 'English'),
+            ])
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: IqraSpace.s1),
+                child: TextButton(
+                  onPressed: () => s.language = code,
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, 32),
+                    padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s2),
+                    // The family comes from the theme: a bare TextStyle drops
+                    // it, and the default face has no Arabic - which is how
+                    // «العربية» came out as boxes in the first frame.
+                    textStyle: (t.bodyMedium ?? const TextStyle()).copyWith(
+                      fontWeight:
+                          s.language == code ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                    foregroundColor: s.language == code
+                        ? context.midad.accent
+                        : context.midad.inkSecondary,
+                  ),
+                  child: Text(label),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Widget? subtitle,
+  }) {
+    final t = Theme.of(context).textTheme;
+    return ListTile(
+      onTap: onTap,
+      leading: Icon(icon, size: 22),
+      title: Text(Tr.t(label), style: t.bodyLarge),
+      subtitle: subtitle,
+      trailing: chevronForward(context, size: 20),
+    );
+  }
+}
+
+class DisplayPage extends StatelessWidget {
+  const DisplayPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Settings.instance;
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Scaffold(
+      appBar: AppBar(title: Text(Tr.t('العرض'))),
+      body: AnimatedBuilder(
+        animation: s,
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.all(IqraSpace.s5),
+          children: <Widget>[
+            Text(Tr.t('المظهر'), style: t.labelLarge),
+            const SizedBox(height: IqraSpace.s3),
+            Row(
+              children: <Widget>[
+                for (final (int i, List<Object> m) in <List<Object>>[
+                  <Object>[ThemeMode.light, Tr.t('فاتح')],
+                  <Object>[ThemeMode.dark, Tr.t('داكن')],
+                  <Object>[ThemeMode.system, Tr.t('حسب النظام')],
+                ].indexed)
+                  Expanded(
+                    child: Padding(
+                      // Only between the cards, never outside them: the row's
+                      // outer edges then sit on the same line as the labels
+                      // above and the size row below.
+                      padding: EdgeInsetsDirectional.only(
+                        start: i == 0 ? 0 : IqraSpace.s2,
+                      ),
+                      child: InkWell(
+                        onTap: () => s.themeMode = m[0] as ThemeMode,
+                        child: Container(
+                          // Sized to its content, not to 64: at the largest
+                          // system font scale «حسب النظام» takes two lines, and
+                          // a fixed height cuts the second one in half.
+                          constraints: const BoxConstraints(minHeight: 64),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: IqraSpace.s2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                            border: Border.all(
+                              color: s.themeMode == m[0]
+                                  ? p.prayerNext
+                                  : p.hairline,
+                              width: s.themeMode == m[0] ? 2 : 1,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(m[1] as String, style: t.labelMedium),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: IqraSpace.s5),
+            Text(Tr.t('حجم خط المصحف'), style: t.labelLarge),
+            // The size is written out and chosen from: no arrows, and no
+            // number that does not match the text on the page. The chips share
+            // the content width evenly - five fixed 62dp boxes left 2dp over on
+            // one side and put the row's edges a few dp inside the rows above
+            // and below, which is what he saw as one side having more room.
+            Row(
+              children: <Widget>[
+                for (int i = 0; i < IqraMushafText.steps.length; i++)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: i == 0 ? 0 : IqraSpace.s2,
+                      ),
+                      child: InkWell(
+                        onTap: () => s.mushafStep = i,
+                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 52),
+                          // Room on all four sides for the numeral: at the
+                          // largest system font scale the four-character
+                          // «١٧٫٥» fills its chip, and a numeral drawn against
+                          // the border reads as clipped even when it is not.
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: IqraSpace.s2,
+                            vertical: IqraSpace.s2,
+                          ),
+                          alignment: Alignment.center,
+                          // One selection language on this screen: a 2dp
+                          // accent border, no fill. The page-tone cards cannot
+                          // use a fill - their fill IS the page colour they
+                          // stand for - so the other two rows use the border
+                          // too rather than inventing a second kind of choice.
+                          decoration: BoxDecoration(
+                            color: p.surface,
+                            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                            border: Border.all(
+                              color: s.mushafStep == i
+                                  ? p.prayerNext
+                                  : p.hairline,
+                              width: s.mushafStep == i ? 2 : 1,
+                            ),
+                          ),
+                          // A numeral in a chip shrinks to fit its chip rather
+                          // than wrapping: at the largest system font scale the
+                          // four-character «١٧٫٥» broke onto two lines and made
+                          // that one chip taller than its neighbours.
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _sizeLabel(s, IqraMushafText.steps[i].size),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: t.titleMedium?.copyWith(
+                                color: p.ink,
+                                fontFamily: IqraFonts.mushaf,
+                                fontSize: IqraType.subtitle.size,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: IqraSpace.s2),
+            Text(
+              Tr.t(
+                'الحجم المختار هو حجم النص على الصفحة. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر، تُمرَّر الصفحة عموديًا ولا تُصغَّر.',
+              ),
+              style: t.bodySmall?.copyWith(color: p.inkTertiary, height: 1.6),
+            ),
+            const SizedBox(height: IqraSpace.s3),
+            Text(Tr.t('لون صفحة المصحف'), style: t.labelLarge),
+            Row(
+              children: <Widget>[
+                for (final (int i, List<Object> tone) in <List<Object>>[
+                  <Object>['paper', Tr.t('ورق'), IqraPageTone.paper],
+                  <Object>['sand', Tr.t('رملي'), IqraPageTone.sand],
+                  <Object>['night', Tr.t('ليلي'), IqraPageTone.night],
+                ].indexed)
+                  Expanded(
+                    child: Padding(
+                      padding: EdgeInsetsDirectional.only(
+                        start: i == 0 ? 0 : IqraSpace.s2,
+                      ),
+                      child: InkWell(
+                        onTap: () => s.pageTone = tone[0] as String,
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 64),
+                          padding: const EdgeInsets.symmetric(
+                            vertical: IqraSpace.s2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: (tone[2] as IqraPageTone).page,
+                            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                            border: Border.all(
+                              color: s.pageTone == tone[0]
+                                  ? p.prayerNext
+                                  : p.hairline,
+                              width: s.pageTone == tone[0] ? 2 : 1,
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            tone[1] as String,
+                            style: TextStyle(
+                              fontFamily: IqraFonts.mushaf,
+                              color: (tone[2] as IqraPageTone).ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class SourcesPage extends StatefulWidget {
+  const SourcesPage({super.key});
+  @override
+  State<SourcesPage> createState() => _SourcesPageState();
+}
+
+class _SourcesPageState extends State<SourcesPage> {
+  String? _tanzil;
+  List<Map<String, Object?>> _tafsirSources = const [];
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final copyright =
+        await Content.instance.meta('tanzil_copyright') ??
+        await Content.instance.meta('copyright');
+    final sources = await Content.instance.tafsirSources();
+    if (mounted) {
+      setState(() {
+        _tanzil = copyright;
+        _tafsirSources = sources;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Scaffold(
+      appBar: AppBar(title: const Text('المصادر والتراخيص')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(IqraSpace.s5),
+              children: <Widget>[
+                Text(
+                  'كل محتوى في التطبيق موثّق بمصدره وترخيصه.',
+                  style: t.bodySmall,
+                ),
+                SectionHeader('التلاوة وخريطة الوقت'),
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(_timingTitle(), style: t.titleLarge),
+                      const SizedBox(height: 6),
+                      Text(
+                        _timingLine(),
+                        style: t.bodySmall?.copyWith(height: 1.6),
+                      ),
+                    ],
+                  ),
+                ),
+                SectionHeader('القرآن الكريم'),
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('نص المصحف — Tanzil Project', style: t.titleLarge),
+                      const SizedBox(height: 6),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              _tanzil ?? 'Tanzil Quran text, CC BY 3.0 — verbatim copies only, source named with a link to tanzil.net.',
+                              textAlign: TextAlign.left,
+                              style: t.bodySmall?.copyWith(height: 1.6),
+                            ),
+                            const SizedBox(height: 2),
+                            // A real link: tapping it opens the site in the
+                            // browser. A printed URL is not a link.
+                            InkWell(
+                              onTap: () async {
+                                final bool ok = await openLink(
+                                  'https://tanzil.net',
+                                );
+                                if (!ok && context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text(
+                                        'لم يُفتح المتصفح. العنوان: https://tanzil.net',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                              child: Text(
+                                'https://tanzil.net',
+                                textAlign: TextAlign.left,
+                                style: t.bodySmall?.copyWith(
+                                  color: p.prayerNext,
+                                  decoration: TextDecoration.underline,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SectionHeader('التاريخ الهجري'),
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('دار الإفتاء المصرية', style: t.titleLarge),
+                      const SizedBox(height: 6),
+                      Text(
+                        'التاريخ الهجري المعلن. يُطلب مرة واحدة في اليوم، ويُحفظ التاريخ '
+                        'الذي أُعلن مع اليوم الميلادي الذي ورد فيه، ثم يُعدّ منه بقية '
+                        'الشهر. وإن تعذّر الطلب عُرض التاريخ المحسوب على تقويم أم القرى '
+                        'مع بيان ذلك. والتقويم الهجري عند أهله يقوم على رؤية الهلال لا '
+                        'على الحساب، فقد يختلف اليوم بين بلد وبلد بيوم، والتاريخ هنا '
+                        'ليس حكمًا شرعيًا.',
+                        style: t.bodySmall?.copyWith(height: 1.6),
+                      ),
+                      const SizedBox(height: 4),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          'https://di107.dar-alifta.org/api/HijriDate?langID=1',
+                          textAlign: TextAlign.left,
+                          style: t.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SectionHeader('التفسير'),
+                for (final s in _tafsirSources)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                    child: IqraCard(
+                      padding: const EdgeInsets.all(IqraSpace.s4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(s['name'] as String? ?? '', style: t.bodyLarge),
+                          Text(
+                            '${s['provider']} · ${s['version']}',
+                            style: t.bodySmall,
+                          ),
+                          // Their terms are a re-publishing permission, not a
+                          // licence granted to this app, and the version has to
+                          // be visible - it is one of their conditions.
+                          Text(
+                            'يُعاد نشره وفق شروط إعادة النشر المعلنة على '
+                            'QuranEnc.com، والنص كما هو دون تغيير · '
+                            // A retrieval date describes the app's own
+                            // record-keeping, not scripture, so it stays in
+                            // Latin digits whatever the display preference is.
+                            // The same rule as the copyright year and the
+                            // build number: the digits that describe the app
+                            // are the ones a person compares against a file
+                            // name or a release page.
+                            'جُلب في ${fmtIsoDate('${s['retrieved'] ?? ''}', latinDigits: true)}',
+                            style: t.bodySmall?.copyWith(
+                              color: p.inkSecondary,
+                              height: 1.6,
+                            ),
+                          ),
+                          Text(s['url'] as String? ?? '', style: t.bodySmall),
+                          const SizedBox(height: 4),
+                          // Their condition is that the publisher be named, not
+                          // only the site, and that the version is visible. The
+                          // version is on the line above; this names the
+                          // publisher behind each text.
+                          Text(
+                            Tr.t(
+                              s['id'] == 'mokhtasar'
+                                  ? 'الناشر: مركز تفسير للدراسات القرآنية، عن طريق QuranEnc.com.'
+                                  : 'المؤلف: الشيخ عبد الرحمن بن ناصر السعدي، عن طريق QuranEnc.com.',
+                            ),
+                            style: t.bodySmall?.copyWith(height: 1.6),
+                          ),
+                          const SizedBox(height: 4),
+                          // Their conditions, where they publish them: the home
+                          // page's terms dialog, and the route they give for a
+                          // note on a translation. Their summary states that a
+                          // reader's observation is to be sent to the source,
+                          // and until now the app had no way to honour it.
+                          Wrap(
+                            spacing: IqraSpace.s3,
+                            runSpacing: 2,
+                            children: <Widget>[
+                              InkWell(
+                                onTap: () async {
+                                  final bool ok = await openLink(
+                                    'https://quranenc.com/ar/home#terms',
+                                  );
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          Tr.t(
+                                            'لم يُفتح المتصفح. العنوان: https://quranenc.com/ar/home',
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: Text(
+                                  Tr.t('شروط النشر عند QuranEnc'),
+                                  style: t.bodySmall?.copyWith(
+                                    color: p.prayerNext,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () async {
+                                  final bool ok = await openLink(
+                                    'https://quranenc.com/ar/home/contact_us',
+                                  );
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          Tr.t(
+                                            'لم يُفتح المتصفح. العنوان: https://quranenc.com/ar/home/contact_us',
+                                          ),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: Text(
+                                  Tr.t('أبلغ عن ملاحظة على التفسير'),
+                                  style: t.bodySmall?.copyWith(
+                                    color: p.prayerNext,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                SectionHeader('التلاوات'),
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // The block agreed with the auditor, verbatim, with the
+                      // date and the closing line. It quotes MP3Quran's own
+                      // published statement as theirs and cites the page they
+                      // offer as proof; it never says permission, licence or
+                      // granted, because their statement is theirs and we cite
+                      // it. The last line is the third-party caveat: an
+                      // operator's statement cannot bind the reciters, the
+                      // mosques or the production houses, and a screen that
+                      // stopped at "all rights are available" would read as
+                      // though it did.
+                      Text('التلاوات وخريطة وقت الآيات', style: t.titleLarge),
+                      const SizedBox(height: 6),
+                      Text(
+                        'المصدر: MP3Quran.net — https://www.mp3quran.net',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      Text(
+                        'الصوت يُبثّ من مضيف MP3Quran ولا يُضمَّن داخل التطبيق.',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      Text(
+                        'خرائط وقت الآيات مبنية على بيانات MP3Quran ومضمّنة داخل التطبيق.',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      Text(
+                        'بيان الحقوق كما ينشره الموقع: «جميع الحقوق متاحة للجميع، ويحق لأي زائر أو مطور استخدام أي مادة أو رابط من الموقع»',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          'https://mp3quran.net/eng/privacy',
+                          style: t.bodySmall?.copyWith(
+                            fontSize: IqraType.micro.size,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        'تاريخ التحقق: 25 ديسمبر 2026',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      Text(
+                        'التلاوات بأصوات قرّائها، وحقوق التسجيلات لأصحابها.',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      const SizedBox(height: 8),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              'audio: cdn.mp3quran.net/audio/{code}/{surah}.mp3',
+                              style: t.bodySmall?.copyWith(
+                                fontSize: IqraType.micro.size,
+                              ),
+                            ),
+                            Text(
+                              'maps: assets/timings/{id}.json',
+                              style: t.bodySmall?.copyWith(
+                                fontSize: IqraType.micro.size,
+                              ),
+                            ),
+                            Text(
+                              'retrieved: 2026-12-25',
+                              style: t.bodySmall?.copyWith(
+                                fontSize: IqraType.micro.size,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: IqraSpace.s3),
+                SectionHeader('الخطوط'),
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // The mushaf's own face. Its licence is not an OFL: it
+                      // is the King Fahd Complex's end-user agreement, it
+                      // travels inside the font file, and it must travel with
+                      // the font here too - so the whole text is an asset of
+                      // the app and the row opens it. Three things this block
+                      // must never say: that the Complex gave permission (it
+                      // granted use, copy and distribution free of cost, and
+                      // no letter exists), that it reviewed or endorses the
+                      // app, or that the face is ours or was adapted. It is
+                      // theirs, shipped unmodified.
+                      _LicenseRow(
+                        title: 'الخط العثماني حفص — مجمع الملك فهد',
+                        note:
+                            'الخط العثماني حفص من إنتاج مجمع الملك فهد لطباعة '
+                            'المصحف الشريف، المدينة المنورة، ويُوزَّع هنا دون '
+                            'تعديل ودون مقابل، بموجب اتفاقية ترخيص المستخدم '
+                            'النهائي المنشورة بأكملها في هذا القسم.',
+                        asset: 'assets/licenses/EULA-UthmanicHafs.txt',
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: IqraSpace.s1),
+                        // LTR: an English sentence inside an RTL page takes the
+                        // paragraph direction of the page otherwise, and the
+                        // full stops jump to the wrong end of the line.
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            'The Uthmani Hafs font is by the King Fahd '
+                            'Glorious Quran Printing Complex, Madinah, and is '
+                            'redistributed here unmodified and free of charge '
+                            'under the Complex\'s end-user licence agreement. '
+                            'The full text of that agreement is one button '
+                            'above, on this screen.',
+                            textAlign: TextAlign.left,
+                            style: t.bodySmall?.copyWith(
+                              color: p.inkTertiary,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: IqraSpace.s1),
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            'info@qurancomplex.gov.sa',
+                            style: t.bodySmall?.copyWith(
+                              color: p.inkTertiary,
+                              fontSize: IqraType.micro.size,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const Divider(height: IqraSpace.s5),
+                      _LicenseRow(
+                        title: 'Iqra Naskh — رخصة OFL 1.1',
+                        note:
+                            'نسخة معدّلة من خط Scheherazade New: اختُصر الخط '
+                            'لتقليل حجم التطبيق، ورخصة OFL لا تسمح لنسخة معدّلة '
+                            'بحمل الاسم المحفوظ، فلذلك سُمّي باسم آخر.',
+                        asset: 'assets/licenses/OFL-IqraNaskh.txt',
+                      ),
+                      const Divider(height: IqraSpace.s5),
+                      _LicenseRow(
+                        title: 'IBM Plex Sans Arabic — رخصة OFL 1.1',
+                        note: 'خط الواجهة، كما هو من IBM دون تعديل.',
+                        asset: 'assets/licenses/OFL-IBMPlexSansArabic.txt',
+                      ),
+                    ],
+                  ),
+                ),
+                SectionHeader('الأذكار'),
+                IqraCard(
+                  child: FutureBuilder<String?>(
+                    future: Content.instance.adhkarAttribution(),
+                    builder: (BuildContext context, AsyncSnapshot<String?> snap) {
+                      // The corpus's own attribution, verbatim: the book, the
+                      // author, the publisher of the approved edition and the
+                      // permission it is reused under. Nothing here is written
+                      // by the app.
+                      final String? source = snap.data;
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          // The wording the register agreed: what the source
+                          // is, what it says about the edition, the terms it
+                          // is reused under, and an explicit refusal to claim
+                          // a licence nobody granted.
+                          Text(
+                            'حصن المسلم من أذكار الكتاب والسنة — تأليف د. سعيد بن '
+                            'علي بن وهف القحطاني.',
+                            style: t.bodySmall?.copyWith(height: 1.7),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'النص والتخريج من النسخة المنشورة على موقع دار الإسلام '
+                            '(IslamHouse)، وهي التي يسميها الموقع «الطبعة المعتمدة».',
+                            style: t.bodySmall?.copyWith(height: 1.7),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'يُعاد استخدامه كما هو دون تغيير في المحتوى، مع الإشارة '
+                            'إلى المؤلف وإلى المصدر، وفق شروط النشر المعلنة على الموقع.',
+                            style: t.bodySmall?.copyWith(height: 1.7),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'لا ندّعي ترخيصًا من ناشر الكتاب، ولا ننسب النص إلى غير '
+                            'مؤلفه.',
+                            style: t.bodySmall?.copyWith(height: 1.7),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'نص المصدر كما ورد:',
+                            style: t.labelSmall?.copyWith(color: p.inkTertiary),
+                          ),
+                          const SizedBox(height: 4),
+                          // The corpus's own attribution, verbatim and in full.
+                          // It is English because the corpus wrote it that way;
+                          // summarising it would be editing the source.
+                          Text(
+                            source ?? '—',
+                            textDirection: TextDirection.ltr,
+                            style: t.bodySmall?.copyWith(
+                              height: 1.6,
+                              color: p.inkSecondary,
+                              fontSize: IqraType.micro.size,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'لا يُعرض عدد التكرار إلا حيث نصّ المصدر عليه.',
+                            style: t.bodySmall?.copyWith(
+                              height: 1.7,
+                              color: p.inkTertiary,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+                SectionHeader(Tr.t('حقوق النشر')),
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      const _CopyrightLine(),
+                      const SizedBox(height: 4),
+                      Text(
+                        Tr.t('هذا بيان ملكية التطبيق، وليس ترخيصًا للمحتوى.'),
+                        style: t.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: IqraSpace.s7),
+              ],
+            ),
+    );
+  }
+}
+
+/// The owner's own notice, not a licence. Kept on its own line with the Latin
+/// name in an LTR run so the bidi order cannot move it.
+class _CopyrightLine extends StatelessWidget {
+  const _CopyrightLine();
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final style = t.bodySmall?.copyWith(
+      fontWeight: FontWeight.w600,
+      height: 1.5,
+    );
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      // A Wrap, not a Row: the two halves are whole phrases and neither can
+      // give way, so at a raised text size on a 320 phone they overflowed by
+      // 5.7. Wrapped, the second phrase takes its own line and stays at the
+      // size the reader asked for; on one line the geometry is the Row's own.
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 4,
+        children: <Widget>[
+          // The year is a date, not an identifier: it follows the digit
+          // preference like every other date in the app.
+          Text(
+            // Latin, not Arabic-Indic: a year that describes the app is
+            // written the way the version and the build number are, which is
+            // the boundary he set - Latin for the app, Arabic-Indic for the
+            // content. Content numbers (page, ayah, dhikr count) stay as they
+            // are.
+            '© ${DateTime.now().year} M.Hossam —',
+            style: style,
+          ),
+          Directionality(
+            textDirection: TextDirection.rtl,
+            child: Text(Tr.t('جميع الحقوق محفوظة'), style: style),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AboutPage extends StatefulWidget {
+  const AboutPage({super.key});
+  @override
+  State<AboutPage> createState() => _AboutPageState();
+}
+
+class _AboutPageState extends State<AboutPage> {
+  String? _version;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadVersion();
+  }
+
+  /// The version the installed package actually carries. One reader for the
+  /// whole app: this screen, the footer under it, and the bug report all ask
+  /// the platform through [AppVersion], so none of them can drift from the
+  /// build.
+  Future<void> _loadVersion() async {
+    await AppVersion.ensure();
+    if (!mounted || AppVersion.name.isEmpty) return;
+    // The version is a technical identifier and stays in Latin digits, on
+    // every screen that prints it. It is the one carve-out from the app's own
+    // numerals, and it is deliberate: he compares builds by this number, and
+    // «١٥٫٥» style digits turn a build id into something he has to transliterate.
+    // His own words on the date line are the same rule: «2026 بالانجلش مش
+    // بالعربي». The digit form is fixed here, so no locale and no setting can
+    // move it.
+    setState(() => _version = 'الإصدار ${ar(AppVersion.label, latin: true)}');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final List<String> stanzas = <String>[
+      Tr.t('هذا العمل صدقةٌ لوجه الله تعالى.'),
+      Tr.t('سهرتُ عليه ليالٍ، وتعبْتُ فيه، ولم أُرد به دنيا.'),
+      Tr.t('إن انتفعْتَ به، فادعُ الله أن ينفع به، وأن يتقبّله خالصًا لوجهه الكريم.'),
+      Tr.t('وإن وجدتَ فيه خطأً فسدِّده لي، وإن وجدتَ فيه خيرًا فانشره.'),
+      Tr.t('ولا تنسَني من دعوةٍ صادقة؛ فربَّ دعوةٍ بظهر الغيب تُغيّر كل شيء.'),
+    ];
+    return Scaffold(
+      appBar: AppBar(title: const Text('عن إقرأ')),
+      body: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints c) {
+          // One screen, no scrolling. The dedication is the centre of this
+          // page, so it keeps its generous size where there is room and gives
+          // way on a short phone instead of pushing the last line out of view.
+          final bool roomy = c.maxHeight >= 720;
+          final double dedicationSize = roomy ? 19 : 15.5;
+          final double stanzaGap = roomy ? 10 : 3;
+          return ListView(
+            padding: EdgeInsets.fromLTRB(
+              IqraSpace.s5,
+              roomy ? IqraSpace.s3 : IqraSpace.s1,
+              IqraSpace.s5,
+              IqraSpace.s3,
+            ),
+            children: <Widget>[
+              Center(
+                child: Column(
+                  children: <Widget>[
+                    // The product's own mark, not a Material glyph. This is
+                    // the same file the launcher is built from -
+                    // assets/brand/app_icon.png is the master, and the
+                    // mipmap-*/ic_launcher PNGs are that master downscaled -
+                    // so About and the home screen can never show two
+                    // different logos. A stock book icon here read as a
+                    // template, and it was the first thing the eye landed on.
+                    Image.asset(
+                      'assets/brand/app_icon.png',
+                      width: roomy ? 40 : 32,
+                      height: roomy ? 40 : 32,
+                      filterQuality: FilterQuality.high,
+                    ),
+                    SizedBox(height: roomy ? 4 : 2),
+                    Text('إقرأ', style: t.headlineSmall),
+                    Text(_version ?? ' ', style: t.bodySmall),
+                  ],
+                ),
+              ),
+              SizedBox(height: roomy ? IqraSpace.s3 : IqraSpace.s2),
+              Text(
+                'تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، '
+                'يعمل دون اتصال في وظائفه الأساسية، ويحفظ بياناتك على جهازك.',
+                style: t.bodySmall?.copyWith(height: 1.5),
+              ),
+              SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3),
+                child: Column(
+                  children: <Widget>[
+                    for (int i = 0; i < stanzas.length; i++) ...<Widget>[
+                      if (i > 0) SizedBox(height: stanzaGap),
+                      // The same rule as the tasbih counter: the du'a is set in
+                      // the Hafs face, and that face draws the Arabic comma as
+                      // its own ornate mark, which at this size reads as a dark
+                      // disc in a ring in the middle of a line. Runs of
+                      // scripture stay in the scripture face; punctuation is
+                      // set in the interface face through the same helper.
+                      Text.rich(
+                        dhikrSpan(
+                          stanzas[i],
+                          TextStyle(
+                            fontFamily: IqraFonts.mushaf,
+                            fontSize: dedicationSize,
+                            height: roomy ? 1.6 : 1.45,
+                            color: context.midad.ink,
+                          ),
+                          punctuationStyle: TextStyle(
+                            fontFamily: IqraFonts.ui,
+                            fontSize: dedicationSize * 0.66,
+                            height: (roomy ? 1.6 : 1.45) * 1.5,
+                            color: context.midad.ink,
+                          ),
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              SizedBox(height: roomy ? IqraSpace.s5 : IqraSpace.s3),
+              FilledButton.icon(
+                onPressed: () async {
+                  final shared = await shareApp();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        shared
+                            ? 'الرابط جاهز للمشاركة'
+                            : 'تعذّرت المشاركة على هذا الجهاز',
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.share, size: 18),
+                label: const Text('شارك التطبيق'),
+              ),
+              SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s2),
+              // The licences of the packages the app is built on. One line,
+              // under the share button, because it belongs to the app rather
+              // than to any one screen of it.
+              TextButton.icon(
+                onPressed: () => openLicences(context),
+                icon: const Icon(Icons.code, size: 16),
+                label: Text(Tr.t('تراخيص البرمجيات المفتوحة')),
+              ),
+              // This card held two rows - المصادر والتراخيص and الخصوصية - and
+              // both of those pages are rows on the More tab already. A page
+              // that opens onto the page behind it is a loop, which is what he
+              // described: About keeps its icon, name, version, description,
+              // du'a, share button and copyright, and nothing else.
+              SizedBox(height: roomy ? IqraSpace.s6 : IqraSpace.s4),
+              const Center(child: _CopyrightLine()),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class PrivacyPage extends StatelessWidget {
+  const PrivacyPage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('الخصوصية')),
+      body: ListView(
+        padding: const EdgeInsets.all(IqraSpace.s5),
+        children: <Widget>[
+          Text('ما يُحفظ على جهازك', style: t.titleLarge),
+          const SizedBox(height: 6),
+          Text(
+            'موضع القراءة، إعدادات العرض، تقدم الأذكار، عدد المسبحة، وتفضيلات التنبيه — كلها محفوظة محليًا.',
+            style: t.bodyLarge?.copyWith(height: 1.7),
+          ),
+          const SizedBox(height: IqraSpace.s5),
+          Text('ما يخرج من جهازك', style: t.titleLarge),
+          const SizedBox(height: 6),
+          Text(
+            'لا يُرسل شيء عن قراءتك. التلاوات تُبثّ من MP3Quran عند التشغيل، '
+            'ويُطلب توقيت الآيات من نفس الخدمة عند الحاجة. الموقع يُستخدم على الجهاز فقط.',
+            style: t.bodyLarge?.copyWith(height: 1.7),
+          ),
+          const SizedBox(height: IqraSpace.s4),
+          Text(
+            'ويُطلب التاريخ الهجري مرة واحدة في اليوم من موقع دار الإفتاء المصرية '
+            '(dar-alifta.org) لقراءة التاريخ المعلن. الطلب لا يحمل أي شيء عنك: لا اسم ولا موقع '
+            'ولا معرّف جهاز، وإن تعذّر الطلب يعمل التطبيق كما هو بالتاريخ المحسوب.',
+            style: t.bodyLarge?.copyWith(height: 1.7),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The size as it is written on the control: whole numbers as they are, and the
+/// half step with the Arabic decimal separator.
+String _sizeLabel(Settings s, double size) =>
+    fmtDecimal(size, latin: s.latinDigits);
+
+/// Which recitation is playing, in the reader's own words.
+String _timingTitle() {
+  final Recitation? r = AudioService.instance.recitation;
+  if (r == null) return 'لا تلاوة قيد التشغيل الآن';
+  final int? surah = AudioService.instance.surah;
+  final String name = AudioService.instance.surahName;
+  return surah == null ? r.label : '$name · ${r.label}';
+}
+
+/// The highlight's state, named honestly: the map is either installed and
+/// checked against the file that is playing, installed and not yet checked, or
+/// not installed at all. If it ever fails again, this line says which.
+String _timingLine() {
+  switch (AudioService.instance.timingsState) {
+    case 'verified':
+      // The one fact the app can compute: the map's length equals the file's.
+      // It cannot say the map is correct - nobody checked it against the words
+      // - so it does not say so.
+      return 'خريطة وقت الآيات مثبّتة، وطولها يطابق طول ملف التلاوة الذي يعمل الآن. '
+          'التظليل يتبع التلاوة آيةً بآية.';
+    case 'unverified':
+      return 'خريطة وقت الآيات مثبّتة، ولم يُتحقَّق منها بعد مقابل طول الملف. '
+          'يُتحقَّق منها تلقائيًا بعد أن يقرأ المشغّل طول التلاوة.';
+    case 'partial':
+      // The map stops before the surah does. Saying "verified" here would
+      // promise a highlight on ayahs that have no timing at all.
+      return 'خريطة الوقت تغطي أول السورة فقط، فلا تظليل بعد آخر آية فيها. '
+          'الصوت يعمل إلى نهاية السورة.';
+    case 'failed':
+      return 'لم تُثبَّت خريطة وقت لهذه التلاوة، فلا تظليل. الصوت يعمل، والتظليل متوقف.';
+    default:
+      return 'خرائط وقت الآيات تأتي مع التطبيق لكل قارئ معروض. '
+          'شغّل تلاوة ثم عُد إلى هنا لترى حالتها.';
+  }
+}
+
+/// The line at the foot of المزيد: what this is, which build it is, and whose
+/// rights the line speaks for.
+///
+/// The version comes from the package, not from this file, because he asks
+/// which build he is on more than he asks anything else. The rights sentence
+/// is about the app; the Qur'an text belongs to others and is credited in
+/// المصادر والتراخيص, so this line must not be read as a claim on it.
+class _VersionFooter extends StatefulWidget {
+  const _VersionFooter();
+
+  @override
+  State<_VersionFooter> createState() => _VersionFooterState();
+}
+
+class _VersionFooterState extends State<_VersionFooter> {
+  @override
+  void initState() {
+    super.initState();
+    AppVersion.footerMounted();
+    AppVersion.ensure().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    // The retry exists to fill this label; with the label gone there is
+    // nothing to wait for, and a pending timer outliving the tree is a
+    // failure in a harness and a dead callback on a phone.
+    AppVersion.footerDisposed();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final String version = AppVersion.name;
+
+    return Text(
+      // No version yet is said by leaving it out, never by inventing one.
+      version.isEmpty
+          ? 'إقرأ · جميع الحقوق محفوظة'
+          : 'إقرأ ${ar(version, latin: true)} · جميع الحقوق محفوظة',
+      style: t.bodySmall?.copyWith(color: p.inkTertiary),
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// One font's licence: what it is, why it is what it is, and the whole text of
+/// the licence it ships under. The text is an asset of the app, so the claim
+/// that it is included is true rather than intended.
+class _LicenseRow extends StatelessWidget {
+  const _LicenseRow({
+    required this.title,
+    required this.note,
+    required this.asset,
+  });
+  final String title;
+  final String note;
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(title, style: t.bodyLarge),
+        const SizedBox(height: 2),
+        Text(
+          note,
+          style: t.bodySmall?.copyWith(color: p.inkSecondary, height: 1.6),
+        ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => LicenseTextPage(title: title, asset: asset),
+              ),
+            ),
+            child: const Text('نص الرخصة كاملًا'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The full licence, as it ships, scrollable and selectable so it can be read
+/// or copied. No summary: the OFL asks for the text, and a summary is not it.
+class LicenseTextPage extends StatefulWidget {
+  const LicenseTextPage({super.key, required this.title, required this.asset});
+  final String title;
+  final String asset;
+
+  @override
+  State<LicenseTextPage> createState() => _LicenseTextPageState();
+}
+
+class _LicenseTextPageState extends State<LicenseTextPage> {
+  String? _text;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final String t = await rootBundle.loadString(widget.asset);
+      if (mounted) setState(() => _text = t);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.title)),
+      body: _failed
+          // A licence that cannot be read is said, not shown blank.
+          ? Center(
+              child: Padding(
+                padding: const EdgeInsets.all(IqraSpace.s5),
+                child: Text(
+                  'تعذّر فتح نص الرخصة داخل التطبيق.',
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            )
+          : _text == null
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(IqraSpace.s5),
+              children: <Widget>[
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: SelectableText(
+                    _text!,
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(height: 1.6, color: p.ink),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}

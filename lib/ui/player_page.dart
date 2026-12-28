@@ -1,0 +1,488 @@
+// The player: streaming recitation with an ayah highlight driven by the
+// timings, and a mini player that sits above the tab bar.
+import 'package:flutter/material.dart';
+import 'package:iqra_theme/iqra_theme.dart';
+
+import 'direction.dart';
+
+import '../core/format.dart';
+import '../core/settings.dart';
+import '../data/audio.dart';
+import '../data/content.dart';
+import 'widgets.dart';
+import '../core/strings.dart';
+
+/// The reader's bar when nothing is playing.
+///
+/// It used to be absent in that state - the strip rendered nothing at all until
+/// audio existed - so the bottom of the reading screen read as an empty gap and
+/// the reciter he had chosen disappeared with it. The bar is the reciter, not
+/// the playback: it shows the stored choice, and offers the list when there is
+/// none, whether or not anything is playing.
+class ReciterBar extends StatelessWidget {
+  const ReciterBar({
+    super.key,
+    required this.name,
+    required this.onPick,
+    this.onPlay,
+  });
+
+  /// The stored reciter's name, or empty when he has not chosen one.
+  final String name;
+
+  /// Opens the reciters list, from the page he is on.
+  final VoidCallback onPick;
+
+  /// Starts the stored reciter from the page on screen. Null when there is
+  /// nothing to start, and the row is then a way to the list only.
+  final VoidCallback? onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    final bool chosen = name.isNotEmpty;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: IqraLayout.miniPlayerMaxScale,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onPick,
+          borderRadius: BorderRadius.circular(IqraRadius.rMd),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: IqraSpace.s3h,
+              vertical: IqraSpace.s2h,
+            ),
+            decoration: BoxDecoration(
+              color: p.surfaceRaised,
+              borderRadius: BorderRadius.circular(IqraRadius.rMd),
+              border: Border.all(color: p.hairline),
+            ),
+            child: Row(
+              children: <Widget>[
+                if (onPlay == null)
+                  Icon(Icons.headphones_rounded,
+                      size: 20, color: p.inkSecondary)
+                else
+                  IconButton(
+                    onPressed: onPlay,
+                    visualDensity: VisualDensity.compact,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(
+                      minWidth: IqraSpace.s9,
+                      minHeight: IqraSpace.s9,
+                    ),
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    color: p.accent,
+                    tooltip: Tr.t('تشغيل'),
+                  ),
+                const SizedBox(width: IqraSpace.s2),
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        chosen ? name : Tr.t('اختر قارئًا'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyMedium,
+                      ),
+                      Text(
+                        chosen ? Tr.t('تلاوة') : Tr.t('لم تختر قارئًا بعد'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.chevron_left, color: p.inkSecondary),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class MiniPlayer extends StatelessWidget {
+  const MiniPlayer({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final a = AudioService.instance;
+    // The bar is chrome, not content: its text scaling stops at 1.3 so the
+    // card keeps one compact height at every setting instead of growing until
+    // its own lines clip, and so the reciter's name is not shrunk below the
+    // time readout beside it. The mushaf text, which is content, is untouched.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: IqraLayout.miniPlayerMaxScale,
+      child: AnimatedBuilder(
+      animation: a,
+      builder: (context, _) => Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(IqraRadius.rMd),
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: IqraSpace.s3h,
+              vertical: IqraSpace.s2h,
+            ),
+            decoration: BoxDecoration(
+              color: p.surfaceRaised,
+              borderRadius: BorderRadius.circular(IqraRadius.rMd),
+              border: Border.all(color: p.hairline),
+            ),
+            // One compact row, as the reference keeps it: the bar sits over the
+            // page and must not eat it.
+            child: Row(
+              children: <Widget>[
+                // A rounded square, not a circle: the app has one shape
+                // language and a round transport button was the loudest
+                // exception in it. 34 dp across at the small radius.
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: p.prayerNext,
+                    borderRadius: BorderRadius.circular(IqraRadius.rXs),
+                  ),
+                  child: IconButton(
+                    padding: EdgeInsets.zero,
+                    iconSize: 18,
+                    color: Theme.of(context).colorScheme.onPrimary,
+                    onPressed: a.toggle,
+                    icon: Icon(a.isPlaying ? Icons.pause : Icons.play_arrow),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
+                  onPressed: a.hasHighlight ? a.prevAyah : null,
+                  icon: skipBackward(context, size: 20),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  iconSize: 20,
+                  onPressed: a.hasHighlight ? a.nextAyah : null,
+                  icon: skipForward(context, size: 20),
+                ),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // Neither line is clipped. At an accessibility text
+                      // scale the bar wraps and the card grows: an ellipsized
+                      // reciter reads as broken, and dropping the name loses
+                      // information to a setting. Measured at 2.0 in
+                      // test/mini_player_scale_test.dart, which asserts the
+                      // card stays within a stated height.
+                      Text(
+                        a.recitation?.name ?? '',
+                        style: t.bodyMedium,
+                      ),
+                      Text(
+                        '${a.surahName}${a.currentAyah == null ? '' : ' · الآية ${Settings.instance.n(a.currentAyah!)}'}',
+                        style: t.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                // Repeat and speed are secondary: both live on the player
+                // page, and both were costing the reciter's name its width in
+                // the strip.
+                // The speed pill lived here and squeezed the reciter's name to
+                // «أبو ...» at 360dp. It is on the player page, where the whole
+                // row belongs to the controls, so the name takes the width.
+                // The free space on this side says the one thing the bar did
+                // not: how far through the ayah the recitation is. Two numbers
+                // in Latin digits - a playback position is a control value, not
+                // content, the same rule that makes the speed 1x - and a thin
+                // line under them. No button: the bar keeps three controls.
+                if (a.ayahProgress != null)
+                  Builder(builder: (BuildContext context) {
+                    final ({Duration elapsed, Duration total}) pr =
+                        a.ayahProgress!;
+                    final double frac = pr.total.inMilliseconds == 0
+                        ? 0
+                        : pr.elapsed.inMilliseconds / pr.total.inMilliseconds;
+                    return Padding(
+                      padding: const EdgeInsetsDirectional.only(
+                          start: IqraSpace.s2h),
+                      child: Text(
+                        // One left-to-right run: two clock values either side
+                        // of a neutral slash reorder inside an RTL paragraph,
+                        // and «0:00 / 0:49» printed as «0:49 / 0:00» on the
+                        // first frame.
+                        ltrRun(
+                          '${fmtPosition(pr.elapsed, latin: true)} / '
+                          '${fmtPosition(pr.total, latin: true)}',
+                        ),
+                        maxLines: 1,
+                        style: tabular(
+                          t.bodySmall!.copyWith(color: p.inkSecondary),
+                        ),
+                      ),
+                    );
+                  }),
+                if (a.loading)
+                  const Padding(
+                    padding: EdgeInsets.only(left: IqraSpace.s2h),
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      ),
+    );
+  }
+
+  /// The elapsed/total pair: one left-to-right run, because two clock values
+  /// either side of a neutral slash reorder inside an RTL paragraph and
+  /// «0:00 / 0:49» printed as «0:49 / 0:00» on the first frame. Nothing when
+  /// there is no timing map: no zero, no dash, no placeholder.
+  Widget _time(AudioService a, TextTheme t, Color ink) {
+    final ({Duration elapsed, Duration total})? pr = a.ayahProgress;
+    if (pr == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(start: IqraSpace.s2h),
+      child: Text(
+        ltrRun('${fmtPosition(pr.elapsed, latin: true)} / '
+            '${fmtPosition(pr.total, latin: true)}'),
+        key: const ValueKey<String>('miniPlayerTime'),
+        maxLines: 1,
+        style: tabular(t.bodySmall!.copyWith(color: ink)),
+      ),
+    );
+  }
+}
+
+class PlayerPage extends StatefulWidget {
+  const PlayerPage({super.key});
+  @override
+  State<PlayerPage> createState() => _PlayerPageState();
+}
+
+class _PlayerPageState extends State<PlayerPage> {
+  double _speed = Settings.instance.playbackSpeed;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final a = AudioService.instance;
+    final s = Settings.instance;
+    return Scaffold(
+      appBar: AppBar(title: const Text('التلاوة')),
+      body: AnimatedBuilder(
+        animation: a,
+        builder: (context, _) {
+          final dur = a.duration ?? Duration.zero;
+          final pos = a.position;
+          final max = dur.inMilliseconds
+              .toDouble()
+              .clamp(1.0, double.infinity)
+              .toDouble();
+          return ListView(
+            padding: const EdgeInsets.all(IqraSpace.s5),
+            children: <Widget>[
+              Container(
+                height: 160,
+                decoration: BoxDecoration(
+                  color: context.midad.surfaceSunken,
+                  borderRadius: BorderRadius.circular(IqraRadius.rLg),
+                  border: Border.all(color: context.midad.hairline),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  a.surahName.isEmpty ? 'اختر سورة' : a.surahName,
+                  style: TextStyle(
+                    fontFamily: IqraFonts.mushaf,
+                    fontSize: IqraType.display.size,
+                    color: context.midad.ink,
+                  ),
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s4),
+              Text(a.recitation?.name ?? '', style: t.titleLarge),
+              Text(
+                a.hasHighlight
+                    ? (a.currentAyah == null
+                          ? 'التوقيت متاح — سيُظلَّل الآية الجارية'
+                          : 'الآية ${s.n(a.currentAyah!)}')
+                    // Two different facts, two different sentences: a
+                    // recitation that carries no timings at all is not the same
+                    // as this surah's timings failing to arrive.
+                    : (a.recitation != null && !a.recitation!.highlightAvailable
+                          ? 'هذا القارئ بلا توقيت آيات — التلاوة تعمل بدون تظليل'
+                          : a.timingsFailed
+                          ? 'توقيت هذه السورة غير متاح — التلاوة تعمل بدون تظليل'
+                          : 'جارٍ تحميل التوقيت…'),
+                style: t.bodySmall,
+              ),
+              const SizedBox(height: IqraSpace.s4),
+              Slider(
+                value: pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
+                max: max,
+                onChanged: (v) =>
+                    a.player.seek(Duration(milliseconds: v.round())),
+              ),
+              // The times appear only once the player has reported a length.
+              // An unknown length printed as a dash read as «-٠:٠» on the
+              // phone and looked broken; a missing number is honest, a wrong
+              // looking one is not.
+              if (a.duration != null && a.duration! > Duration.zero)
+                Row(
+                  children: <Widget>[
+                    Text(
+                      fmtPosition(pos, latin: s.latinDigits),
+                      style: t.bodySmall,
+                    ),
+                    const Spacer(),
+                    Text(
+                      fmtPosition(a.duration!, latin: s.latinDigits),
+                      style: t.bodySmall,
+                    ),
+                  ],
+                ),
+              const SizedBox(height: IqraSpace.s3),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  IconButton(
+                    onPressed: a.hasHighlight ? a.prevAyah : null,
+                    iconSize: 28,
+                    icon: skipBackward(context, size: 28),
+                  ),
+                  const SizedBox(width: 8),
+                  // The most prominent control in the reader, in the app's
+                  // own corner: 64 dp across at rSm, same fill, same icon.
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: p.prayerNext,
+                      borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    ),
+                    child: IconButton(
+                      onPressed: a.loading ? null : a.toggle,
+                      iconSize: 30,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      icon: Icon(a.isPlaying ? Icons.pause : Icons.play_arrow),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  IconButton(
+                    onPressed: a.hasHighlight ? a.nextAyah : null,
+                    iconSize: 28,
+                    icon: skipForward(context, size: 28),
+                  ),
+                ],
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              Row(
+                children: <Widget>[
+                  Text('السرعة', style: t.labelLarge),
+                  Expanded(
+                    child: Slider(
+                      value: _speed,
+                      min: 0.75,
+                      max: 1.5,
+                      divisions: 3,
+                      label: ltrRun(
+                        // A speed multiplier is a control value, not content:
+                        // «١x» mixed an Arabic-Indic digit with a Latin
+                        // multiplication sign on one control.
+                        '${fmtDecimal(_speed, decimals: 2, latin: true)}×',
+                      ),
+                      onChanged: (v) {
+                        setState(() => _speed = v);
+                        a.setSpeed(v);
+                        Settings.instance.playbackSpeed = v;
+                      },
+                    ),
+                  ),
+                  Text(
+                    ltrRun(
+                      '${fmtDecimal(_speed, decimals: 2, latin: true)}×',
+                    ),
+                    style: t.labelLarge,
+                  ),
+                ],
+              ),
+              const SizedBox(height: IqraSpace.s2),
+              SwitchListTile(
+                value: a.repeatAyah,
+                onChanged: a.hasHighlight ? a.setRepeatAyah : null,
+                title: Text('تكرار الآية', style: t.bodyLarge),
+                subtitle: Text(
+                  a.hasHighlight ? 'يعيد الآية الجارية' : 'يحتاج بيانات توقيت',
+                  style: t.bodySmall,
+                ),
+              ),
+              if (a.error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: IqraSpace.s3),
+                  child: Text(
+                    'تعذّر التشغيل: ${a.error}',
+                    style: t.bodySmall?.copyWith(color: p.error),
+                  ),
+                ),
+              const SizedBox(height: IqraSpace.s5),
+              if (a.hasHighlight)
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('الآيات', style: t.titleLarge),
+                      const SizedBox(height: 8),
+                      FutureBuilder<List<Ayah>>(
+                        future: Content.instance.ayahsOfSurah(a.surah ?? 1),
+                        builder: (context, snap) {
+                          final list = snap.data ?? const <Ayah>[];
+                          return Column(
+                            children: <Widget>[
+                              for (final ay in list)
+                                ListTile(
+                                  dense: true,
+                                  selected: ay.ayah == a.currentAyah,
+                                  selectedTileColor: Theme.of(context)
+                                      .colorScheme
+                                      .primaryContainer,
+                                  title: Text(
+                                    '${s.n(ay.ayah)}. ${ay.text}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: IqraMushafText.at(0),
+                                  ),
+                                  onTap: () => a.seekToAyah(ay.ayah),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

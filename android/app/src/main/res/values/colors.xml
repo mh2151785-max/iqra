@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The app's own canvas, so the launch window and the first frame match. -->
+    <color name="iqra_canvas">#F2F3F8</color>
+    <!-- The launch window's ground. It is the navy variant of the launch
+         screen (SplashStyle.variant in lib/ui/splash_page.dart), so the window
+         the OS draws while the process starts is the same picture the first
+         Flutter frame continues. Picking the paper variant means setting this
+         to #F2F3F8; splash_test checks the two agree. -->
+    <color name="iqra_launch">#14172B</color>
+    <!-- The launch window's ground. It is the navy variant of the launch
+         screen (SplashStyle.variant in lib/ui/splash_page.dart), so the window
+         the OS draws while the process starts is the same picture the first
+         Flutter frame continues. Picking the paper variant means setting this
+         to #F2F3F8; splash_test checks the two agree. -->
+    <color name="iqra_launch">#14172B</color>
+</resources>
