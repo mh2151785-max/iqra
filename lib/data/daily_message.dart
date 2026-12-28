@@ -15,19 +15,23 @@ import 'prayer.dart';
 import 'home_ayah.dart';
 import '../core/format.dart';
 
-/// The four windows of the day the message follows.
+/// The five windows of the day the message follows: one per prayer, each
+/// opening ten minutes after its own adhan.
 enum MessageSlot {
-  /// Fajr until sunrise: the start of the day.
-  afterFajr,
+  /// Opens ten minutes after Fajr.
+  fajr,
 
-  /// Sunrise until Maghrib: the day's pause for reflection.
-  daytime,
+  /// Opens ten minutes after Dhuhr.
+  dhuhr,
 
-  /// Maghrib until Isha: the evening.
-  afterMaghrib,
+  /// Opens ten minutes after Asr.
+  asr,
 
-  /// Isha until the next Fajr: before sleep.
-  beforeSleep,
+  /// Opens ten minutes after Maghrib.
+  maghrib,
+
+  /// Opens ten minutes after Isha, and holds until the next Fajr.
+  isha,
 }
 
 /// What a message is made of. The reader can turn each kind off in the daily
@@ -39,24 +43,17 @@ enum MessageKind { ayah, dhikr }
 class DailyMessage {
   const DailyMessage({
     required this.slot,
-    required this.kind,
     required this.ayah,
-    required this.dhikrChapter,
-    required this.dhikrIndex,
     required this.dayKey,
     required this.index,
   });
 
   final MessageSlot slot;
-  final MessageKind kind;
 
-  /// Set when [kind] is an ayah.
-  final AyahRef? ayah;
-
-  /// Set when [kind] is a dhikr: which chapter of the corpus, and which entry
-  /// inside it. The corpus is the authority for the text and its reference.
-  final String? dhikrChapter;
-  final int dhikrIndex;
+  /// The verse, by reference. The text is resolved by the caller from the
+  /// bundled mushaf, so nothing on the card is typed into the app and nothing
+  /// on it can drift from the scripture.
+  final AyahRef ayah;
 
   /// The calendar day this message belongs to, as yyyy-mm-dd, so a stored
   /// "already shown" note can never match a different day.
@@ -68,7 +65,7 @@ class DailyMessage {
 
   @override
   String toString() =>
-      'DailyMessage(${slot.name}, ${kind.name}, day=$dayKey, index=$index)';
+      'DailyMessage(${slot.name}, day=$dayKey, index=$index)';
 }
 
 /// Which window a moment falls in, using that day's prayer times.
@@ -77,30 +74,41 @@ class DailyMessage {
 /// sunrise closes it, Maghrib and Isha cut the evening. A time that has not
 /// been computed yet falls back to a fixed hour, so a cold start with no
 /// location still shows a message rather than nothing.
+/// How long after the adhan a window opens.
+const Duration kAyahAfterAdhan = Duration(minutes: 10);
+
+/// The prayer a window belongs to.
+PrayerSlot prayerOf(MessageSlot slot) => switch (slot) {
+      MessageSlot.fajr => PrayerSlot.fajr,
+      MessageSlot.dhuhr => PrayerSlot.dhuhr,
+      MessageSlot.asr => PrayerSlot.asr,
+      MessageSlot.maghrib => PrayerSlot.maghrib,
+      MessageSlot.isha => PrayerSlot.isha,
+    };
+
+/// When a window opens on a day, or null when that prayer has no computed time.
+DateTime? ayahStartsAt(MessageSlot slot, Map<PrayerSlot, DateTime> today) =>
+    today[prayerOf(slot)]?.add(kAyahAfterAdhan);
+
+/// Which window a moment falls in.
+///
+/// A window opens ten minutes after its adhan and the next one closes it, so
+/// sunrise opens nothing of its own. A moment before Fajr, and a cold start
+/// with no computed times at all, both belong to Isha: the night verse shows
+/// rather than nothing.
 MessageSlot slotFor(DateTime now, Map<PrayerSlot, DateTime> today) {
-  DateTime? at(PrayerSlot s) => today[s];
-  final DateTime? fajr = at(PrayerSlot.fajr);
-  final DateTime? sunrise = at(PrayerSlot.sunrise);
-  final DateTime? maghrib = at(PrayerSlot.maghrib);
-  final DateTime? isha = at(PrayerSlot.isha);
-
-  final DateTime fallbackFajr = DateTime(now.year, now.month, now.day, 5);
-  final DateTime fallbackSunrise = DateTime(now.year, now.month, now.day, 6, 30);
-  final DateTime fallbackMaghrib = DateTime(now.year, now.month, now.day, 17, 30);
-  final DateTime fallbackIsha = DateTime(now.year, now.month, now.day, 19, 30);
-
-  final DateTime f = fajr ?? fallbackFajr;
-  final DateTime sr = sunrise ?? fallbackSunrise;
-  final DateTime mg = maghrib ?? fallbackMaghrib;
-  final DateTime ishaAt = isha ?? fallbackIsha;
-
-  if (!now.isBefore(ishaAt)) return MessageSlot.beforeSleep;
-  if (!now.isBefore(mg)) return MessageSlot.afterMaghrib;
-  if (!now.isBefore(sr)) return MessageSlot.daytime;
-  if (!now.isBefore(f)) return MessageSlot.afterFajr;
-  // Before Fajr is the tail of the night: still "before sleep" for the reader
-  // who is up, and it is the same window the evening ended in.
-  return MessageSlot.beforeSleep;
+  const List<MessageSlot> latestFirst = <MessageSlot>[
+    MessageSlot.isha,
+    MessageSlot.maghrib,
+    MessageSlot.asr,
+    MessageSlot.dhuhr,
+    MessageSlot.fajr,
+  ];
+  for (final MessageSlot slot in latestFirst) {
+    final DateTime? opens = ayahStartsAt(slot, today);
+    if (opens != null && !now.isBefore(opens)) return slot;
+  }
+  return MessageSlot.isha;
 }
 
 /// Days since the epoch, in local time. The rotation is a function of the
@@ -189,37 +197,10 @@ DailyMessage messageFor({
   final MessageSlot slot = slotFor(now, today);
   final int day = dayNumber(now);
 
-  // The two evening windows are where a dhikr belongs: the evening adhkar after
-  // Maghrib, and the sleep adhkar before sleep. The day's two windows are
-  // always the Quran.
-  final String? chapter = switch (slot) {
-    MessageSlot.afterMaghrib => 'evening',
-    MessageSlot.beforeSleep => 'sleep',
-    _ => null,
-  };
-  final int chapterCount = chapter == null ? 0 : (dhikrCounts[chapter] ?? 0);
-  final bool useDhikr = allowDhikr && chapterCount > 0;
-
-  if (useDhikr) {
-    final int index = pickIndex(day, slot, chapterCount);
-    return DailyMessage(
-      slot: slot,
-      kind: MessageKind.dhikr,
-      ayah: null,
-      dhikrChapter: chapter,
-      dhikrIndex: index,
-      dayKey: dayKeyOf(now),
-      index: index,
-    );
-  }
-
   final int index = dayIndices(day, ayahCount)[_slotOffset(slot)];
   return DailyMessage(
     slot: slot,
-    kind: MessageKind.ayah,
     ayah: homeAyahRefs[index % homeAyahRefs.length],
-    dhikrChapter: null,
-    dhikrIndex: 0,
     dayKey: dayKeyOf(now),
     index: index,
   );
@@ -242,12 +223,12 @@ bool usableDhikr(String text) {
 
 /// The line above the message on the card: what this window is for.
 String slotTitle(MessageSlot slot) => switch (slot) {
-      MessageSlot.afterFajr => 'بعد الفجر',
-      MessageSlot.daytime => 'النهار',
-      MessageSlot.afterMaghrib => 'بعد المغرب',
-      MessageSlot.beforeSleep => 'قبل النوم',
+      MessageSlot.fajr => 'الفجر',
+      MessageSlot.dhuhr => 'الظهر',
+      MessageSlot.asr => 'العصر',
+      MessageSlot.maghrib => 'المغرب',
+      MessageSlot.isha => 'العشاء',
     };
-
 /// The reference line for an ayah, in one place.
 ///
 /// The card and the message page show the same verse two taps apart, so they

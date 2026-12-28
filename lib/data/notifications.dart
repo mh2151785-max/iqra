@@ -101,22 +101,9 @@ const int salawatIdBase = 6000;
 /// builder and by the settings row that shows the time, so the number on the
 /// screen is the number that was scheduled.
 DateTime? dailyNoticeTime(MessageSlot slot, Map<PrayerSlot, DateTime> times) {
-  return switch (slot) {
-    // Ten minutes after the adhan the window is open and the reader is up.
-    MessageSlot.afterFajr => times[PrayerSlot.fajr]?.add(
-      const Duration(minutes: 10),
-    ),
-    // The middle of the day: Dhuhr, the point the day is fully under way.
-    MessageSlot.daytime => times[PrayerSlot.dhuhr],
-    MessageSlot.afterMaghrib => times[PrayerSlot.maghrib]?.add(
-      const Duration(minutes: 10),
-    ),
-    // Isha is the start of the night; forty-five minutes leaves the prayer and
-    // its sunnah behind before the message arrives.
-    MessageSlot.beforeSleep => times[PrayerSlot.isha]?.add(
-      const Duration(minutes: 45),
-    ),
-  };
+  // Ten minutes after the adhan the window is open and the reader is up; the
+  // window, the notification and the card all read the same clock.
+  return times[prayerOf(slot)]?.add(kAyahAfterAdhan);
 }
 
 /// The daily message's notifications, built as a pure function so the quiet
