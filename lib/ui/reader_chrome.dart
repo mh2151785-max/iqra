@@ -29,10 +29,18 @@ class ReaderChrome extends StatefulWidget {
     this.initiallyVisible = false,
     this.barColor,
     this.foreground,
-    this.foreground,
+    this.scrimTop,
+    this.scrimBottom,
     this.topBackingExtra = 0,
     this.bottomBackingExtra = 0,
   });
+
+  /// The strip between the top bar and the page: the bar's colour fading out,
+  /// so the bar has no hard edge over the text it covers.
+  final Gradient? scrimTop;
+
+  /// The same strip under the bottom bar.
+  final Gradient? scrimBottom;
 
   /// The page itself. Its bounds never change.
   final Widget child;
@@ -52,16 +60,6 @@ class ReaderChrome extends StatefulWidget {
   /// الي فوق والي تحت». A control that must do one thing lives here.
   final Widget? foreground;
 
-  /// A control that floats over the page and must receive its own taps.
-  ///
-  /// It is placed above the tap layer on purpose. The layer that toggles the
-  /// bars covers the whole screen, so a button underneath it never got the tap:
-  /// the gesture arena gives the tap to the first recogniser on the hit path,
-  /// and the full-screen layer is painted over the page. That is why the
-  /// recitation pill only ever raised and lowered the bars - the owner's words
-  /// on 27 December: «مبتوجهنيش للصفحه الي التلاوه شغاله فيها وبتفتح البانريني
-  /// الي فوق والي تحت». A control that must do one thing lives here.
-  final Widget? foreground;
 
   final bool initiallyVisible;
 
@@ -137,15 +135,16 @@ class ReaderChromeState extends State<ReaderChrome> {
           ),
         ),
         if (widget.foreground != null) widget.foreground!,
-        if (widget.foreground != null) widget.foreground!,
         _bar(
           visible: _visible,
           alignment: Alignment.topCenter,
+          extra: widget.topBackingExtra,
           child: widget.top,
         ),
         _bar(
           visible: _visible,
           alignment: Alignment.bottomCenter,
+          extra: widget.bottomBackingExtra,
           child: widget.bottom,
         ),
       ],
@@ -168,6 +167,7 @@ class ReaderChromeState extends State<ReaderChrome> {
     required bool visible,
     required Alignment alignment,
     required Widget child,
+    required double extra,
   }) {
     final bool atTop = alignment == Alignment.topCenter;
     return Positioned(
