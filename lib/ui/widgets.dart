@@ -622,7 +622,16 @@ class PrayerStrip extends StatelessWidget {
           // The next prayer is measured from its own instant, which may be
           // tomorrow's: today's row for that name is already behind him.
           final at = isNext && nextAt != null ? nextAt : times[key];
-          final isCurrent = current == key;
+          // A prayer's window runs an hour either side of its adhan: it opens
+          // an hour before and closes an hour after. Inside it the column is
+          // red whether the prayer is behind him or still coming, because that
+          // hour is the one that matters; outside it, the prayer he waits for
+          // is the mark, and one whose adhan is behind him is grey.
+          final bool inWindow = at != null &&
+              !now.isBefore(at.subtract(const Duration(hours: 1))) &&
+              now.isBefore(at.add(const Duration(hours: 1)));
+          final bool ended = at != null && !inWindow && !now.isBefore(at);
+          final bool isCurrent = inWindow || current == key;
           // The same two marks the prayer table uses, from the same two
           // tokens: the current window in currentMark, the next prayer in
           // nextMark. This strip used to paint the next prayer with the brand
@@ -637,12 +646,16 @@ class PrayerStrip extends StatelessWidget {
               ? p.currentMark
               : isNext
                   ? p.nextMark
-                  : p.ink;
+                  : ended
+                      ? p.prayerPast
+                      : p.ink;
           final Color nameColor = isCurrent
               ? p.currentMark
               : isNext
                   ? p.nextMark
-                  : p.inkTertiary;
+                  : ended
+                      ? p.prayerPast
+                      : p.inkTertiary;
           return Expanded(
             child: Column(
               children: <Widget>[
