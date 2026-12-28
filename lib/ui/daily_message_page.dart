@@ -64,11 +64,8 @@ class _DailyMessagePageState extends State<DailyMessagePage> {
   }
 
   SavedMessage get _saved => SavedMessage(
-        kind: widget.message.kind,
         surah: widget.ayah?.surah ?? 0,
         ayah: widget.ayah?.ayah ?? 0,
-        chapter: widget.message.dhikrChapter ?? '',
-        index: widget.message.dhikrIndex,
         savedAt: DateTime.now(),
       );
 
