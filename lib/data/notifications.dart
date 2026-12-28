@@ -113,10 +113,9 @@ List<DailyMessageAlert> buildDailyMessageSchedule({
   required Map<PrayerSlot, DateTime> Function(DateTime day) timesOn,
   required DateTime now,
   required bool enabled,
-  required Set<String> windows,
   int days = 30,
 }) {
-  if (!enabled || windows.isEmpty) return const <DailyMessageAlert>[];
+  if (!enabled) return const <DailyMessageAlert>[];
   final DateTime base = DateTime(now.year, now.month, now.day);
   final List<DailyMessageAlert> out = <DailyMessageAlert>[];
   for (int d = 0; d < days; d++) {
@@ -124,7 +123,6 @@ List<DailyMessageAlert> buildDailyMessageSchedule({
     final Map<PrayerSlot, DateTime> times = timesOn(day);
     final List<DailyMessageAlert> today = <DailyMessageAlert>[];
     for (final MessageSlot slot in MessageSlot.values) {
-      if (!windows.contains(slot.name)) continue;
       final DateTime? at = dailyNoticeTime(slot, times);
       if (at == null || !at.isAfter(now)) continue;
       today.add(
@@ -136,10 +134,10 @@ List<DailyMessageAlert> buildDailyMessageSchedule({
         ),
       );
     }
-    // The cap takes the day's earliest windows, so "two a day" means after Fajr
-    // and the middle of the day rather than whichever two were enabled first.
+    // One verse per prayer, in the day's own order: the five windows are the
+    // five prayers, so there is no cap and no subset to choose from.
     today.sort((DailyMessageAlert a, DailyMessageAlert b) => a.at.compareTo(b.at));
-    out.addAll(today.take(cap));
+    out.addAll(today);
   }
   return out;
 }
@@ -661,7 +659,6 @@ Future<void> reschedule({int days = 30}) async {
       timesOn: PrayerService.instance.timesOn,
       now: now,
       enabled: true,
-      windows: s.dailyMessageWindows,
       days: days,
     );
     if (alerts.isEmpty) return const <Map<String, Object>>[];
