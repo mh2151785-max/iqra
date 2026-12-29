@@ -22,11 +22,13 @@ import 'package:iqra/data/khatma.dart';
 import 'package:iqra/data/notes.dart';
 import 'package:iqra/data/prayer.dart';
 import 'package:iqra/ui/home_ayah_card.dart' show HomeAyahCard;
+import 'package:iqra/ui/backup_page.dart';
+import 'package:iqra/ui/khatma_page.dart';
 import 'package:iqra/ui/home_page.dart' show HomePage, loadSurahNames;
 import 'package:iqra/ui/widgets.dart' show IqraCard, PrayerHero, PrayerStrip, SectionHeader;
 import 'package:iqra/ui/shell.dart';
 import 'package:iqra/ui/adhkar_page.dart' show AdhkarPage, TasbihPage;
-import 'package:iqra/ui/more_page.dart' show MorePage;
+import 'package:iqra/ui/more_page.dart' show MorePage, DisplayPage;
 import 'package:iqra/ui/daily_hifz_sheet.dart' show dailyHifzSheetForTest;
 import 'package:iqra/ui/whats_new_page.dart' show WhatsNewPage;
 import 'package:iqra/ui/guide_page.dart' show GuidePage;
@@ -125,6 +127,10 @@ void main() {
     await shot(tester, 'en_prayer', const PrayerPage());
     await shot(tester, 'en_home', const HomePage());
     await shot(tester, 'en_reader', const ReaderPage(page: 129));
+    await shot(tester, 'en_help', const HelpPage());
+    await shot(tester, 'en_khatma', const KhatmaPage());
+    await shot(tester, 'en_backup', const BackupPage());
+    await shot(tester, 'en_display', const DisplayPage());
     await Settings.instance.setLanguage('ar');
   });
 }

@@ -240,7 +240,7 @@ class HelpPage extends StatelessWidget {
                     data: Theme.of(context)
                         .copyWith(dividerColor: Colors.transparent),
                     child: ExpansionTile(
-                      title: Text(item.q, style: t.bodyLarge),
+                      title: Text(Tr.t(item.q), style: t.bodyLarge),
                       iconColor: p.inkSecondary,
                       collapsedIconColor: p.inkSecondary,
                       childrenPadding: const EdgeInsets.fromLTRB(
@@ -251,7 +251,8 @@ class HelpPage extends StatelessWidget {
                       ),
                       expandedCrossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(item.a, style: t.bodySmall?.copyWith(height: 1.7)),
+                        Text(Tr.t(item.a),
+                            style: t.bodySmall?.copyWith(height: 1.7)),
                       ],
                     ),
                   ),

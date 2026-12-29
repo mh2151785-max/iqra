@@ -362,7 +362,7 @@ class _HomePageState extends State<HomePage> {
                 ],
                 ),
               ),
-              SectionHeader('الختمة'),
+              SectionHeader(Tr.t('الختمة')),
               ListenableBuilder(
                 listenable: Khatma.instance,
                 builder: (context, _) {

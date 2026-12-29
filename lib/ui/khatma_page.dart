@@ -41,7 +41,7 @@ class KhatmaPage extends StatelessWidget {
               if (k.days.isEmpty)
                 IqraCard(
                   child: Text(
-                    'لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.',
+                    Tr.t('لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.'),
                     style: t.bodySmall?.copyWith(height: 1.6),
                   ),
                 )

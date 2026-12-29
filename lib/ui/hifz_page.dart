@@ -57,9 +57,9 @@ class HifzPage extends StatelessWidget {
                       Text(Tr.t('كيف يعمل الحفظ؟'), style: t.headlineMedium),
                       const SizedBox(height: 8),
                       Text(
-                        'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. '
-                        'يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. '
-                        '«حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.',
+                        Tr.t('تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. '
+                            'يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. '
+                            '«حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       const SizedBox(height: IqraSpace.s3),
@@ -83,7 +83,7 @@ class HifzPage extends StatelessWidget {
                       Text(Tr.t('لم تُضِف شيئًا بعد'), style: t.titleMedium),
                       const SizedBox(height: 6),
                       Text(
-                        'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.',
+                        Tr.t('اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.'),
                         style: t.bodySmall
                             ?.copyWith(height: 1.7, color: p.inkTertiary),
                       ),

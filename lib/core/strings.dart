@@ -57,12 +57,123 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    'اضغط للعدّ': 'Tap to count',
+    'أصغر حجم هو الذي تُعرض به الصفحة كاملة بلا تمرير. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر نُمرّر الصفحة عموديًا ولا نُصغّر.':
+        'The smallest size is the one at which the page is shown whole without scrolling. If the text does not fit the page frame at a larger size, the page scrolls vertically and is not shrunk.',
+    'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. «حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.':
+        'You add a surah and the verses you are memorising, and they appear in the list with their date. It asks you about them after a day, then after 3, 6 and 30 days as your memorisation settles. «Memorised» moves the question on, and «Needs review» brings it back tomorrow.',
+    'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.':
+        'Choose a surah and the range of verses you are memorising. The range appears here with its date.',
+    'لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.':
+        'No record yet. Every portion you log here is kept, and stays even if you change the plan.',
+    'هل يعمل التطبيق دون اتصال؟ وما الاستثناء؟':
+        'Does the app work offline? What is the exception?',
+    'يعمل دون اتصال في كل شيء إلا التلاوة الصوتية: النص والتفسير والأذكار والمواقيت والقبلة والعلامات والملاحظات والختمة والحفظ كلها على الجهاز. التلاوة تُبثّ من الشبكة، فتحتاج اتصالًا.':
+        'It works offline for everything except the recitation audio: the text, the tafsir, the adhkar, the prayer times, the qibla, the bookmarks, the notes, the khatma and the memorisation are all on the device. The recitation is streamed from the network, so it needs a connection.',
+    'كيف أحفظ التلاوة لأسمعها دون اتصال؟':
+        'How do I save the recitation to hear it offline?',
+    'لا يمكن اليوم: التلاوات تُبثّ ولا تُحفظ على الجهاز، ولهذا لا تدخل في النسخة الاحتياطية. الذي يعمل دون اتصال هو النص والتفسير وتوقيت الآيات.':
+        'Not today: the recitations are streamed and never stored on the device, which is why they are not in the backup either. What works offline is the text, the tafsir and the verse timings.',
+    'من أين يأتي النص والتفسير والتلاوات؟':
+        'Where do the text, the tafsir and the recitations come from?',
+    'نص المصحف من مشروع تنزيل كما هو دون تعديل، والتفسير من QuranEnc بالنص المنشور عليه، والتلاوات من MP3Quran تُبثّ ولا تُضمَّن. صفحة المصادر والتراخيص في التطبيق تفصّل كل مصدر وترخيصه.':
+        'The mushaf text is the Tanzil Project\'s, verbatim and unmodified; the tafsir is QuranEnc\'s, as published there; the recitations are streamed from MP3Quran and never bundled. The Sources and licences page in the app sets out each source and its licence.',
+    'كيف أبحث في القرآن أو أصل إلى سورة؟':
+        'How do I search the Quran or get to a surah?',
+    'من أعلى صفحة المصحف: أيقونة البحث تبحث في نص القرآن كله وتنقلك إلى الآية، وأيقونة القائمة تفتح فهرس السور والأجزاء والأحزاب. الضغط على أي منها ينقلك إلى صفحته مباشرة.':
+        'From the top of the mushaf page: the search icon searches the whole Quran text and takes you to the verse, and the list icon opens the index of surahs, juz\' and hizb. Tapping any of them takes you straight to its page.',
+    'كيف أشارك آية؟':
+        'How do I share a verse?',
+    'من لوحة الآية: اضغط مطوّلًا على الآية ثم «مشاركة». يخرج منها نص الآية واسم السورة ورقم الآية، ومعها سطر التطبيق ورابط صفحته، ثم يختار نظام الجهاز إلى أين تُرسل. وإن تعذّرت المشاركة يُنسخ النص إلى الحافظة.':
+        'From the verse panel: long-press the verse, then «Share». The verse text, the surah name and the verse number go out with it, together with the app\'s line and a link to its page, and then the device\'s own sheet chooses where it goes. If sharing is not possible, the text is copied to the clipboard.',
+    'على أي شيء أضع علامة؟ وكيف أكتب ملاحظة؟':
+        'What can I bookmark, and how do I write a note?',
+    'العلامة من أيقونة العلامة في شريط الصفحة، فتُحفظ الصفحة التي تقرأها وتجدها في المزيد ← مكتبتي ← العلامات. والملاحظة تُكتب على آية بعينها: اضغط مطوّلًا على الآية، ثم «ملاحظة»، وتُحفظ مع الآية وتظهر في الملاحظات.':
+        'The bookmark is the bookmark icon in the page bar: it saves the page you are reading, and you find it in More, then My library, then Bookmarks. A note is written on one particular verse: long-press the verse, then «Note», and it is saved with the verse and listed under Notes.',
+    'كيف أغيّر القارئ أو السورة أثناء الاستماع؟':
+        'How do I change the reciter or the surah while listening?',
+    'من المشغّل: قائمة القرّاء تغيّر القارئ، واختيار سورة يبدأ من أولها. واختيار سورة ينقلك إلى صفحتها الأولى ويبدأ من آيتها الأولى، ثم يتبع القارئ الصفحة آية بآية.':
+        'From the player: the reciter list changes the reciter, and choosing a surah starts from its beginning. Choosing a surah takes you to its first page and starts at its first verse, and then the reciter follows the page verse by verse.',
+    'لماذا لا يتحرك التظليل مع بعض السور؟':
+        'Why does the highlight not move on some surahs?',
+    'كل قارئ في التطبيق يأتي معه توقيت آياته. وإن تعذّر تحميل توقيت سورة بعينها، تعمل التلاوة ويقول المشغّل إن التظليل غير متاح لهذه السورة، ولا يحرّك التظليل بتقدير.':
+        'Every reciter in the app comes with that reciter\'s verse timings. If the timings for a particular surah cannot be loaded, the recitation plays and the player says the highlight is not available for that surah; it does not move the highlight on a guess.',
+    'كيف أغيّر طريقة الحساب أو الموقع؟':
+        'How do I change the calculation method or the location?',
+    'من إعدادات المواقيت: تختار مدينة أو تستخدم موقع الجهاز، وتختار طريقة الحساب من القائمة، ويمكنك تثبيت منطقة زمنية تُعرض بها المواقيت إن كنت تتابع مدينة من بلد آخر.':
+        'From the prayer settings: you choose a city or use the device\'s own location, you choose the calculation method from the list, and you can pin a time zone for the times if you follow a city in another country.',
+    'لماذا تختلف المواقيت دقيقة أو دقيقتين عن المسجد؟':
+        'Why do the times differ by a minute or two from the mosque?',
+    'المواقيت تُحسب فلكيًا من موقعك وطريقة الحساب المختارة، ولا تُؤخذ من مسجد بعينه. والاختلاف دقيقة أو دقيقتين أمر متوقع: المساجد تختلف في الطريقة، وبعضها يتبع رؤية الهلال أو إعلانًا محليًا. والذي يمكنك تغييره من إعدادات المواقيت ثلاثة، لا أكثر: المدينة أو موقع الجهاز، وطريقة الحساب، والمنطقة الزمنية. ولا يوجد تعديل يدوي بالدقائق لكل صلاة، لا في تلك الشاشة ولا في غيرها، فالتطبيق لا يدّعي مطابقة مسجد بعينه.':
+        'The times are calculated astronomically from your location and the chosen method; they are not taken from any one mosque. A minute or two of difference is expected: mosques differ in method, and some follow the sighting of the moon or a local announcement. Three things, and no more, can be changed in the prayer settings: the city or the device\'s location, the calculation method, and the time zone. There is no manual minute adjustment for each prayer, not on that screen and not anywhere else, because the app does not claim to match one particular mosque.',
+    'لماذا يتحرك سهم القبلة؟':
+        'Why does the qibla arrow move?',
+    'السهم يشير إلى القبلة من الشمال الحقيقي، ويُصحَّح بانحراف الشمال المغناطيسي لموقعك وتاريخه، ولهذا يتحرك قليلًا كلما تحركت أو تغيّر التاريخ. وإن لم يستطع الجهاز إعطاء الانحراف، يقول السهم إنه على الشمال المغناطيسي ولا يدّعي غيره.':
+        'The arrow points to the qibla from true north, corrected by the magnetic declination for your location and date, which is why it moves a little as you move or as the date changes. If the device cannot supply the declination, the arrow says it is on magnetic north and claims nothing else.',
+    'كيف أضبط نمط التنبيه لكل صلاة؟':
+        'How do I set the alert mode for each prayer?',
+    'لكل صلاة ثلاثة أنماط في صفها على صفحة الصلاة: أذان، وهزاز، وصامت. يُحفظ النمط لكل صلاة على حدة، ويُضبط معه تنبيه الوقت، فلكل صلاة ما يناسبها.':
+        'Each prayer has three modes in its row on the prayer page: adhan, vibrate and silent. The mode is saved per prayer, and the alert for the time is set with it, so each prayer has what suits it.',
+    'لماذا لا يُشغَّل الأذان عند دخول الوقت؟':
+        'Why does the adhan not play when the time arrives?',
+    'غالبًا لأن الإشعارات غير مسموح بها للتطبيق، أو لأن نمط الصلاة مضبوط على «صامت» أو «هزاز». بطاقة التنبيهات في صفحة الصلاة تقول أي الحالتين هي، وزرها يفتح الصفحة التي يُسمح منها بالإشعارات.':
+        'Usually because notifications are not allowed for the app, or because that prayer\'s mode is set to «Silent» or «Vibrate». The alerts card on the prayer page says which of the two it is, and its button opens the page where notifications are allowed.',
+    'لماذا يصل التنبيه متأخرًا أو لا يصل؟':
+        'Why does the alert arrive late, or not at all?',
+    'بعض الأنظمة تقيّد التطبيقات في الخلفية فتؤخّر الإشعار أو تمنعه، وهذا خارج ما يتحكم فيه التطبيق. صفحة الصلاة تعرض حالة الاستثناء من تحسين البطارية وحالة القيد في الخلفية كما هي على جهازك، وتفتح الشاشة التي يُضبط منها ذلك؛ وبعد ضبطها اضغط «أعِد الجدولة» ليُعاد ضبط التنبيهات.':
+        'Some systems restrict apps in the background, so they delay the notification or block it, and that is outside what the app controls. The prayer page shows the battery-optimisation exemption and the background restriction exactly as they are on your device, and opens the screen where each is set; after setting them, press «Reschedule» so the alerts are armed again.',
+    'لماذا قد يختلف التاريخ الهجري يومًا؟':
+        'Why can the Hijri date differ by a day?',
+    'التاريخ المعروض يأتي من إعلان دار الإفتاء المصرية: يُطلب مرة واحدة في اليوم ويُحفظ مع اليوم الميلادي الذي ورد فيه، ثم يُعدّ منه بقية الشهر. وإن تعذّر الطلب عُرض التاريخ المحسوب على تقويم أم القرى مع بيان أنه محسوب. ولهذا قد يختلف يومًا عن تقويم آخر أو عن بلد آخر، وكذلك عند دخول رمضان والعيدين.':
+        'The date shown comes from the Egyptian Dar al-Ifta\'s announcement: it is requested once a day and stored with the Gregorian day it was announced on, and the rest of the month is counted from it. If the request fails, the date computed from the Umm al-Qura calendar is shown, with a note that it is computed. That is why it can differ by a day from another calendar or another country, and likewise at the start of Ramadan and the two Eids.',
+    'كيف تعمل خطة الختمة؟ وماذا لو تأخرت؟':
+        'How does the khatma plan work, and what if I fall behind?',
+    'تختار من صفحة إلى صفحة، ثم بعدد الأيام أو بتاريخ انتهاء، فيوزّع التطبيق الصفحات على الأيام. الصفحة التي تقلبها تُحسب لك تلقائيًا، وإن تأخرت يقول كم صفحة أنت متأخر عن الخطة.':
+        'You choose a start page and an end page, then a number of days or an end date, and the app spreads the pages over the days. A page you turn is counted for you automatically, and if you fall behind it says how many pages behind the plan you are.',
+    'كيف أتابع الحفظ والمراجعة؟':
+        'How do I follow the memorisation and the review?',
+    'تختار سورة ونطاق آيات، فيضع التطبيق موعد مراجعة لكل نطاق ويعرض ما استحقّ منها. تضغط «أتممت حفظه» بعد المراجعة، ويُحدَّد لك الموعد التالي.':
+        'You choose a surah and a range of verses, and the app sets a review date for each range and shows what has come due. You press «I have memorised it» after the review, and the next date is set for you.',
+    'كيف أنشئ نسخة احتياطية وأنقلها إلى هاتف جديد؟':
+        'How do I make a backup and move it to a new phone?',
+    'النسخ الاحتياطي والاستعادة: «إنشاء نسخة الآن» يجمع الختمة والعلامات والملاحظات ونطاقات الحفظ والمسبحة والإعدادات في ملف، ثم تشاركه إلى مكان تحفظه فيه. وعلى الهاتف الجديد تفتح الاستعادة وتختار الملف، فيحلّ ما فيه محلّ ما على الجهاز.':
+        'Backup and restore: «Create a backup now» gathers the khatma, the bookmarks, the notes, the memorisation ranges, the tasbih and the settings into one file, and then you share it somewhere you keep it. On the new phone you open Restore and choose the file, and what is in it replaces what is on the device.',
+    'ماذا يحدث إذا حذفت التطبيق؟':
+        'What happens if I delete the app?',
+    'حذفه يمحو ما على الجهاز: العلامات والملاحظات والختمة ونطاقات الحفظ والمسبحة والإعدادات. أنشئ نسخة احتياطية قبل الحذف واستعدها بعد التثبيت من جديد، فهي الطريقة الوحيدة لاسترجاعها.':
+        'Deleting it erases what is on the device: the bookmarks, the notes, the khatma, the memorisation ranges, the tasbih and the settings. Make a backup before deleting it and restore it after installing again, because that is the only way back.',
+    'هل يحتاج التطبيق حسابًا؟ وما الذي يخرج من الجهاز؟':
+        'Does the app need an account? What leaves the device?',
+    'لا حساب ولا تسجيل. وما يخرج من الجهاز أربعة أشياء فقط: التلاوة تُبثّ من MP3Quran، وتوقيت الآيات يُطلب من الخدمة نفسها، والتاريخ الهجري يُطلب من موقع دار الإفتاء مرة في اليوم، والبلاغ لا يُرسل إلا حين تضغط إرسال. لا يُرسل شيء عن قراءتك، ولا معرّف جهاز.':
+        'No account and no sign-up. Only four things leave the device: the recitation is streamed from MP3Quran, the verse timings are requested from the same service, the Hijri date is requested from Dar al-Ifta\'s site once a day, and a report is sent only when you press send. Nothing about your reading is sent, and no device identifier.',
+    'كيف أبلّغ عن مشكلة؟ وماذا يحمل البلاغ؟':
+        'How do I report a problem, and what does the report carry?',
+    'من هذه الصفحة: تكتب ما حدث وتضغط «إرسال»، فيُرسل البلاغ مرة واحدة إلى عنوان واحد. ويحمل مع كلامك الإصدار والجهاز وطريقة الحساب والمدينة وحجم الشاشة والمظهر. لا يُرسل شيء قبل أن تضغط إرسال، وإن تعذّر الإرسال يُنسخ النص إلى الحافظة كي لا يضيع.':
+        'From this page: you write what happened and press «Send», and the report goes once, to one address. Along with your words it carries the version, the device, the calculation method, the city, the screen size and the theme. Nothing is sent before you press send, and if sending fails the text is copied to the clipboard so it is not lost.',
+    'الإبلاغ عن مشكلة':
+        'Report a problem',
+    'ما الذي حدث؟ وماذا كنت تفعل قبله؟':
+        'What happened, and what were you doing before it?',
+    'إلغاء':
+        'Cancel',
+    'إرسال':
+        'Send',
+    'وصل البلاغ. شكرًا لك.':
+        'The report arrived. Thank you.',
+    'رفض الخادم البلاغ. نُسخ النص إلى الحافظة.':
+        'The server rejected the report. The text was copied to the clipboard.',
+    'تعذّر إرسال البلاغ. نُسخ النص إلى الحافظة، ويمكنك إرساله إلى {e}.':
+        'The report could not be sent. The text was copied to the clipboard, and you can send it to {e}.',
+    'تعذّر فتح البريد. النص منسوخ، وأرسله إلى {e}.':
+        'Mail could not be opened. The text is copied; send it to {e}.',
+    'المساعدة والأسئلة الشائعة':
+        'Help and FAQ',
+    'هذه الصفحة تصف ما يفعله التطبيق فعلًا. إن وجدت جملة هنا لا تطابق ما تراه، فالمشكلة في الجملة، وأبلغ عنها.':
+        'This page describes what the app actually does. If a line here does not match what you see, the fault is in the line, and please report it.',
     '{city}، {country}': '{city}, {country}',
     'المصحف {n} صفحة. اختر بعدد الأيام أو بتاريخ الانتهاء، وسنحسب لك ورد كل يوم.':
         'The mushaf is {n} pages. Choose a number of days or an end date, and the daily portion is worked out for you.',
     '{n} يوم': '{n} days',
-    'لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.':
-        'No record yet. Every portion you log here is kept, and stays even if you change the plan.',
     'لا توجد نسخ بعد.': 'No backups yet.',
     'بايت': 'bytes',
     'ك.ب': 'KB',
@@ -71,7 +182,6 @@ class Tr {
     'تعذّر إنشاء النسخة. تحقّق من مساحة التخزين.':
         'The backup could not be created. Check the storage space.',
     'استعادة النسخة': 'Restore the backup',
-    'إلغاء': 'Cancel',
     'استعادة': 'Restore',
     'استُعيدت البيانات.': 'The data was restored.',
     'تعذّرت الاستعادة.': 'The restore failed.',
@@ -117,8 +227,6 @@ class Tr {
         'You add a surah and the verses you are memorising, and they appear in the list with their date. It asks you at the time, and the review is logged.',
     'فهمت': 'Got it',
     'لم تُضِف شيئًا بعد': 'Nothing added yet',
-    'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.':
-        'Choose a surah and the range of verses you are memorising. The range appears here with its date.',
     'نطاق جديد': 'New range',
     'الحفظ والمراجعة': 'Memorisation and review',
     'إنشاء نسخة الآن': 'Create a backup now',
@@ -408,7 +516,6 @@ class Tr {
     'الفارق {d}': 'Difference {d}',
     'الفارق أقل من درجة': 'Less than a degree apart',
     'المساء': 'Evening',
-    'المساعدة والأسئلة الشائعة': 'Help and FAQ',
     'المسبحة': 'Tasbih',
     'المشاركة': 'Sharing',
     'المصادر والتراخيص': 'Sources and licences',
@@ -433,7 +540,6 @@ class Tr {
     'تراخيص البرمجيات المفتوحة': 'Open-source licences',
     'تشخيص التنبيهات': 'Notification diagnostics',
     'تشغيل': 'Play',
-    'تعذّر إرسال البلاغ. نُسخ النص إلى الحافظة، ويمكنك إرساله إلى {e}.': 'The report could not be sent. The text was copied to the clipboard, and you can send it to {e}.',
     'تعذّر حساب المواقيت': 'The prayer times could not be calculated',
     'تعذّر قراءة حالة تحسين البطارية على هذا الجهاز.': 'The battery-optimisation state could not be read on this device.',
     'تلاوة': 'Recitation',
@@ -498,7 +604,6 @@ class Tr {
     'هذا العمل صدقةٌ لوجه الله تعالى.': 'This work is given for the sake of Allah.',
     'هذا الفصل فارغ في البيانات المثبّتة.': 'This section is empty in the installed data.',
     'هذا بيان ملكية التطبيق، وليس ترخيصًا للمحتوى.': 'This is a statement of who owns the app, not a licence for the content.',
-    'هذه الصفحة تصف ما يفعله التطبيق فعلًا. إن وجدت جملة هنا لا تطابق ما تراه، فالمشكلة في الجملة، وأبلغ عنها.': 'This page describes what the app actually does. If a sentence here does not match what you see, the sentence is wrong — please report it.',
     'هزاز': 'Vibrate',
     'هل حفظت آية أمس؟': 'Did you memorise yesterday\'s verse?',
     'وإن وجدتَ فيه خطأً فسدِّده لي، وإن وجدتَ فيه خيرًا فانشره.': 'If you find a mistake in it, correct it for me; if you find good in it, pass it on.',

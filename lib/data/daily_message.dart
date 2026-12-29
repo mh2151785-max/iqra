@@ -14,6 +14,7 @@
 import 'prayer.dart';
 import 'home_ayah.dart';
 import '../core/format.dart';
+import '../core/strings.dart';
 
 /// The five windows of the day the message follows: one per prayer, each
 /// opening ten minutes after its own adhan.
@@ -223,11 +224,13 @@ bool usableDhikr(String text) {
 
 /// The line above the message on the card: what this window is for.
 String slotTitle(MessageSlot slot) => switch (slot) {
-      MessageSlot.fajr => 'الفجر',
-      MessageSlot.dhuhr => 'الظهر',
-      MessageSlot.asr => 'العصر',
-      MessageSlot.maghrib => 'المغرب',
-      MessageSlot.isha => 'العشاء',
+      // The window's name is chrome and is translated; the verse under it and
+      // the surah's name are content and stay Arabic in both languages.
+      MessageSlot.fajr => Tr.t('الفجر'),
+      MessageSlot.dhuhr => Tr.t('الظهر'),
+      MessageSlot.asr => Tr.t('العصر'),
+      MessageSlot.maghrib => Tr.t('المغرب'),
+      MessageSlot.isha => Tr.t('العشاء'),
     };
 /// The reference line for an ayah, in one place.
 ///
