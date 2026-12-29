@@ -87,11 +87,13 @@ class _RootShellState extends State<RootShell> {
   /// A tap on the tab you are already in closes that tab's sub-screens; a tap
   /// on another tab switches, and [_onTabChanged] closes the one being left.
   void _select(int i) {
-    if (RootShell.tab.value == i) {
-      RootShell.navKeys[i].currentState?.popUntil((Route<dynamic> r) => r.isFirst);
-    } else {
-      RootShell.tab.value = i;
-    }
+    // A tap on the tab you are already in does nothing. It used to pop that
+    // tab back to its first route, so a tap meant to do nothing took him off
+    // the page he was reading and back to the tab's root - his words in the
+    // list: «الضغط على أيقونة التاب النشط بترجعني لآخر حاجة وقفت عليها — ده
+    // مش صح». Leaving a page is the back gesture's job, not the tab's.
+    if (RootShell.tab.value == i) return;
+    RootShell.tab.value = i;
   }
 
   @override
