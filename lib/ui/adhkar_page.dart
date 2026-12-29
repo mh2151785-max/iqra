@@ -1304,7 +1304,7 @@ class _CategoryCard extends StatelessWidget {
           // six separate blocks instead of one list.
           padding: const EdgeInsets.symmetric(
             horizontal: IqraSpace.s4,
-            vertical: 10,
+            vertical: 6,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1312,13 +1312,13 @@ class _CategoryCard extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 36,
+                    height: 36,
                     decoration: BoxDecoration(
                       color: well,
                       borderRadius: BorderRadius.circular(IqraRadius.rCard),
                     ),
-                    child: Icon(look.$1, size: 21, color: ink),
+                    child: Icon(look.$1, size: 19, color: ink),
                   ),
                   const SizedBox(width: IqraSpace.s4),
                   Expanded(
@@ -1329,7 +1329,8 @@ class _CategoryCard extends StatelessWidget {
                         // pair rule that used to make these equal was
                         // withdrawn on 29 December, and the recording is the
                         // reference now.
-                        Text(category.shownTitle, style: t.titleMedium),
+                        Text(category.shownTitle,
+                            style: t.titleMedium?.copyWith(height: 1.2)),
                         const SizedBox(height: 2),
                         Text(
                           items == null
