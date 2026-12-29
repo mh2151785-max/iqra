@@ -409,12 +409,13 @@ const double _kReaderStripHeight = 64;
 /// frame, so 4.2% a side - the paper itself is edge to edge.
 const double _kPageSideMarginShare = 0.042;
 
-/// The body of a letter as a share of the screen's width, fitted to the
-/// printed page rather than eyeballed: at this size the 129th page sets in the
-/// print's own fifteen lines, and the ink of a letter measures 30 px at 540 -
-/// the video's 30. The video's frame is the measure; 0.0574 (31 px of body)
-/// set the page in eighteen lines, three more than the print.
-const double _kPageGlyphShare = 0.0550;
+/// The face's size as a share of the screen's width, taken from the owner's
+/// own frame of the shipped app: its widest line of page 26 - ninety-one
+/// characters - occupies 539 px of 588, and the same characters occupy about
+/// 500 px in this face at size 20, so the shipped face is 21.6 px at 588, or
+/// 3.7% of the width. Ours was 5.5%, one and a half times the shipped size,
+/// which is why fifteen lines would not fit the printed page's proportion.
+const double _kPageGlyphShare = 0.037;
 
 /// The pitch between the start of one line and the start of the next, measured
 /// on the video's own frame: fifteen line starts from y=85 to y=1004, so 65.5
@@ -2661,7 +2662,7 @@ MushafPageLayout mushafPageLayout({
     // the same book cannot disagree about their leading.
     // A hair of paper under the last line: the print leaves one, and a line
     // whose descenders sit on the edge reads as cut even when it is whole.
-    final double printPitch = (usable - 6) / printLines;
+    final double printPitch = (height - fixed - 12) / printLines;
     // The glyph fits the line, not the other way round. 1.35 is the print's
     // own floor of leading over glyph size; a face that would cross it is
     // brought down until it does not.
