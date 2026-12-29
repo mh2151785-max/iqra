@@ -555,11 +555,13 @@ class _UpdateLine extends StatelessWidget {
                   onPressed: () => openLink(UpdateCheck.downloadUrl),
                   child: Text(Tr.t('تحميل')),
                 ),
-                IconButton(
-                  tooltip: Tr.t('إخفاء'),
-                  iconSize: 18,
+                // Two named choices instead of a download button and a bare
+                // cross: «تحميل» now, or «لاحقًا» - which is what he asked for.
+                // The cross said nothing about what dismissing meant; the word
+                // does, and the notice comes back with the next release.
+                TextButton(
                   onPressed: u.dismiss,
-                  icon: const Icon(Icons.close, size: 18),
+                  child: Text(Tr.t('لاحقًا')),
                 ),
               ],
             ),

@@ -425,10 +425,14 @@ class Tr {
     'الإشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification is silent; the card on Home shows the verse in any case.',
   };
 
-  /// Whether the language row is offered in More. False in every build that
-  /// ships: the conversion is not finished, and a half-English app reads to a
-  /// person as work that was cut off mid-way. The tests set it to reach the row.
-  static bool languageRowEnabled = false;
+  /// Whether the language row is offered in More.
+  ///
+  /// It was false while the conversion was half done, because a half-English
+  /// app reads as work cut off mid-way. The conversion is finished now - every
+  /// `Tr.t` literal has its English entry, the guide and the questions too -
+  /// so the row ships: the owner asked for the switch and for English inside
+  /// the app.
+  static bool languageRowEnabled = true;
 
   /// Whether a string has an English entry yet. Used by the coverage test that
   /// keeps this table honest as the tree is converted.
