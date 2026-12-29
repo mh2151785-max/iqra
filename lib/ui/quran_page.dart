@@ -1205,18 +1205,11 @@ class _ReaderPageState extends State<ReaderPage> {
                   // page number is then a word of its own in the tree, which
                   // is what a reader (and a test) looks for after changing
                   // surah - «صفحة ٢٩٣», not a substring of a longer line.
-                  if (head.meta.isNotEmpty)
-                    Wrap(
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: <Widget>[
-                        for (int i = 0;
-                            i < head.meta.split(' · ').length;
-                            i++) ...<Widget>[
-                          if (i > 0) Text(' · ', style: metaStyle),
-                          Text(head.meta.split(' · ')[i], style: metaStyle),
-                        ],
-                      ],
-                    ),
+                  // The surah's own head is printed on the page itself, with
+                  // its place, its ayah count, its juz' and its page. Repeating
+                  // those four facts in the bar printed the same header twice
+                  // (owner, 29 December). The bar names the surah; the page
+                  // says the rest.
                 ],
               ),
             ),
@@ -3767,23 +3760,55 @@ class _PageFrameState extends State<_PageFrame> {
     // rounded corner and a rule around it, the paper stopped short of every
     // edge and the reader read as a picture of a page inside a box - which is
     // the first thing the owner saw when he put the two side by side.
+    // The printed page's rule, drawn over the paper and under nothing: it is a
+    // frame on the sheet, not a card around the page. It sits at the page's own
+    // side margin, so the words keep the width the print gives them, and it
+    // ignores pointers so the tap that opens an ayah still lands on the ayah.
+    final Widget framed = Stack(
+      children: <Widget>[
+        Positioned.fill(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? ErrorState(
+                      title: 'تعذّر عرض هذه الصفحة',
+                      message: 'لم تُقرأ بيانات المصحف. أعد المحاولة.',
+                      onRetry: _load,
+                    )
+                  : _ayahs.isEmpty
+                      ? const EmptyState(
+                          icon: Icons.menu_book_outlined,
+                          title: 'لا نص لهذه الصفحة',
+                          message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+                        )
+                      : _body(context, tone),
+        ),
+        if (!_loading && _error == null && _ayahs.isNotEmpty)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                margin: EdgeInsets.only(
+                  top: IqraSpace.s1,
+                  bottom: IqraSpace.s0,
+                  left: MediaQuery.sizeOf(context).width *
+                          _kPageSideMarginShare -
+                      6,
+                  right: MediaQuery.sizeOf(context).width *
+                          _kPageSideMarginShare -
+                      6,
+                ),
+                decoration: BoxDecoration(
+                  border: Border.all(color: tone.rule, width: 1),
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
     return Container(
       decoration: BoxDecoration(color: tone.page),
-      child: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? ErrorState(
-                  title: 'تعذّر عرض هذه الصفحة',
-                  message: 'لم تُقرأ بيانات المصحف. أعد المحاولة.',
-                  onRetry: _load,
-                )
-              : _ayahs.isEmpty
-                  ? const EmptyState(
-                      icon: Icons.menu_book_outlined,
-                      title: 'لا نص لهذه الصفحة',
-                      message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
-                    )
-                  : _body(context, tone),
+      child: framed,
     );
   }
 

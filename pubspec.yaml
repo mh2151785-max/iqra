@@ -71,6 +71,13 @@ flutter:
     # The launch screen's wordmark. One face, one word, and it is a variable
     # font: the weight comes from its axis (SplashStyle.wordmarkWeight), not
     # from a second file, so this is one asset and not three.
+    # The soft Naskh the home card sets its verse in: a card at 24 sp shows the
+    # mushaf's small waqf marks as black discs, so that one card uses the plain
+    # face (owner, 29 December: «العلامات الصغيرة طالعة دواير سودا»).
+    - family: IqraNaskh
+      fonts:
+        - asset: packages/iqra_theme/fonts/IqraNaskh-Regular.ttf
+          weight: 400
     - family: CormorantGaramond
       fonts:
         - asset: packages/iqra_theme/fonts/CormorantGaramond-VariableFont_wght.ttf

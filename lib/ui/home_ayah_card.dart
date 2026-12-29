@@ -70,14 +70,21 @@ class HomeAyahCard extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    text,
+                    plainForCard(text),
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
                     // The frame's verse is set about a twelfth larger than the
                     // m step: measured on the home frame, a letter's body is
                     // 32 px of 590 where ours drew 28. The card's own height
                     // follows the verse, so this is the one number that moves.
+                    // The mushaf's own face draws its small waqf marks as
+                    // filled discs; at 24 sp on a card they sit on the words
+                    // and read as damage (owner, 29 December). The card sets
+                    // the verse in the soft Naskh the shipped card used, with
+                    // those marks taken out - the reader keeps the mushaf face
+                    // and every mark on it.
                     style: IqraMushafText.m.copyWith(
+                        fontFamily: 'IqraNaskh',
                         fontSize: (IqraMushafText.m.fontSize ?? 22) * 1.12,
                         color: p.ink),
                   ),
@@ -213,4 +220,21 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
       onTap: () => openReader(context, page: a.page, surah: a.surah, ayah: a.ayah),
     );
   }
+}
+
+
+/// The verse as a card sets it: the mushaf's small annotation marks - the waqf
+/// signs and the small high letters between U+0610 and U+06ED, and the
+/// open-type marks at U+08D3..U+08FF - taken out. They are guidance for a
+/// reciter reading a page at mushaf size; on a card they collide with the
+/// words. Nothing else changes: not a letter, not a vowel, not a pause.
+String plainForCard(String verse) {
+  final StringBuffer out = StringBuffer();
+  for (final int rune in verse.runes) {
+    final bool smallSign = (rune >= 0x0610 && rune <= 0x061A) ||
+        (rune >= 0x06D6 && rune <= 0x06ED) ||
+        (rune >= 0x08D3 && rune <= 0x08FF);
+    if (!smallSign) out.writeCharCode(rune);
+  }
+  return out.toString();
 }

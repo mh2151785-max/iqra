@@ -5,7 +5,7 @@
 // empty list and the screen shows its empty state. Nothing here invents text.
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -352,10 +352,42 @@ class Content {
     'search': 'iqra-search.db',
   };
 
+  /// The web has no file system to copy the bundled databases into, so there
+  /// the same rows are installed by running the SQL that was dumped from those
+  /// files at build time (`assets/db/*.sql`, one statement per
+  /// `--IQRA-STMT--` block). Without it every content screen on the web said
+  /// «لم تُثبَّت بيانات المصحف على هذا الجهاز» - the databases opened, empty.
+  static Future<void> _installWeb(String dir) async {
+    for (final MapEntry<String, String> entry in _files.entries) {
+      final String path = p.join(dir, entry.value);
+      final Database db = await openDatabase(path);
+      final List<Map<String, Object?>> tables = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type='table' "
+          "AND name NOT LIKE 'sqlite_%'");
+      if (tables.isEmpty) {
+        final String sql =
+            await rootBundle.loadString(
+                'assets/db/${entry.value.replaceAll('.db', '.sql')}');
+        final List<String> statements = sql.split('--IQRA-STMT--');
+        await db.transaction((Transaction txn) async {
+          for (final String raw in statements) {
+            final String stmt = raw.trim();
+            if (stmt.isEmpty) continue;
+            await txn.execute(stmt);
+          }
+        });
+      }
+      await db.close();
+    }
+  }
+
   Future<void> init() async {
     try {
       final dir = await getDatabasesPath();
       contentUpgraded = false;
+      if (kIsWeb) {
+        await _installWeb(dir);
+      } else {
       // One stamp per database, written the moment that file has landed. A copy
       // interrupted halfway used to leave no stamp at all, so every launch
       // copied all sixteen megabytes again and nothing said why. Now a resumed
@@ -382,6 +414,7 @@ class Content {
           // stamp stays old, so the next launch retries this one file.
           await stamp.writeAsString('$contentVersion', flush: true);
         }
+      }
       }
       _quran = await openDatabase(p.join(dir, _files['quran']!), readOnly: true);
       _tafsir = await openDatabase(p.join(dir, _files['tafsir']!), readOnly: true);

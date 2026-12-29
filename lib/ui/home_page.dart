@@ -71,7 +71,15 @@ class _HomePageState extends State<HomePage> {
         return SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
+            // The last row of cards used to end under the navigation bar: the
+            // list had no foot, so «المسبحة» and «أذكار المساء» were cut by the
+            // bar (owner, 29 December). The strip is 80 dp and the bar sits on
+            // the screen's own bottom inset, so the foot clears both.
+            padding: const EdgeInsets.only(
+              left: IqraSpace.s6,
+              right: IqraSpace.s6,
+              bottom: 96 + IqraSpace.s4,
+            ),
             children: <Widget>[
               const _UpdateLine(),
               Row(
@@ -316,8 +324,11 @@ class _HomePageState extends State<HomePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          // The adhkar card wears the adhkar tab's own mark -
+                          // the two quote signs - in the tab's maroon, as the
+                          // shipped home did. It was a scatter of dots.
                           Icon(
-                            Icons.blur_on_outlined,
+                            Icons.format_quote,
                             color: p.onAccentContainer,
                           ),
                           const SizedBox(height: IqraSpace.s3),
