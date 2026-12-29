@@ -18,6 +18,7 @@ import '../core/format.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/audio.dart';
+import '../data/page_lines.dart';
 import '../data/bookmarks.dart';
 import '../data/content.dart';
 import '../data/khatma.dart';
@@ -356,7 +357,7 @@ const double _kPageSideMarginShare = 0.042;
 /// print's own fifteen lines, and the ink of a letter measures 30 px at 540 -
 /// the video's 30. The video's frame is the measure; 0.0574 (31 px of body)
 /// set the page in eighteen lines, three more than the print.
-const double _kPageGlyphShare = 0.0507;
+const double _kPageGlyphShare = 0.0475;
 
 /// The pitch between the start of one line and the start of the next, measured
 /// on the video's own frame: fifteen line starts from y=85 to y=1004, so 65.5
@@ -736,6 +737,11 @@ class _ReaderPageState extends State<ReaderPage> {
       await MushafLayout.instance.load();
     } catch (_) {
       // The page widget shows its own error state if the index is missing.
+    }
+    try {
+      await PageLines.instance.load();
+    } catch (_) {
+      // Without the print's division the page falls back to wrapping its text.
     }
     if (!mounted) return;
     final int wanted = widget.page ??
@@ -2372,7 +2378,7 @@ const double kMushafMinPitchRatio = 1.5;
 /// is not filled, it is inflated - the print leaves a short page short instead
 /// of spreading its words down the paper, and page 2 of the Madinah mushaf ends
 /// at 48.6% of the page for exactly that reason.
-const double kMushafMaxPitchRatio = 2.39;
+const double kMushafMaxPitchRatio = 2.55;
 /// The band the printed page keeps its baseline pitch in, as a multiple of the
 /// glyph height. Read by the fit test to describe that band; the page itself
 /// measures its own content rather than clamping to these.
@@ -2641,7 +2647,27 @@ List<MushafSection> mushafSections({
   /// fifths of the book's; the span is scaled up to put it back where the
   /// print has it, and the page's strut is forced, so the leading does not move.
   double? markerSize,
+  /// The print's own line division for this page. When it is here the page is
+  /// drawn line by line, exactly as the print sets it, instead of being wrapped
+  /// - the only way the words land on the print's lines.
+  List<List<PrintSegment>>? print,
 }) {
+  if (print != null) {
+    return _sectionsFromPrint(
+      print: print,
+      tone: tone,
+      showNumbers: showNumbers,
+      numeral: numeral,
+      hasNote: hasNote,
+      surahName: surahName,
+      surahMeta: surahMeta,
+      highlightSurah: highlightSurah,
+      highlightAyah: highlightAyah,
+      highlightColor: highlightColor,
+      markerSize: markerSize,
+      ayahs: ayahs,
+    );
+  }
   final bySurah = <int, List<Ayah>>{};
   for (final a in ayahs) {
     (bySurah[a.surah] ??= <Ayah>[]).add(a);
@@ -2751,6 +2777,133 @@ List<MushafSection> mushafSections({
       showBand: begins,
       name: surahName(entry.key),
       meta: surahMeta == null ? null : surahMeta(entry.key, list.first.juz),
+      bismillah: bismillah,
+      spans: spans,
+      placeholders: placeholders,
+    )
+      ..litStart = litStart
+      ..litEnd = litEnd
+      ..hits.addAll(hits));
+  }
+  return out;
+}
+
+/// The page drawn from the print's own lines: one section per surah, the
+/// print's fifteen lines inside it, a forced break at every line's end.
+///
+/// Nothing here decides where a line ends. The break after each printed line is
+/// a newline in the run, so the page's shape is the book's shape rather than a
+/// wrap's approximation of it, and the size only has to make the longest line
+/// fit.
+List<MushafSection> _sectionsFromPrint({
+  required List<List<PrintSegment>> print,
+  required IqraPageTone tone,
+  required bool showNumbers,
+  required String Function(int) numeral,
+  required bool Function(int surah, int ayah) hasNote,
+  required String Function(int surah) surahName,
+  String Function(int surah, int juz)? surahMeta,
+  int? highlightSurah,
+  int? highlightAyah,
+  Color? highlightColor,
+  double? markerSize,
+  required List<Ayah> ayahs,
+}) {
+  // Which surahs begin on this page: they carry the band and the basmala.
+  final Map<int, Ayah> firstAyah = <int, Ayah>{};
+  for (final Ayah a in ayahs) {
+    if (a.ayah == 1) firstAyah[a.surah] = a;
+  }
+  // The print's lines, grouped by the surah that owns each line's first word.
+  final List<int> order = <int>[];
+  final Map<int, List<List<PrintSegment>>> bySurah =
+      <int, List<List<PrintSegment>>>{};
+  for (final List<PrintSegment> line in print) {
+    if (line.isEmpty) continue;
+    final int s = line.first.surah;
+    if (!bySurah.containsKey(s)) {
+      bySurah[s] = <List<PrintSegment>>[];
+      order.add(s);
+    }
+    bySurah[s]!.add(line);
+  }
+  final List<MushafSection> out = <MushafSection>[];
+  for (final int surah in order) {
+    final List<List<PrintSegment>> lines = bySurah[surah]!;
+    final bool begins = firstAyah.containsKey(surah);
+    final Ayah? opening = begins ? firstAyah[surah] : null;
+    final String? openingBasmala = opening?.bismillahText;
+    final bool firstAyahIsBasmala = openingBasmala != null &&
+        surah == 1 &&
+        _bare(opening!.text) == _bare(openingBasmala);
+    final String? bismillah = firstAyahIsBasmala ? null : openingBasmala;
+    final List<InlineSpan> spans = <InlineSpan>[];
+    final List<PlaceholderDimensions> placeholders = <PlaceholderDimensions>[];
+    final List<AyahHit> hits = <AyahHit>[];
+    int offset = 0;
+    int? litStart;
+    int? litEnd;
+    for (int li = 0; li < lines.length; li++) {
+      final List<PrintSegment> line = lines[li];
+      for (int si = 0; si < line.length; si++) {
+        final PrintSegment seg = line[si];
+        final bool lit = highlightSurah == seg.surah &&
+            highlightAyah == seg.ayah &&
+            highlightColor != null;
+        if (seg.isEnd) {
+          if (showNumbers) {
+            final String label = _arabicIndic(seg.ayah);
+            spans.add(TextSpan(
+              text: label,
+              style: TextStyle(
+                fontFamily: IqraFonts.mushaf,
+                color: IqraPageColors.goldFor(tone.page),
+                fontSize: markerSize,
+                height: 1.0,
+              ),
+            ));
+            offset += label.length;
+          }
+        } else if (seg.text.isNotEmpty) {
+          final int start = offset;
+          if (lit) litStart = offset;
+          spans.add(TextSpan(text: seg.text));
+          offset += seg.text.length;
+          if (lit) litEnd = offset;
+          hits.add(AyahHit(start, offset, seg.surah, seg.ayah));
+          if (hasNote(seg.surah, seg.ayah) && si == 0) {
+            spans.add(WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s1),
+                child: Icon(Icons.edit_note, size: 14, color: tone.marker),
+              ),
+            ));
+            placeholders.add(const PlaceholderDimensions(
+                size: Size(18, 18), alignment: PlaceholderAlignment.middle));
+            offset += 1;
+          }
+        }
+        // A word space between the segments that share a line, as the print has
+        // it: the medallion is already spaced by its own ring.
+        final bool more = si < line.length - 1;
+        if (more) {
+          spans.add(const TextSpan(text: ' '));
+          offset += 1;
+        }
+      }
+      // The print's break. Every line but the page's last ends here, so the
+      // wrap has nothing left to decide.
+      final bool last = li == lines.length - 1;
+      if (!last) {
+        spans.add(const TextSpan(text: '\n'));
+        offset += 1;
+      }
+    }
+    out.add(MushafSection(
+      showBand: begins,
+      name: surahName(surah),
+      meta: surahMeta == null ? null : surahMeta(surah, opening?.juz ?? 1),
       bismillah: bismillah,
       spans: spans,
       placeholders: placeholders,
@@ -3515,6 +3668,10 @@ class _PageFrameState extends State<_PageFrame> {
       highlightAyah: widget.highlightAyah,
       highlightColor: highlightWash(context, tone),
       markerSize: base == null ? null : (base.fontSize ?? 17) * 1.95,
+      // The print's own lines, when the page's division is loaded: the page is
+      // then drawn line by line instead of wrapped, so every page breaks where
+      // the book breaks.
+      print: PageLines.instance.of(widget.page),
     );
   }
 
