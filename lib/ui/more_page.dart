@@ -1037,7 +1037,7 @@ class _AboutPageState extends State<AboutPage> {
   /// the platform through [AppVersion], so none of them can drift from the
   /// build.
   Future<void> _loadVersion() async {
-    await AppVersion.ensure();
+    await AppVersion.refresh();
     if (!mounted || AppVersion.name.isEmpty) return;
     // The version is a technical identifier and stays in Latin digits, on
     // every screen that prints it. It is the one carve-out from the app's own

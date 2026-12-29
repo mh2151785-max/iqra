@@ -57,6 +57,19 @@ class AppVersion {
     if (name.isEmpty) _pending = null;
   }
 
+  /// Reads the package's version again, whatever was cached.
+  ///
+  /// The About page prints the version of the build it is inside, so it asks
+  /// the package each time it opens. The cache exists for the footer and the
+  /// bug report, which must not wait on the platform; it must not become the
+  /// answer for a screen that is asked to show the current one.
+  static Future<void> refresh() async {
+    name = '';
+    code = '';
+    _pending = null;
+    await ensure();
+  }
+
   static Future<void> _load() async {
     try {
       final Map<String, dynamic>? v = await _channel
