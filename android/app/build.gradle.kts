@@ -51,6 +51,35 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // The launcher name comes from the flavour, so the comparison build can
+        // sit beside the real one and be told apart at a glance.
+        manifestPlaceholders["appLabel"] = "iqra"
+    }
+
+    // Two flavours, one code base.
+    //
+    // «prod» is the app itself: app.iqra.iqra, named iqra.
+    //
+    // «compare» is the build he compares against his own install: a different
+    // application id, so Android treats it as another app - its own data
+    // directory, its own preferences, its own notifications, and it cannot
+    // replace the real one - and a name that says which is which. Same code,
+    // same key, release build.
+    //
+    //   flutter build apk --flavor prod    --release
+    //   flutter build apk --flavor compare --release
+    flavorDimensions += "channel"
+    productFlavors {
+        create("prod") {
+            dimension = "channel"
+            manifestPlaceholders["appLabel"] = "iqra"
+        }
+        create("compare") {
+            dimension = "channel"
+            applicationIdSuffix = ".compare"
+            versionNameSuffix = "-compare"
+            manifestPlaceholders["appLabel"] = "iqra — مقارنة"
+        }
     }
 
     signingConfigs {
