@@ -903,6 +903,30 @@ class _TasbihPageState extends State<TasbihPage> {
                   ],
                 ),
                 const SizedBox(height: 18),
+                // The three shapes he asked for on 26 December. They add to
+                // the counter, not replace it: the first one is the disc the
+                // app already opens with.
+                Text(Tr.t('الشكل'), style: t.labelMedium?.copyWith(color: p.inkTertiary)),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    for (final (int i, String name) in <String>[
+                      'دائرة',
+                      'بارزة',
+                      'خرزات',
+                    ].indexed) ...<Widget>[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: IqraPill(
+                          stretch: true,
+                          label: Tr.t(name),
+                          selected: s.tasbihShape == i,
+                          onTap: () => s.tasbihShape = i,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),                const SizedBox(height: 18),
                 Text(Tr.t('الهدف'), style: t.labelMedium?.copyWith(color: p.inkTertiary)),
                 const SizedBox(height: 8),
                 Row(
@@ -932,31 +956,7 @@ class _TasbihPageState extends State<TasbihPage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 18),
-                // The three shapes he asked for on 26 December. They add to
-                // the counter, not replace it: the first one is the disc the
-                // app already opens with.
-                Text(Tr.t('الشكل'), style: t.labelMedium?.copyWith(color: p.inkTertiary)),
-                const SizedBox(height: 8),
-                Row(
-                  children: <Widget>[
-                    for (final (int i, String name) in <String>[
-                      'دائرة',
-                      'بارزة',
-                      'خرزات',
-                    ].indexed) ...<Widget>[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: IqraPill(
-                          stretch: true,
-                          label: Tr.t(name),
-                          selected: s.tasbihShape == i,
-                          onTap: () => s.tasbihShape = i,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+
               ],
             ),
           ),
@@ -1022,33 +1022,7 @@ class _TasbihPageState extends State<TasbihPage> {
                 // No dhikr means no line at all: he does not always want one,
                 // and an empty box where the words were would read as a value
                 // that failed to load. The circle stays where it is.
-                if (s.tasbihDhikr.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
-                  child: Text.rich(
-                    dhikrSpan(s.tasbihDhikr,
-                        TextStyle(
-                          fontFamily: IqraFonts.mushaf,
-                          fontSize: IqraType.display.size,
-                          height: 1.5,
-                          color: p.ink,
-                        ),
-                        punctuationStyle: TextStyle(
-                          fontFamily: IqraFonts.ui,
-                          fontSize: IqraType.display.size * 0.62,
-                          height: 1.5 * 1.6,
-                          color: p.ink,
-                        )),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: IqraType.display.size,
-                      height: 1.5,
-                      color: p.ink,
-                    ),
-                  ),
-                ),
-                if (s.tasbihDhikr.isNotEmpty)
-                  const SizedBox(height: IqraSpace.s5),
+
                 GestureDetector(
                   onTap: _tap,
                   child: AnimatedScale(
@@ -1145,7 +1119,8 @@ class _TasbihPageState extends State<TasbihPage> {
                             // reset that had not happened.
                             child: s.tasbihCount == 0
                                 ? Text(
-                                    s.n(0),
+                                    Tr.t('اضغط للعدّ'),
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                       fontFamily: IqraFonts.ui,
                                       fontSize: IqraType.subtitle.size,
@@ -1178,11 +1153,9 @@ class _TasbihPageState extends State<TasbihPage> {
                   ),
                 ),
                 const SizedBox(height: IqraSpace.s4),
-                // The dhikr is named once, above the circle, in the scripture
-                // face - the way the original build shows it. It used to be
-                // repeated here in the interface face, and two spellings of one
-                // dhikr on one screen read as two different things.
-                const SizedBox(height: IqraSpace.s2),
+                // No dhikr name over the circle: the shipped screen names it
+                // only in the picker, and a line of scripture above the count
+                // pushed the counter off centre on a short screen.
                 Text(
                   s.tasbihTarget == 0
                       ? Tr.t('بدون هدف — العدّ مستمر')
@@ -1217,28 +1190,6 @@ class _TasbihPageState extends State<TasbihPage> {
                                   ? Tr.t('بدون هدف')
                                   : '${s.n(s.tasbihTarget)}',
                               style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                            ),
-                            // He asked to type his own dhikr and could not
-                            // find the field: it was the last chip inside this
-                            // card's sheet, two taps and a scroll away. The
-                            // pencil types one from the screen itself.
-                            // The words, not just a pencil: a tooltip is
-                            // invisible until it is found, and he could not
-                            // find the field.
-                            TextButton.icon(
-                              onPressed: _editDhikr,
-                              style: TextButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: IqraSpace.s2),
-                                minimumSize: const Size(0, 34),
-                                tapTargetSize:
-                                    MaterialTapTargetSize.shrinkWrap,
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              icon: Icon(Icons.edit_outlined,
-                                  size: 16, color: p.inkSecondary),
-                              label: Text(Tr.t('اكتب ذكرك'),
-                                  style: t.labelMedium),
                             ),
                             chevronForward(context, size: 18),
                           ],

@@ -74,23 +74,22 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
               children: <Widget>[
                 Text('القرآن', style: t.displaySmall),
                 const Spacer(),
-                IconButton(
-                  onPressed: () => _push(context, const SearchPage()),
-                  icon: const Icon(Icons.search, size: 23),
-                ),
               ],
             ),
             IqraCard(
               onTap: () => openReader(context),
               child: Row(
                 children: <Widget>[
+                  // A circle, not a rounded square: the shipped card marks
+                  // the page it will open with a round badge, and the number
+                  // inside is set in the mushaf's own face.
                   Container(
                     width: 52,
-                    height: 68,
+                    height: 52,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
+                      shape: BoxShape.circle,
                       color: context.midad.surfaceSunken,
-                      borderRadius: BorderRadius.circular(IqraRadius.rXs),
                       border: Border.all(color: context.midad.hairline),
                     ),
                     child: Text(s.n(s.lastPage),
@@ -104,19 +103,20 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(s.lastSurah == null ? 'ابدأ من الفاتحة' : 'متابعة القراءة',
+                        Text(
+                            s.lastSurah == null
+                                ? 'ابدأ من الفاتحة'
+                                : 'تابع من صفحة ${s.n(s.lastPage)}',
                             style: t.headlineMedium),
                         const SizedBox(height: 2),
-                        Text(
-                          s.lastSurah == null
-                              ? 'لم تُسجّل موضعًا بعد'
-                              : 'صفحة ${s.n(s.lastPage)} · الآية ${s.n(s.lastAyah ?? 1)}',
-                          style: t.bodySmall,
-                        ),
+                        // A slice of the page he stopped on, in the face the
+                        // page itself is set in - the card is a piece of the
+                        // mushaf, not a label about it.
+                        _PageSlice(page: s.lastPage, empty: s.lastSurah == null),
                         const SizedBox(height: IqraSpace.s2),
-                        // The card's own line: it draws itself every time he
-                        // arrives at the list, and never while he is looking
-                        // at it.
+                        // The card's own gold line, drawn every time he
+                        // arrives at the list: it was asked for on its own, so
+                        // it sits under the slice rather than replacing it.
                         const _HubRule(),
                       ],
                     ),
@@ -3876,5 +3876,41 @@ class SurahBand extends StatelessWidget {
   }
 }
 
+/// One line of the page the card opens, drawn in the mushaf's face. It is the
+/// card's whole point: a page number is a fact, a line of the page is the thing
+/// he was reading.
+class _PageSlice extends StatelessWidget {
+  const _PageSlice({required this.page, required this.empty});
+  final int page;
+  final bool empty;
 
-
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    if (empty) {
+      return Text('لم تُسجّل موضعًا بعد', style: t.bodySmall);
+    }
+    return FutureBuilder<List<Ayah>>(
+      future: Content.instance.ayahsOfPrintedPage(page),
+      builder: (BuildContext c, AsyncSnapshot<List<Ayah>> snap) {
+        final List<Ayah> rows = snap.data ?? const <Ayah>[];
+        if (rows.isEmpty) {
+          return Text('صفحة ${Settings.instance.n(page)}', style: t.bodySmall);
+        }
+        return Text(
+          rows.first.text,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          textDirection: TextDirection.rtl,
+          style: TextStyle(
+            fontFamily: IqraFonts.mushaf,
+            fontSize: IqraType.body.size,
+            height: 1.9,
+            color: p.inkSecondary,
+          ),
+        );
+      },
+    );
+  }
+}
