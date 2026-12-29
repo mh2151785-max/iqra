@@ -9,6 +9,7 @@ import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/format.dart';
 import '../data/content.dart';
+import '../data/daily_message.dart';
 import '../data/home_ayah.dart';
 import 'quran_page.dart' show openReader;
 import 'widgets.dart';
@@ -135,7 +136,6 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
     if (held != null) {
       _ayah = held.ayah;
       _surahName = held.surahName;
-      _loading = false;
       return;
     }
     _load();

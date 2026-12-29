@@ -64,7 +64,7 @@ class Bookmarks extends ChangeNotifier {
   /// id is how a bookmark is renamed or deleted, so a collision acts on the
   /// wrong record.
   static int _seq = 0;
-  static String _newId() =>
+  String _newId() =>
       '${clock().microsecondsSinceEpoch}-${_seq++}';
   static const String _key = 'bookmarks';
 

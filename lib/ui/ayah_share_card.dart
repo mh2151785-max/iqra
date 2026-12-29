@@ -112,77 +112,26 @@ class AyahShareCard extends StatelessWidget {
   }
 }
 
-/// Draws the card off-screen and returns its PNG bytes.
+/// Captures the card that is on screen, through the boundary it was wrapped
+/// in, and returns its PNG bytes.
 ///
-/// No MediaQuery, no theme and no inherited text scale: the picture must not
-/// change because the reader has a large font or a dark theme. Only the fonts
-/// are taken from the app, so the ayah is set in the same face as the page.
-Future<Uint8List?> renderAyahImage({
-  required Ayah ayah,
-  required String surahName,
+/// The capture is of what was drawn, at the card's own 360x450 size times
+/// [pixelRatio], so the picture is 1080x1350 whatever the phone's density and
+/// whatever size the preview was fitted to. A boundary that is not on screen
+/// yet returns null: a share that cannot happen says nothing rather than
+/// handing over a blank image.
+Future<Uint8List?> capturePng(
+  GlobalKey boundaryKey, {
   double pixelRatio = 1,
 }) async {
-  final GlobalKey key = GlobalKey();
-  final Widget card = Directionality(
-    textDirection: TextDirection.rtl,
-    child: MediaQuery(
-      data: const MediaQueryData(textScaler: TextScaler.noScaling),
-      child: Material(
-        color: Colors.transparent,
-        child: RepaintBoundary(
-          key: key,
-          child: AyahShareCard(
-            text: ayah.text,
-            surahName: surahName,
-            ayah: ayah.ayah,
-          ),
-        ),
-      ),
-    ),
-  );
-  final RenderView renderView = RenderView(
-    view: ui.PlatformDispatcher.instance.views.first,
-    child: RenderPositionedBox(
-      alignment: Alignment.topLeft,
-      child: RenderRepaintBoundary(
-        child: RenderPositionedBox(
-          alignment: Alignment.topLeft,
-          child: _renderObjectOf(card, key),
-        ),
-      ),
-    ),
-    configuration: ViewConfiguration(
-      logicalConstraints: BoxConstraints.tight(kAyahShareSize),
-      devicePixelRatio: pixelRatio,
-    ),
-  );
-  final PipelineOwner owner = PipelineOwner()..rootNode = renderView;
-  renderView.prepareInitialFrame();
-  owner.flushLayout();
-  owner.flushCompositingBits();
-  owner.flushPaint();
-  final RenderRepaintBoundary boundary =
-      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio);
-  final ByteData? png = await image.toByteData(format: ui.ImageByteFormat.png);
-  return png?.buffer.asUint8List();
+  final RenderObject? object = boundaryKey.currentContext?.findRenderObject();
+  if (object is! RenderRepaintBoundary) return null;
+  final ui.Image image = await object.toImage(pixelRatio: pixelRatio);
+  try {
+    final ByteData? png =
+        await image.toByteData(format: ui.ImageByteFormat.png);
+    return png?.buffer.asUint8List();
+  } finally {
+    image.dispose();
+  }
 }
-
-/// The card as a render object, mounted under the pipeline above.
-RenderObject _renderObjectOf(Widget widget, GlobalKey key) {
-  final RenderObjectToWidgetElement<RenderObject> element =
-      RenderObjectToWidgetAdapter<RenderObject>(
-    container: RenderViewportHolder.instance,
-    child: widget,
-  ).attachToRenderTree(_pipelineOwner!.buildOwner!, null as dynamic);
-  return element;
-}
-
-/// Kept deliberately small: the off-screen render path above is used by the
-/// share action, and by a test that writes a real PNG and looks at it.
-class RenderViewportHolder {
-  RenderViewportHolder._();
-  static final RenderViewportHolder instance = RenderViewportHolder._();
-}
-
-PipelineOwner? _pipelineOwner;

@@ -579,7 +579,7 @@ class PrayerStrip extends StatelessWidget {
     super.key,
     required this.times,
     required this.next,
-    required this.nextAt,
+    this.nextAt,
     required this.now,
     this.current,
   });

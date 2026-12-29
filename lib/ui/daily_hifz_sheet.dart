@@ -60,7 +60,7 @@ class _HifzSheetState extends State<_HifzSheet> {
     return OutlinedButton.styleFrom(
       backgroundColor: p.surface,
       foregroundColor: p.ink,
-      side: BorderSide(color: p.primary, width: 1),
+      side: BorderSide(color: p.accent, width: 1),
       minimumSize: const Size(0, 48),
       padding: const EdgeInsets.symmetric(
         horizontal: IqraSpace.s4,
@@ -176,6 +176,7 @@ class _HifzSheetState extends State<_HifzSheet> {
                     ),
                   ),
                 ],
+              ),
               ),
             ] else ...<Widget>[
               Text(

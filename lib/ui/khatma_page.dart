@@ -246,6 +246,9 @@ class KhatmaPage extends StatelessWidget {
                         child: w,
                       ),
                     );
+                List<Widget> rowOf(List<int> idx) => <Widget>[
+                      for (final int i in idx) cell(i, stats[i]),
+                    ];
                 if (!twoRows) {
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
