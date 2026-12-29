@@ -28,15 +28,6 @@ class HifzPage extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('الحفظ والمراجعة'),
-        actions: <Widget>[
-          // In the app bar rather than a floating button: a floating one sits on
-          // top of the last card's actions in a short list.
-          TextButton.icon(
-            onPressed: () => showHifzEditor(context),
-            icon: const Icon(Icons.add, size: 20),
-            label: const Text('نطاق جديد'),
-          ),
-        ],
       ),
       body: ListenableBuilder(
         // Settings too, not only the list: «فهمت» writes the flag that hides
@@ -45,58 +36,121 @@ class HifzPage extends StatelessWidget {
         listenable: Listenable.merge(<Listenable>[h, Settings.instance]),
         builder: (context, _) {
           final due = h.due;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(
-                IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s8),
+          return Column(
             children: <Widget>[
-              IqraCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text('المستحق اليوم', style: t.headlineMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      due.isEmpty
-                          ? 'لا شيء مستحق اليوم.'
-                          : '${rangeCountPhrase(due.length, latin: s.latinDigits)} للمراجعة.',
-                      style: t.bodySmall,
+              Expanded(
+                child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+                IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s4),
+            children: <Widget>[
+              // The one-time explanation, in the shipped screen's own words,
+              // and «فهمت» is what dismisses it for good.
+              if (!s.hifzIntroSeen) ...<Widget>[
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('كيف يعمل الحفظ؟', style: t.headlineMedium),
+                      const SizedBox(height: 8),
+                      Text(
+                        'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. '
+                        'يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. '
+                        '«حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.',
+                        style: t.bodySmall?.copyWith(height: 1.7),
+                      ),
+                      const SizedBox(height: IqraSpace.s3),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: OutlinedButton(
+                          onPressed: () => s.setHifzIntroSeen(true),
+                          child: const Text('فهمت'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: IqraSpace.s3),
+              ],
+              if (h.items.isEmpty)
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('لم تُضِف شيئًا بعد', style: t.titleMedium),
+                      const SizedBox(height: 6),
+                      Text(
+                        'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.',
+                        style: t.bodySmall
+                            ?.copyWith(height: 1.7, color: p.inkTertiary),
+                      ),
+                    ],
+                  ),
+                )
+              else ...<Widget>[
+                IqraCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text('المستحق اليوم', style: t.headlineMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        due.isEmpty
+                            ? 'لا شيء مستحق اليوم.'
+                            : '${rangeCountPhrase(due.length, latin: s.latinDigits)} للمراجعة.',
+                        style: t.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: IqraSpace.s3),
+                for (final item in due)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                    child: _ItemCard(item: item, showLateness: true),
+                  ),
+                if (h.learning.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: IqraSpace.s3),
+                  const SectionHeader('قيد الحفظ'),
+                  for (final item in h.learning)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                      child: _ItemCard(item: item),
                     ),
-                  ],
+                ],
+                if (h.memorised.isNotEmpty) ...<Widget>[
+                  const SizedBox(height: IqraSpace.s3),
+                  const SectionHeader('محفوظ'),
+                  for (final item in h.memorised)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                      child: _ItemCard(item: item),
+                    ),
+                ],
+              ],
+            ],
                 ),
               ),
-              const SizedBox(height: IqraSpace.s3),
-              for (final item in due)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: IqraSpace.s2),
-                  child: _ItemCard(item: item, showLateness: true),
-                ),
-              if (h.learning.isNotEmpty) ...<Widget>[
-                const SizedBox(height: IqraSpace.s3),
-                const SectionHeader('قيد الحفظ'),
-                for (final item in h.learning)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
-                    child: _ItemCard(item: item),
-                  ),
-              ],
-              if (h.memorised.isNotEmpty) ...<Widget>[
-                const SizedBox(height: IqraSpace.s3),
-                const SectionHeader('محفوظ'),
-                for (final item in h.memorised)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
-                    child: _ItemCard(item: item),
-                  ),
-              ],
-              if (h.items.isEmpty) ...<Widget>[
-                const SizedBox(height: IqraSpace.s4),
-                IqraCard(
-                  child: Text(
-                    'لم تحدّد نطاقًا بعد. اختر سورة ونطاق آيات، وسيتابع التطبيق المراجعة عليك.',
-                    style: t.bodySmall?.copyWith(height: 1.6, color: p.inkTertiary),
+              // The way to add a range, on the screen's own floor and the full
+              // width of it, in the app's gold - the shipped page's button,
+              // which this one did not have.
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                    IqraSpace.s5, IqraSpace.s2, IqraSpace.s5, IqraSpace.s4),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton.icon(
+                    onPressed: () => showHifzEditor(context),
+                    icon: const Icon(Icons.add, size: 20),
+                    label: const Text('نطاق جديد'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: IqraPageColors.goldNight,
+                      side: BorderSide(color: IqraPageColors.goldNight),
+                      textStyle: t.titleMedium,
+                    ),
                   ),
                 ),
-              ],
+              ),
             ],
           );
         },
