@@ -297,6 +297,7 @@ const Color _kImminent = Color(0xFF8B2E1F);
 /// that grows with its content lines up only when the content happens to be
 /// the same length. The name takes what is left and ellipsises.
 const double _kTimeColumn = 56;
+
 /// The mode control's own size. It is a capsule, not a rounded rectangle: the
 /// radius is half its height, which is what the owner asked for on 29 December
 /// («كبسولة بيضاوية، radius = نصف الارتفاع»). Measured off his own frame at
@@ -588,18 +589,73 @@ class _PrayerRow extends StatelessWidget {
       ],
     );
 
-    final Widget timeText = Text(
-      key: ValueKey<String>('prayer-time-${slot.name}'),
-      at == null
-          ? '—'
-          : fmtTimeZoned(
-              at!,
-              latin: Settings.instance.latinDigits,
-              // الشروق ends the dawn window; every other row begins one.
-              entry: slot != PrayerSlot.sunrise,
+    // The clock and its «ص»/«م» are two pieces, because the two letters are
+    // not the same width and the column read ragged: «٥:١٧ ص» and «٥:٤٦ م»
+    // started eight dp apart. The letter sits in a fixed slot at the far end,
+    // so every time starts on the same x. Measured 29 December, 21:58.
+    final String fullTime = at == null
+        ? '—'
+        : fmtTimeZoned(
+            at!,
+            latin: Settings.instance.latinDigits,
+            // الشروق ends the dawn window; every other row begins one.
+            entry: slot != PrayerSlot.sunrise,
+          );
+    final int cut = fullTime.lastIndexOf(' ');
+    final String clock = cut < 0 ? fullTime : fullTime.substring(0, cut);
+    final String meridiem = cut < 0 ? '' : fullTime.substring(cut + 1);
+    final TextStyle timeStyle = tabular(t.bodyLarge!.copyWith(color: color));
+    // Two slots of one width, not two strings of one font: the digits of
+    // «٢:٤٦» are wider than those of «٥:١٧» and «م» is narrower than «ص», so
+    // left as text the six times started at six different x. Each slot is the
+    // widest string the language can put in it, so the column is one line.
+    double measure(String v) {
+      final TextPainter tp = TextPainter(
+        text: TextSpan(text: v, style: timeStyle),
+        textDirection: Directionality.of(context),
+        maxLines: 1,
+      )..layout();
+      final double w = tp.width;
+      tp.dispose();
+      return w;
+    }
+
+    final double clockSlot = measure(Tr.isEnglish ? '11:58' : '١١:٥٨');
+    final double meridiemSlot = math.max(
+      measure(Tr.isEnglish ? 'AM' : 'ص'),
+      measure(Tr.isEnglish ? 'PM' : 'م'),
+    );
+    final Widget timeText = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        SizedBox(
+          width: clockSlot,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              clock,
+              key: ValueKey<String>('prayer-time-${slot.name}'),
+              maxLines: 1,
+              style: timeStyle,
             ),
-      maxLines: 1,
-      style: tabular(t.bodyLarge!.copyWith(color: color)),
+          ),
+        ),
+        if (meridiem.isNotEmpty) ...<Widget>[
+          const SizedBox(width: 4),
+          SizedBox(
+            width: meridiemSlot,
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                meridiem,
+                key: ValueKey<String>('prayer-time-meridiem-${slot.name}'),
+                maxLines: 1,
+                style: timeStyle,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
 
     // Three chips of one width, in every row, whether or not the row is the
