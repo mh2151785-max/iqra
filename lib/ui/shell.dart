@@ -17,6 +17,7 @@ import 'more_page.dart';
 import 'prayer_block.dart';
 import 'prayer_page.dart';
 import 'quran_page.dart';
+import 'widgets.dart';
 
 /// The home header's first line, the date: the key a frame test uses to find
 /// the page it is looking at, since the header is what every home frame shares.
@@ -213,11 +214,18 @@ class _RootShellState extends State<RootShell> {
                             Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: <Widget>[
-                                Icon(
-                                  on ? item[2] as IconData : item[1] as IconData,
-                                  size: 23,
-                                  color: on ? p.prayerNext : p.inkTertiary,
-                                ),
+                                item[0] == 'الأذكار'
+                                    ? MisbahaIcon(
+                                        size: 23,
+                                        color: on ? p.prayerNext : p.inkTertiary,
+                                      )
+                                    : Icon(
+                                        on
+                                            ? item[2] as IconData
+                                            : item[1] as IconData,
+                                        size: 23,
+                                        color: on ? p.prayerNext : p.inkTertiary,
+                                      ),
                                 const SizedBox(height: 4),
                                 Text(
                                   // The tab's own words, in the chosen language:

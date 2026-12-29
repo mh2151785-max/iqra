@@ -141,9 +141,8 @@ class AdhkarPage extends StatelessWidget {
                         color: Theme.of(context).colorScheme.primaryContainer,
                         borderRadius: BorderRadius.circular(IqraRadius.rCard),
                       ),
-                      child: Icon(
-                        Icons.blur_circular,
-                        size: 20,
+                      child: MisbahaIcon(
+                        size: 22,
                         color: Theme.of(context).colorScheme.onPrimaryContainer,
                       ),
                     ),
@@ -1019,7 +1018,14 @@ class _TasbihPageState extends State<TasbihPage> {
     final p = context.midad;
     return Scaffold(
       appBar: AppBar(
-        title: Text(Tr.t('المسبحة')),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            MisbahaIcon(size: 22, color: p.prayerNext),
+            const SizedBox(width: 8),
+            Text(Tr.t('المسبحة')),
+          ],
+        ),
         actions: <Widget>[
           IconButton(
             tooltip: Tr.t('إعادة الضبط'),

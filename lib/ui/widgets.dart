@@ -1035,9 +1035,13 @@ class IqraPill extends StatelessWidget {
 
 
 // ---------------------------------------------------------------------------
-// Harness motion treatments, web only and off unless `?motion=` is present.
-// The owner asked to see the card alive: a sheen on the arc, a drifting
-// background, or faint dust. None of them ship until he picks one.
+// The card's motion, and the harness that can swap it.
+//
+// The shipped card runs B3 (a soft comet tail travelling the arc) with C (the
+// card's own light drifting behind everything, six seconds a pass) - the
+// owner's pick on 30 December, after seeing B, C, BC, BC2 and BC3 side by side.
+// `?motion=` stays for experiments only: `BC`, `BC2`, `D`, or any letter
+// combination, and it is read on the web alone.
 // ---------------------------------------------------------------------------
 
 String? harnessMotion() =>
@@ -1051,7 +1055,8 @@ String? harnessMotion() =>
 /// `BC` so the two can be compared frame for frame.
 bool harnessHas(String k) {
   final String? m = harnessMotion();
-  if (m == null) return false;
+  // No query: this is the shipped card, so B3 and C are on.
+  if (m == null) return k == 'B3' || k == 'C';
   final bool v2 = m.endsWith('2');
   final bool v3 = m.endsWith('3');
   switch (k) {
@@ -1065,6 +1070,66 @@ bool harnessHas(String k) {
       return m.contains('C') && v2;
   }
   return m.contains(k);
+}
+
+/// The misbaha: eight beads on a loop, a larger imam bead on the side, and its
+/// tassel. The owner's pick on 30 December, drawn to his own plate and kept
+/// bead for bead - eight beads at radius 1.55, the imam at 2.2, on a 24 grid
+/// with the set's 1.6 stroke.
+///
+/// It replaced the Material glyphs that stood in for it (the quotation marks on
+/// the adhkar tab, the dotted disc on the cards): a real bead loop says
+/// «مسبحة» where a quotation mark says «words».
+class MisbahaIcon extends StatelessWidget {
+  const MisbahaIcon({super.key, required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _MisbahaPainter(color)),
+      );
+}
+
+class _MisbahaPainter extends CustomPainter {
+  const _MisbahaPainter(this.color);
+  final Color color;
+
+  // The plate's own centres, on its 24 grid.
+  static const List<List<double>> _beads = <List<double>>[
+    <double>[11.00, 3.80], <double>[15.38, 5.62], <double>[17.20, 10.00],
+    <double>[15.38, 14.38], <double>[11.00, 16.20], <double>[6.62, 14.38],
+    <double>[4.80, 10.00], <double>[6.62, 5.62],
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double k = size.width / 24.0;
+    final Paint fill = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    final Paint line = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 * k
+      ..strokeCap = StrokeCap.round
+      ..isAntiAlias = true;
+    for (final List<double> b in _beads) {
+      canvas.drawCircle(Offset(b[0] * k, b[1] * k), 1.55 * k, fill);
+    }
+    canvas.drawCircle(Offset(18.6 * k, 12.4 * k), 2.2 * k, fill);
+    final Path tassel = Path()
+      ..moveTo(18.6 * k, 14.6 * k)
+      ..cubicTo(18.6 * k, 16.2 * k, 17.2 * k, 16.6 * k, 17.2 * k, 18.0 * k);
+    canvas.drawPath(tassel, line);
+    canvas.drawLine(Offset(17.2 * k, 19.4 * k), Offset(19.1 * k, 19.4 * k), line);
+  }
+
+  @override
+  bool shouldRepaint(_MisbahaPainter old) => old.color != color;
 }
 
 /// Harness only: `?card=1` and `?card=2` push the card's own gradient a step

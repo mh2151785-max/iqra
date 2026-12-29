@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/settings.dart';
+import 'widgets.dart';
 import '../core/strings.dart';
 
 /// The one grid the launch screen and the four walkthrough pages share, so the
@@ -127,13 +128,18 @@ class _RevealClipper extends CustomClipper<Rect> {
 /// One page of the walkthrough: a headline and the line under it.
 class WelcomeSlide {
   const WelcomeSlide(
-      this.icon, this.headline, this.subline, this.explanation);
+      this.icon, this.headline, this.subline, this.explanation,
+      {this.beads = false});
 
   /// Drawn inside the medallion, from the app's own icon set: the Quran tab's
   /// book, a calendar for the plan, the Prayer tab's mosque, the Adhkar tab's
   /// quotation mark. There is no beads glyph in the set and the misbaha itself
   /// is drawn, not an icon, so the adhkar page wears the adhkar tab's mark.
   final IconData icon;
+
+  /// Draw the misbaha instead of [icon]: the app's own bead loop, the same one
+  /// the adhkar tab wears (owner's pick, 30 December).
+  final bool beads;
   final String headline;
   final String subline;
 
@@ -180,6 +186,7 @@ class WelcomeCopy {
       'الأذكار بعدّاد يتذكر موضعك.',
       'صباحًا ومساءً، وبعد كل صلاة.',
       'عدّاد يحفظ ما وصلت إليه حتى لو أغلقت التطبيق.',
+      beads: true,
     ),
   ];
 
@@ -380,7 +387,9 @@ class _WelcomePageState extends State<WelcomePage>
                   animation: _c,
                   begin: 0.0,
                   end: 0.333,
-                  child: Icon(s.icon, size: 60, color: gold),
+                  child: s.beads
+                      ? MisbahaIcon(size: 60, color: gold)
+                      : Icon(s.icon, size: 60, color: gold),
                 ),
                 const SizedBox(height: 36),
                 _Rise(

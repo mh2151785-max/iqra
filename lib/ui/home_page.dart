@@ -392,7 +392,7 @@ class _HomePageState extends State<HomePage> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: <Widget>[
-                              Icon(Icons.blur_circular, color: p.prayerNext),
+                              MisbahaIcon(size: 24, color: p.prayerNext),
                               // Count first, target second, isolated LTR: in an
                               // RTL paragraph «٣٣ / ٠» printed backwards.
                               Text(
