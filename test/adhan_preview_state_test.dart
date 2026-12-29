@@ -124,7 +124,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.byIcon(Icons.stop_circle_outlined), findsNothing,
         reason: 'a finished preview must not leave a stop button behind');
-    expect(find.byIcon(Icons.play_circle_outline), findsNWidgets(5),
-        reason: 'all five rows offer play again');
+    // Four recordings, so four play buttons: the card holds four rows (the
+    // same count the first assertion in this test works from - one playing
+    // leaves three). The five written here was arithmetic the widget cannot
+    // produce, and it failed on a state that had in fact cleared.
+    expect(find.byIcon(Icons.play_circle_outline), findsNWidgets(4),
+        reason: 'all four rows offer play again');
   });
 }

@@ -164,7 +164,7 @@ class _HifzSheetState extends State<_HifzSheet> {
                       child: OutlinedButton(
                         onPressed: () => _pick(HifzAnswer.yes),
                       style: _pairStyle(context),
-                      child: Text(Tr.t('نعم')),
+                      child: Text(Tr.t('حفظته')),
                     ),
                   ),
                   const SizedBox(width: IqraSpace.s3),
@@ -172,7 +172,7 @@ class _HifzSheetState extends State<_HifzSheet> {
                     child: OutlinedButton(
                       onPressed: () => _pick(HifzAnswer.no),
                       style: _pairStyle(context),
-                      child: Text(Tr.t('لا')),
+                      child: Text(Tr.t('يحتاج مراجعة')),
                     ),
                   ),
                 ],
@@ -225,13 +225,17 @@ class _HifzSheetState extends State<_HifzSheet> {
                           ayah: ref.ayah,
                         );
                       },
+                      style: _pairStyle(context),
                       child: Text(Tr.t('افتح في المصحف')),
                     ),
                   ),
                   const SizedBox(width: IqraSpace.s3),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text(Tr.t('تم')),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: _pairStyle(context),
+                      child: Text(Tr.t('تم')),
+                    ),
                   ),
                 ],
               ),
