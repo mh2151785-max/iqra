@@ -28,6 +28,8 @@ import 'package:iqra/ui/adhkar_page.dart' show AdhkarPage, TasbihPage;
 import 'package:iqra/ui/more_page.dart' show MorePage;
 import 'package:iqra/ui/daily_hifz_sheet.dart' show dailyHifzSheetForTest;
 import 'package:iqra/ui/whats_new_page.dart' show WhatsNewPage;
+import 'package:iqra/ui/guide_page.dart' show GuidePage;
+import 'package:iqra/ui/help_page.dart' show HelpPage;
 import 'package:iqra/ui/welcome_page.dart' show WelcomePage;
 import 'package:iqra/ui/prayer_page.dart';
 import 'package:iqra/ui/quran_page.dart' show QuranPage, ReaderPage, cacheSurahNames;
@@ -152,6 +154,8 @@ void main() {
     await shoot(tester, 'tasbih', const TasbihPage());
     await shoot(tester, 'more', const MorePage());
     await shoot(tester, 'whatsnew', const WhatsNewPage());
+    await shoot(tester, 'guide', const GuidePage());
+    await shoot(tester, 'help', const HelpPage());
     await shoot(tester, 'welcome', WelcomePage(onStart: () {}), scaffold: false);
     // The session is read off the database, so it needs real async time.
     HifzSession? sess;

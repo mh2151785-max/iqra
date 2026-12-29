@@ -16,6 +16,7 @@ import '../data/content.dart';
 import '../data/notes.dart';
 import 'adhkar_page.dart' show dhikrSpan;
 import 'backup_page.dart';
+import 'guide_page.dart';
 import 'help_page.dart';
 import 'licenses_page.dart' show LicencesPage;
 import 'whats_new_page.dart';
@@ -190,6 +191,16 @@ class MorePage extends StatelessWidget {
               () => openLink('https://www.tiktok.com/@iqraappofficial'),
             ),
           
+            // The guide sits on its own, above the questions: he asked for a
+            // user guide that is not the FAQ («دليل المستخدم يكون بره المساعدة
+            // والأسئلة الشائعة»), and a reader who does not know where a
+            // setting lives does not know which of the two to open.
+            _row(
+              context,
+              Icons.menu_book_outlined,
+              Tr.t('دليل المستخدم'),
+              () => _push(context, const GuidePage()),
+            ),
             _row(
               context,
               Icons.help_outline,
