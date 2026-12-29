@@ -82,7 +82,7 @@ void main() {
   });
 
   Future<void> shoot(WidgetTester tester, String name, Widget screen,
-      {bool scaffold = true, String? tapText}) async {
+      {bool scaffold = true, String? tapText, bool tapCenter = false}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = FakeViewPadding.zero;
@@ -108,6 +108,11 @@ void main() {
     }
     // A tap before the shot: the sheet's second state is only reachable by
     // answering, and a shot of the question would pass for it.
+    if (tapCenter) {
+      await tester.tapAt(const Offset(195, 420));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+    }
     if (tapText != null) {
       await tester.tap(find.text(tapText).first);
       await tester.pump();
@@ -134,6 +139,10 @@ void main() {
     await shoot(tester, 'mushaf', const ReaderPage(page: 129));
     await shoot(tester, 'mushaf_fatiha', const ReaderPage(surah: 1));
     await shoot(tester, 'mushaf352', const ReaderPage(page: 352));
+    // The same page with its chrome showing: the header names the surah, its
+    // type and the page, and that header is what he read as wrong.
+    await shoot(tester, 'mushaf352_bar', const ReaderPage(page: 352),
+        tapCenter: true);
     await shoot(tester, 'mushaf1', const ReaderPage(page: 1));
     await shoot(tester, 'home', const HomePage());
     // The home screen's vertical map, in dp, printed so the spacing can be

@@ -268,9 +268,12 @@ class MiniPlayer extends StatelessWidget {
     if (pr == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: IqraSpace.s2h),
+      // The digits follow the app's own setting: the bar is read in an Arabic
+      // screen, and a Latin 0:27 beside Arabic everywhere else is the mixed
+      // line he reported.
       child: Text(
-        ltrRun('${fmtPosition(pr.elapsed, latin: true)} / '
-            '${fmtPosition(pr.total, latin: true)}'),
+        ltrRun('${fmtPosition(pr.elapsed, latin: Settings.instance.latinDigits)} / '
+            '${fmtPosition(pr.total, latin: Settings.instance.latinDigits)}'),
         key: const ValueKey<String>('miniPlayerTime'),
         maxLines: 1,
         style: tabular(t.bodySmall!.copyWith(color: ink)),
