@@ -79,6 +79,13 @@ void main() {
           'w ${r.width.toStringAsFixed(1)} y ${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)} '
           'h ${r.height.toStringAsFixed(1)}');
     }
+    final Finder checks = find.byIcon(Icons.check);
+    for (int i = 0; i < checks.evaluate().length; i++) {
+      final Rect r = tester.getRect(checks.at(i));
+      // ignore: avoid_print
+      print('CHECK#$i x ${r.left.toStringAsFixed(1)}..${r.right.toStringAsFixed(1)} '
+          'y ${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)}');
+    }
     for (final String label in <String>[
       'حجم خط المصحف',
       'لون صفحة المصحف',

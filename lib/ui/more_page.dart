@@ -338,7 +338,13 @@ class DisplayPage extends StatelessWidget {
       body: AnimatedBuilder(
         animation: s,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.all(IqraSpace.s5),
+          // 14.6, not 16: measured off the shipped page's own frame - the card
+          // is 784 px wide there against an 843 px screen, and the same ratio
+          // on a 390 dp phone puts the page's margin here.
+          padding: const EdgeInsets.symmetric(
+            horizontal: 14.6,
+            vertical: IqraSpace.s5,
+          ),
           children: <Widget>[
             Text(Tr.t('المظهر'), style: t.labelLarge),
             const SizedBox(height: IqraSpace.s3),
@@ -387,7 +393,9 @@ class DisplayPage extends StatelessWidget {
             // a person to imagine what the largest looks like on the page.
             for (int i = 0; i < IqraMushafText.steps.length; i++)
               Padding(
-                padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                // 7.5 dp between rows: the shipped page's own gap, measured
+                // between the white bands of two cards. Ours was 4.
+                padding: const EdgeInsets.only(bottom: 7.5),
                 child: _SizeRow(
                   step: i,
                   name: Tr.t(_sizeNames[i]),
@@ -429,7 +437,8 @@ class DisplayPage extends StatelessWidget {
                             onTap: () => s.pageTone = tone[0] as String,
                             borderRadius: BorderRadius.circular(IqraRadius.rSm),
                             child: Container(
-                              height: 64,
+                              // 49 dp: the shipped page's own colour card.
+                              height: 49,
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: (tone[2] as IqraPageTone).page,
@@ -439,7 +448,7 @@ class DisplayPage extends StatelessWidget {
                                   color: s.pageTone == tone[0]
                                       ? p.prayerNext
                                       : p.hairline,
-                                  width: s.pageTone == tone[0] ? 2 : 1,
+                                  width: s.pageTone == tone[0] ? 1.4 : 1,
                                 ),
                               ),
                               child: Text(
@@ -602,20 +611,27 @@ class _SizeRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     final s = Settings.instance;
-    return InkWell(
+    // One height for all five rows. They used to grow with the sample's own
+    // size (60, 60, 64, 70, 75 dp), so the column read as a staircase; the
+    // shipped page keeps every row at ~57.5 dp and lets the sample shrink into
+    // it. The FittedBox below is what makes that possible.
+    return SizedBox(
+      height: 57.5,
+      child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(IqraRadius.rSm),
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: IqraSpace.s3,
-          vertical: IqraSpace.s3h,
+          vertical: IqraSpace.s2h,
         ),
         decoration: BoxDecoration(
           color: p.surface,
           borderRadius: BorderRadius.circular(IqraRadius.rSm),
           border: Border.all(
             color: selected ? p.prayerNext : p.hairline,
-            width: selected ? 2 : 1,
+            // 1.4 dp: the shipped card's own frame, measured at ~3 px.
+            width: selected ? 1.4 : 1,
           ),
         ),
         // The shipped row reads right to left: the verse starts at the right
@@ -625,8 +641,17 @@ class _SizeRow extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Row(
+                // start, which in Arabic is the RIGHT edge: the verse there,
+                // and the tick immediately to its left.
+                mainAxisAlignment: MainAxisAlignment.start,
                 children: <Widget>[
-                  Expanded(
+                  // Flexible, not Expanded: the tick belongs beside the verse
+                  // it marks, not at the far end of an empty box. With the
+                  // sample stretched across the row the tick was pushed to the
+                  // row's left edge, next to the size's name - «علامة ✓ جنب
+                  // الآية مش جنب الاسم» (29 December, against the shipped
+                  // frame).
+                  Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerEnd,
@@ -664,6 +689,7 @@ class _SizeRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }
