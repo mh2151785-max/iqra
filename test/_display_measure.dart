@@ -47,8 +47,14 @@ void main() {
     await Settings.instance.init();
   });
 
-  testWidgets('display page measured', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
+  for (final (bool dark, String name) in <(bool, String)>[
+    (false, 'light'),
+    (true, 'dark'),
+  ])
+  testWidgets('display page full, $name', (WidgetTester tester) async {
+    // A tall view: the whole page in one frame, top to bottom, no scrolling
+    // and nothing cut off.
+    tester.view.physicalSize = const Size(390 * 2, 1400 * 2);
     tester.view.devicePixelRatio = 2.0;
     tester.view.padding = const FakeViewPadding(top: 24 * 2, bottom: 0);
     addTearDown(tester.view.reset);
@@ -58,7 +64,7 @@ void main() {
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: IqraTheme.light(),
+        theme: dark ? IqraTheme.dark() : IqraTheme.light(),
         builder: (BuildContext context, Widget? child) => Directionality(
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
@@ -116,7 +122,7 @@ void main() {
       final ByteData? png =
           await image.toByteData(format: ui.ImageByteFormat.png);
       Directory('/downloads/b29').createSync(recursive: true);
-      File('/downloads/b29/display_ours.png')
+      File('/downloads/b29/display_$name.png')
           .writeAsBytesSync(png!.buffer.asUint8List());
     });
   });

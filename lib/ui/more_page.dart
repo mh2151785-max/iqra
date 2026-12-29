@@ -454,14 +454,18 @@ class DisplayPage extends StatelessWidget {
                               child: Text(
                                 tone[1] as String,
                                 style: t.bodySmall?.copyWith(
-                                  // The ink follows the paper, not the theme:
-                                  // «ليل» is a black page even in light mode.
+                                  // The ink follows the PAPER the name sits on,
+                                  // not the app's theme: «ليل» is a black page
+                                  // in light mode and «ورق» is cream in dark
+                                  // mode. Reading the theme's own ink made
+                                  // «رملي» and «ورق» nearly invisible in the
+                                  // dark theme.
                                   color: (tone[2] as IqraPageTone)
                                               .page
                                               .computeLuminance() <
                                           0.4
-                                      ? const Color(0xFFF2EDE4)
-                                      : p.ink,
+                                      ? IqraPageColors.nightInk
+                                      : IqraPageColors.paperInk,
                                 ),
                               ),
                             ),
@@ -503,7 +507,8 @@ class _ThemePreview extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              for (int i = 0; i < 3; i++) ...<Widget>[
+              // Two lines and the rule, as the shipped page draws them.
+              for (int i = 0; i < 2; i++) ...<Widget>[
                 Container(
                   height: 3,
                   decoration: BoxDecoration(
@@ -568,9 +573,12 @@ class _ThemePreview extends StatelessWidget {
                       ),
               ),
               if (selected)
+                // The shipped page puts the tick in the card's top-LEFT
+                // corner, not the right: measured off its own frame on 29
+                // December (crop /downloads/theme_cmp2.png, top row).
                 Positioned(
                   top: 4,
-                  right: 4,
+                  left: 4,
                   child: Container(
                     width: 18,
                     height: 18,
