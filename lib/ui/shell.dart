@@ -9,10 +9,12 @@ import 'package:iqra_theme/iqra_theme.dart';
 
 import 'daily_hifz_sheet.dart';
 import '../core/settings.dart';
+import '../data/prayer.dart';
 import '../core/strings.dart';
 import 'adhkar_page.dart';
 import 'home_page.dart';
 import 'more_page.dart';
+import 'prayer_block.dart';
 import 'prayer_page.dart';
 import 'quran_page.dart';
 
@@ -68,6 +70,45 @@ class _RootShellState extends State<RootShell> {
       // shipped app never carries this parameter; on a phone Uri.base has no
       // query string and the branch never runs.
       if (kIsWeb) {
+        // Web harness only: `?now=HH:MM` pins the prayer clock to that minute
+        // of today, so the strip's and the card's states can be photographed
+        // at an adhan, five minutes later, and so on, without waiting for the
+        // hour to come round. It prints the day's computed times so the
+        // harness can aim at the real ones instead of guessing.
+        final String? nowParam = Uri.base.queryParameters['now'];
+        if (nowParam != null) {
+          final List<String> hm = nowParam.split(':');
+          if (hm.length == 2) {
+            final DateTime d = DateTime.now();
+            final int hh = int.tryParse(hm[0]) ?? 0;
+            final int mm = int.tryParse(hm[1]) ?? 0;
+            final PrayerService ps = PrayerService.instance;
+            ps.debugSetNow(DateTime(d.year, d.month, d.day, hh, mm));
+            ps.compute();
+            String two(int v) => v.toString().padLeft(2, '0');
+            final String dump = ps.today.entries
+                .map((MapEntry<PrayerSlot, DateTime> e) =>
+                    '${e.key.name}=${two(e.value.hour)}:${two(e.value.minute)}')
+                .join(' ');
+            // ignore: avoid_print
+            print('IQRA_TIMES $nowParam $dump');
+          }
+        }
+        final String? design = Uri.base.queryParameters['design'];
+        final int? variant = design == null ? null : int.tryParse(design);
+        if (variant != null && variant >= 1 && variant <= 3) {
+          if (Uri.base.queryParameters['dark'] == '1') {
+            Settings.instance.themeMode = ThemeMode.dark;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+          if (!mounted) return;
+          await Navigator.of(context, rootNavigator: true).push(
+            MaterialPageRoute<void>(
+              builder: (_) => DesignPreviewPage(variant: variant),
+            ),
+          );
+          return;
+        }
         final String? raw = Uri.base.queryParameters['page'];
         final int? page = raw == null ? null : int.tryParse(raw);
         if (page != null && page > 0) {

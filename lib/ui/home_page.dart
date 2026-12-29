@@ -76,6 +76,11 @@ class _HomePageState extends State<HomePage> {
             // bar (owner, 29 December). The strip is 80 dp and the bar sits on
             // the screen's own bottom inset, so the foot clears both.
             padding: const EdgeInsets.only(
+              // The date sat right under the status bar (owner, 29 December:
+              // «التاريخ فوق أوي، محتاج ينزل شوية لتحت»). SafeArea already
+              // clears the notch, so this is the one deliberate gap on top of
+              // it - not a second safe area.
+              top: IqraSpace.s5,
               left: IqraSpace.s6,
               right: IqraSpace.s6,
               bottom: 96 + IqraSpace.s4,
@@ -110,10 +115,16 @@ class _HomePageState extends State<HomePage> {
                                 // in full.
                                 Padding(
                                   padding: const EdgeInsets.only(top: 3),
-                                  child: Text(
-                                    key: titleKey,
-                                    '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
-                                    style: t.bodySmall,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Text(
+                                        key: titleKey,
+                                        '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
+                                        style: t.bodySmall,
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
@@ -167,6 +178,9 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 150)
               else
                 PrayerHero(
+                  // «فجر الغد» stays: the card walks on its own - which
+                  // prayer, and when - and the strip below carries the marks.
+                  // The owner kept it as it is (29 December).
                   label: Tr.t(next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة'),
                   name: next == null ? '' : Tr.t(next.slot.ar),
                   timeText: next == null
@@ -188,6 +202,11 @@ class _HomePageState extends State<HomePage> {
                   times: {for (final e in pr.today.entries) e.key.key: e.value},
                   current: current?.key,
                   next: next?.slot.key ?? '',
+                  // The card counts down to tomorrow's Fajr after Isha, and the
+                  // strip showed today's Fajr under the same name: one screen
+                  // said ٥:١٨ and the other ٥:١٧ for the same prayer (owner, 29
+                  // December). Both now read the same instant.
+                  nextAt: next?.at,
                   now: now,
                 ),
               const SizedBox(height: IqraSpace.s1),
