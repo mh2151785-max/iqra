@@ -25,6 +25,7 @@ import 'package:iqra/ui/shell.dart';
 import 'package:iqra/ui/adhkar_page.dart' show AdhkarPage, TasbihPage;
 import 'package:iqra/ui/more_page.dart' show MorePage;
 import 'package:iqra/ui/whats_new_page.dart' show WhatsNewPage;
+import 'package:iqra/ui/welcome_page.dart' show WelcomePage;
 import 'package:iqra/ui/prayer_page.dart';
 import 'package:iqra/ui/quran_page.dart' show QuranPage, cacheSurahNames;
 
@@ -123,6 +124,7 @@ void main() {
     await shoot(tester, 'tasbih', const TasbihPage());
     await shoot(tester, 'more', const MorePage());
     await shoot(tester, 'whatsnew', const WhatsNewPage());
+    await shoot(tester, 'welcome', WelcomePage(onStart: () {}), scaffold: false);
     // Every screen as the app shows it, inside the shell, so the bottom bar is
     // in frame the way it is in the recording.
     for (final (int i, String n) in <(int, String)>[

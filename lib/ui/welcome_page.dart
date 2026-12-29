@@ -198,7 +198,19 @@ class _WelcomePageState extends State<WelcomePage>
       // picture rather than two shades of near-white.
       backgroundColor: dark ? IqraDarkColors.bg : IqraLightColors.bg,
       body: SafeArea(
-        child: Column(
+        child: Stack(
+          children: <Widget>[
+            // The frame's top half is one dark navy field under the whole
+            // deck, with the skip line inside it: the pages are marks on that
+            // field, not cards sitting on the page ground.
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.sizeOf(context).height * 0.5,
+              child: const ColoredBox(color: Color(0xFF131629)),
+            ),
+            Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             // Skip sits on the same line on every page and the line keeps its
@@ -216,7 +228,7 @@ class _WelcomePageState extends State<WelcomePage>
                         child: TextButton(
                           onPressed: widget.onStart,
                           style: TextButton.styleFrom(
-                            foregroundColor: p.inkSecondary,
+                            foregroundColor: Colors.white,
                             minimumSize: const Size(0, 36),
                             padding: const EdgeInsets.symmetric(
                               horizontal: IqraSpace.s3,
@@ -225,7 +237,7 @@ class _WelcomePageState extends State<WelcomePage>
                           ),
                           child: Text(Tr.t(WelcomeCopy.skip),
                               style: t.labelLarge
-                                  ?.copyWith(color: p.inkSecondary)),
+                                  ?.copyWith(color: Colors.white70)),
                         ),
                       ),
                     ),
@@ -253,7 +265,7 @@ class _WelcomePageState extends State<WelcomePage>
                   AnimatedBuilder(
                     animation: _button,
                     builder: (BuildContext context, Widget? child) => Opacity(
-                      opacity: _index == 0 ? _button.value : 1.0,
+                      opacity: 1.0,
                       child: child,
                     ),
                     child: SizedBox(
@@ -279,6 +291,8 @@ class _WelcomePageState extends State<WelcomePage>
                 ],
               ),
             ),
+            ],
+            ),
           ],
         ),
       ),
@@ -291,86 +305,65 @@ class _WelcomePageState extends State<WelcomePage>
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color gold = IqraPageColors.gold(dark);
     final WelcomeSlide s = WelcomeCopy.slides[i];
-    // The whole block - medallion, headline, rule, subline - is centred in the
-    // space between the skip row and the button, so the air above and below it
-    // is shared instead of all of it pooling under the text.
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: WelcomeMetrics.gutter),
-      child: Center(
-        child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          FadeTransition(
-            opacity: _headFade,
-            child: Center(
-              child: Container(
-                width: WelcomeMetrics.medallion,
-                height: WelcomeMetrics.medallion,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: gold,
-                    width: WelcomeMetrics.medallionRing,
+    // The frame's page is one navy panel holding a gold mark and the headline,
+    // with the line under it on the page ground beneath: a card and its
+    // caption, not four centred items stacked in the middle of the screen.
+    return Column(
+      children: <Widget>[
+        Expanded(
+          flex: 50,
+          child: Container(
+            width: double.infinity,
+            padding:
+                const EdgeInsets.symmetric(horizontal: WelcomeMetrics.gutter),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                FadeTransition(
+                  opacity: _headFade,
+                  child: Icon(s.icon, size: 64, color: gold),
+                ),
+                const SizedBox(height: IqraSpace.s6),
+                FadeTransition(
+                  opacity: _headFade,
+                  child: Text(
+                    Tr.t(s.headline),
+                    textAlign: TextAlign.center,
+                    style: t.headlineMedium?.copyWith(
+                      height: 1.35,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                child: Icon(
-                  s.icon,
-                  size: WelcomeMetrics.medallionIcon,
-                  color: dark ? IqraDarkColors.ink : IqraLightColors.ink,
-                ),
-              ),
+              ],
             ),
           ),
-          const SizedBox(height: IqraSpace.s7),
-          FadeTransition(
-            opacity: _headFade,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.94, end: 1.0).animate(_headScale),
-              child: Text(
-                Tr.t(s.headline),
-                textAlign: TextAlign.center,
-                style: t.headlineMedium?.copyWith(height: 1.45, color: p.ink),
-              ),
-            ),
-          ),
-          const SizedBox(height: IqraSpace.s5),
-          // The gold hairline, drawn from the right leftwards, with the app's
-          // own diamond at its head. Its width is the ornament's, not the
-          // screen's: a rule that ran the full width under a narrower headline
-          // read as a divider between two things rather than as the mark under
-          // one.
-          Center(
-            child: SizedBox(
-              width: WelcomeMetrics.rule,
-              height: 12,
-              child: AnimatedBuilder(
-                animation: _rule,
-                builder: (BuildContext context, _) => CustomPaint(
-                  painter: _HairlinePainter(progress: _rule.value, color: gold),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: IqraSpace.s5),
-          AnimatedBuilder(
-            animation: _sub,
-            builder: (BuildContext context, Widget? child) => Opacity(
-              opacity: _sub.value,
-              child: Transform.translate(
-                offset: Offset(0, 10 * (1 - _sub.value)),
-                child: child,
-              ),
-            ),
-            child: Text(
-              Tr.t(s.subline),
-              textAlign: TextAlign.center,
-              style: t.titleMedium?.copyWith(color: p.inkSecondary),
-            ),
-          ),
-        ],
         ),
-      ),
+        Expanded(
+          flex: 50,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: WelcomeMetrics.gutter,
+              vertical: IqraSpace.s6,
+            ),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: AnimatedBuilder(
+                animation: _sub,
+                builder: (BuildContext context, Widget? child) =>
+                    Opacity(opacity: _sub.value, child: child),
+                child: Text(
+                  Tr.t(s.subline),
+                  textAlign: TextAlign.center,
+                  style: t.bodyMedium
+                      ?.copyWith(color: p.inkSecondary, height: 1.6),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
