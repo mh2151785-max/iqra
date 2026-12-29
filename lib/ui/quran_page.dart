@@ -18,7 +18,6 @@ import '../core/format.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/audio.dart';
-import '../data/page_lines.dart';
 import '../data/bookmarks.dart';
 import '../data/content.dart';
 import '../data/khatma.dart';
@@ -415,7 +414,7 @@ const double _kPageSideMarginShare = 0.042;
 /// 500 px in this face at size 20, so the shipped face is 21.6 px at 588, or
 /// 3.7% of the width. Ours was 5.5%, one and a half times the shipped size,
 /// which is why fifteen lines would not fit the printed page's proportion.
-const double _kPageGlyphShare = 0.037;
+const double _kPageGlyphShare = 0.0462;
 
 /// The longest line of the 604 pages of the print, in px, and the size it was
 /// measured at. Every other line in the book is shorter, so the face that makes
@@ -827,11 +826,6 @@ class _ReaderPageState extends State<ReaderPage> {
     // a page that has it is drawn from it, and one that does not yet is wrapped
     // and redrawn when it arrives. Awaiting it here held the whole reader
     // behind a 1.6 MB asset on every cold open.
-    PageLines.instance.load().then((_) {
-      if (mounted) setState(() {});
-    }).catchError((Object _) {
-      // Without it the page falls back to wrapping its text.
-    });
     if (!mounted) return;
     final int wanted = widget.page ??
         MushafLayout.instance.pageOfAyah(
@@ -2611,6 +2605,9 @@ MushafPageLayout mushafPageLayout({
   /// face from the widest line in the book. With it the pitch is not derived
   /// from the box at all: it is 2.58 faces, the print's own ratio.
   double? printPitch,
+  /// The pitch the page is set at when it is wrapped rather than laid on a
+  /// division: the shipped app's own leading, 2.58 faces.
+  double? fixedPitch,
 }) {
   final double size = base.fontSize ?? IqraMushafType.mushafFit.size;
   final double nominal = size * (base.height ?? 1.9);
@@ -2729,18 +2726,16 @@ MushafPageLayout mushafPageLayout({
   // A full page fills the paper; a short page keeps its own length.
   final double ceiling =
       (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) * size;
-  final double pitch =
-      cramped ? kMushafMinPitchRatio * size : math.min(natural, ceiling);
+  final double pitch = fixedPitch ??
+      (cramped ? kMushafMinPitchRatio * size : math.min(natural, ceiling));
   final double ratio = size <= 0 ? 0 : pitch / size;
-  // ignore: avoid_print
-  if (sections.length > 2) print('LAYOUT secs=${sections.length} size=$size fixed=$fixed textNominal=$textNominal lines=$lines usable=$usable natural=$natural pitch=$pitch cramped=$cramped height=$height');
   final TextStyle style = base.copyWith(height: ratio);
   final int capacity = pitch <= 0 ? 0 : ((height - fixed) / pitch).floor();
   // A page is legible while its leading stays at or above the floor the owner
   // set: a pitch under 1.5 x the glyph is cramped, and a page that cannot reach
   // it at this size is the page that decides the size for the whole mushaf.
-  final bool overflow = cramped;
   final double used = fixed + lines * pitch;
+  final bool overflow = fixedPitch != null ? used > height : cramped;
   // How far the page overruns the box when it is held at the legibility floor.
   // The old expression read 0 for every cramped page - it compared the natural
   // pitch against the floored one, which is always the tighter - so a page that
@@ -2880,27 +2875,7 @@ List<MushafSection> mushafSections({
   /// fifths of the book's; the span is scaled up to put it back where the
   /// print has it, and the page's strut is forced, so the leading does not move.
   double? markerSize,
-  /// The print's own line division for this page. When it is here the page is
-  /// drawn line by line, exactly as the print sets it, instead of being wrapped
-  /// - the only way the words land on the print's lines.
-  List<List<PrintSegment>>? print,
 }) {
-  if (print != null) {
-    return _sectionsFromPrint(
-      print: print,
-      tone: tone,
-      showNumbers: showNumbers,
-      numeral: numeral,
-      hasNote: hasNote,
-      surahName: surahName,
-      surahMeta: surahMeta,
-      highlightSurah: highlightSurah,
-      highlightAyah: highlightAyah,
-      highlightColor: highlightColor,
-      markerSize: markerSize,
-      ayahs: ayahs,
-    );
-  }
   final bySurah = <int, List<Ayah>>{};
   for (final a in ayahs) {
     (bySurah[a.surah] ??= <Ayah>[]).add(a);
@@ -3010,133 +2985,6 @@ List<MushafSection> mushafSections({
       showBand: begins,
       name: surahName(entry.key),
       meta: surahMeta == null ? null : surahMeta(entry.key, list.first.juz),
-      bismillah: bismillah,
-      spans: spans,
-      placeholders: placeholders,
-    )
-      ..litStart = litStart
-      ..litEnd = litEnd
-      ..hits.addAll(hits));
-  }
-  return out;
-}
-
-/// The page drawn from the print's own lines: one section per surah, the
-/// print's fifteen lines inside it, a forced break at every line's end.
-///
-/// Nothing here decides where a line ends. The break after each printed line is
-/// a newline in the run, so the page's shape is the book's shape rather than a
-/// wrap's approximation of it, and the size only has to make the longest line
-/// fit.
-List<MushafSection> _sectionsFromPrint({
-  required List<List<PrintSegment>> print,
-  required IqraPageTone tone,
-  required bool showNumbers,
-  required String Function(int) numeral,
-  required bool Function(int surah, int ayah) hasNote,
-  required String Function(int surah) surahName,
-  String Function(int surah, int juz)? surahMeta,
-  int? highlightSurah,
-  int? highlightAyah,
-  Color? highlightColor,
-  double? markerSize,
-  required List<Ayah> ayahs,
-}) {
-  // Which surahs begin on this page: they carry the band and the basmala.
-  final Map<int, Ayah> firstAyah = <int, Ayah>{};
-  for (final Ayah a in ayahs) {
-    if (a.ayah == 1) firstAyah[a.surah] = a;
-  }
-  // The print's lines, grouped by the surah that owns each line's first word.
-  final List<int> order = <int>[];
-  final Map<int, List<List<PrintSegment>>> bySurah =
-      <int, List<List<PrintSegment>>>{};
-  for (final List<PrintSegment> line in print) {
-    if (line.isEmpty) continue;
-    final int s = line.first.surah;
-    if (!bySurah.containsKey(s)) {
-      bySurah[s] = <List<PrintSegment>>[];
-      order.add(s);
-    }
-    bySurah[s]!.add(line);
-  }
-  final List<MushafSection> out = <MushafSection>[];
-  for (final int surah in order) {
-    final List<List<PrintSegment>> lines = bySurah[surah]!;
-    final bool begins = firstAyah.containsKey(surah);
-    final Ayah? opening = begins ? firstAyah[surah] : null;
-    final String? openingBasmala = opening?.bismillahText;
-    final bool firstAyahIsBasmala = openingBasmala != null &&
-        surah == 1 &&
-        _bare(opening!.text) == _bare(openingBasmala);
-    final String? bismillah = firstAyahIsBasmala ? null : openingBasmala;
-    final List<InlineSpan> spans = <InlineSpan>[];
-    final List<PlaceholderDimensions> placeholders = <PlaceholderDimensions>[];
-    final List<AyahHit> hits = <AyahHit>[];
-    int offset = 0;
-    int? litStart;
-    int? litEnd;
-    for (int li = 0; li < lines.length; li++) {
-      final List<PrintSegment> line = lines[li];
-      for (int si = 0; si < line.length; si++) {
-        final PrintSegment seg = line[si];
-        final bool lit = highlightSurah == seg.surah &&
-            highlightAyah == seg.ayah &&
-            highlightColor != null;
-        if (seg.isEnd) {
-          if (showNumbers) {
-            final String label = _arabicIndic(seg.ayah);
-            spans.add(TextSpan(
-              text: label,
-              style: TextStyle(
-                fontFamily: IqraFonts.mushaf,
-                color: IqraPageColors.goldFor(tone.page),
-                fontSize: markerSize,
-                height: 1.0,
-              ),
-            ));
-            offset += label.length;
-          }
-        } else if (seg.text.isNotEmpty) {
-          final int start = offset;
-          if (lit) litStart = offset;
-          spans.add(TextSpan(text: seg.text));
-          offset += seg.text.length;
-          if (lit) litEnd = offset;
-          hits.add(AyahHit(start, offset, seg.surah, seg.ayah));
-          if (hasNote(seg.surah, seg.ayah) && si == 0) {
-            spans.add(WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s1),
-                child: Icon(Icons.edit_note, size: 14, color: tone.marker),
-              ),
-            ));
-            placeholders.add(const PlaceholderDimensions(
-                size: Size(18, 18), alignment: PlaceholderAlignment.middle));
-            offset += 1;
-          }
-        }
-        // A word space between the segments that share a line, as the print has
-        // it: the medallion is already spaced by its own ring.
-        final bool more = si < line.length - 1;
-        if (more) {
-          spans.add(const TextSpan(text: ' '));
-          offset += 1;
-        }
-      }
-      // The print's break. Every line but the page's last ends here, so the
-      // wrap has nothing left to decide.
-      final bool last = li == lines.length - 1;
-      if (!last) {
-        spans.add(const TextSpan(text: '\n'));
-        offset += 1;
-      }
-    }
-    out.add(MushafSection(
-      showBand: begins,
-      name: surahName(surah),
-      meta: surahMeta == null ? null : surahMeta(surah, opening?.juz ?? 1),
       bismillah: bismillah,
       spans: spans,
       placeholders: placeholders,
@@ -3803,7 +3651,6 @@ class _PageFrameState extends State<_PageFrame> {
         // The chosen size scales the printed face: the smallest step is the
         // printed page's own face, and the four larger ones grow it. Without
         // this the size selector moved a number and nothing on the page.
-        final bool printed = PageLines.instance.of(widget.page) != null;
         final double stepScale =
             IqraMushafText.steps[Settings.instance.mushafStep].size /
                 IqraMushafText.steps.first.size;
@@ -3814,9 +3661,12 @@ class _PageFrameState extends State<_PageFrame> {
         // wrap into a sixteenth. The pitch is the print's 2.58 faces and the
         // page is fifteen of them, so the block is the same height on every
         // page and the page is centred in the frame instead of stretched to it.
-        double faceSize = printed
-            ? kPrintWidestLineRef * c.maxWidth / kPrintWidestLinePx
-            : MediaQuery.sizeOf(context).width * _kPageGlyphShare * stepScale;
+        // The face is the shipped app's own: measured off its page frame, the
+        // body of a letter is 4.6% of the screen's width - 18 dp on a 390 dp
+        // screen - and the leading is 2.58 faces. Its page carries thirteen to
+        // sixteen wrapped lines at that size, so no line count is imposed.
+        final double faceSize =
+            MediaQuery.sizeOf(context).width * _kPageGlyphShare * stepScale;
         final TextStyle fitted = IqraMushafText
             .fittedFor(c.maxWidth,
                 step: Settings.instance.mushafStep, color: tone.ink)
@@ -3824,7 +3674,7 @@ class _PageFrameState extends State<_PageFrame> {
         // The line pitch is the video's, not the font's default: 11.5% of the
         // width between one line's start and the next. Derived here so every
         // screen gets the same rhythm the printed page has.
-        final double pitch = MediaQuery.sizeOf(context).width * _kPageLinePitchShare;
+        final double pitch = faceSize * kPrintPitchOverGlyph;
         final TextStyle base = fitted.copyWith(
           height: (fitted.fontSize == null || fitted.fontSize == 0)
               ? fitted.height
@@ -3844,38 +3694,15 @@ class _PageFrameState extends State<_PageFrame> {
         final ShortPagePlacement place = widget.page == 1
             ? shortPagePlacement
             : ShortPagePlacement.top;
-        MushafPageLayout layout = mushafPageLayout(
+        final MushafPageLayout layout = mushafPageLayout(
           sections: sections,
           base: base,
           width: c.maxWidth,
           height: c.maxHeight,
           scaler: MediaQuery.textScalerOf(context),
           placement: place,
-          // The print's page is fifteen lines at the print's own pitch.
-          printLines: printed ? 15 : null,
-          printPitch: printed ? kPrintPitchOverGlyph * faceSize : null,
+          fixedPitch: pitch,
         );
-        // A screen shorter than the page takes the page down as one piece: the
-        // face and the pitch scale by the same factor, so the page keeps its
-        // proportion and still shows fifteen whole lines.
-        if (printed && layout.overflow && layout.needed > 0) {
-          final double k = c.maxHeight / layout.needed;
-          faceSize = faceSize * k;
-          final TextStyle shrunk = fitted.copyWith(fontSize: faceSize);
-          final TextStyle shrunkBase = shrunk.copyWith(
-            height: faceSize <= 0 ? 1.9 : (kPrintPitchOverGlyph * faceSize) / faceSize,
-          );
-          layout = mushafPageLayout(
-            sections: _sections(context, tone, shrunkBase),
-            base: shrunkBase,
-            width: c.maxWidth,
-            height: c.maxHeight,
-            scaler: MediaQuery.textScalerOf(context),
-            placement: place,
-            printLines: 15,
-            printPitch: kPrintPitchOverGlyph * faceSize,
-          );
-        }
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
           final Widget gap = SizedBox(height: layout.topGap);
@@ -3885,15 +3712,9 @@ class _PageFrameState extends State<_PageFrame> {
             flow.insert(0, gap);
           }
         }
-        // The page sits in the middle of the frame: equal paper above and
-        // below, which is where the printed page sits on a screen taller than
-        // the page itself.
-        final double topPad = layout.needed > 0
-            ? math.max(layout.topPad, (c.maxHeight - layout.needed) / 2)
-            : layout.topPad;
         final Widget page = ClipRect(
           child: Padding(
-            padding: EdgeInsets.only(top: topPad),
+            padding: EdgeInsets.only(top: layout.topPad),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: flow,
@@ -3959,7 +3780,6 @@ class _PageFrameState extends State<_PageFrame> {
       // print's lines at one screen size, and the page is fifteen lines on
       // every phone. Wrapping stays as the fallback for a page whose division
       // is not loaded yet.
-      print: PageLines.instance.of(widget.page),
     );
   }
 
