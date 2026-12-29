@@ -144,6 +144,8 @@ void main() {
     await sweep(tester, 'guide', const GuidePage());
     await sweep(tester, 'whatsnew', const WhatsNewPage());
     await sweep(tester, 'display', const DisplayPage());
+    await sweep(tester, 'quran', const QuranPage());
+    await sweep(tester, 'shell', const RootShell());
     await Settings.instance.setLanguage('ar');
   });
 }

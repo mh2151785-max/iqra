@@ -72,7 +72,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
           children: <Widget>[
             Row(
               children: <Widget>[
-                Text('القرآن', style: t.displaySmall),
+                Text(Tr.t('القرآن'), style: t.displaySmall),
                 const Spacer(),
                 // The frame puts the search beside the title rather than in
                 // the tile grid: it is a way into the book, not one of the
@@ -82,7 +82,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                 // «التطبيق القديم يوجد علامة حفظ وهذا خطأ، هو ليس صفحة قرآن
                 // لحفظها». Search is the only way in beside the title.
                 IconButton(
-                  tooltip: 'البحث',
+                  tooltip: Tr.t('البحث'),
                   onPressed: () => _push(context, const SearchPage()),
                   icon: const Icon(Icons.search, size: 24),
                 ),
@@ -119,7 +119,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                       ),
                       const SizedBox(width: IqraSpace.s2),
                       const Spacer(),
-                      Text('المصحف',
+                      Text(Tr.t('المصحف'),
                           style: t.labelSmall
                               ?.copyWith(color: context.midad.inkTertiary)),
                     ],
@@ -162,7 +162,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                       ),
                       const SizedBox(width: IqraSpace.s3),
                       Expanded(
-                        child: Text('تابع من صفحة ${s.n(s.lastPage)}',
+                        child: Text(
+                            Tr.t('تابع من صفحة {n}', <String, String>{
+                              'n': s.n(s.lastPage),
+                            }),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: IqraPair.title(context)),
@@ -179,31 +182,31 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
             const SizedBox(height: IqraSpace.s3),
             Row(
               children: <Widget>[
-                _tile(context, Icons.list_alt, 'الفهرس', p.prayerNext,
+                _tile(context, Icons.list_alt, Tr.t('الفهرس'), p.prayerNext,
                     () => _push(context, const IndexPage())),
                 const SizedBox(width: IqraSpace.s3),
-                _tile(context, Icons.search, 'البحث', p.prayerNext,
+                _tile(context, Icons.search, Tr.t('البحث'), p.prayerNext,
                     () => _push(context, const SearchPage())),
               ],
             ),
             const SizedBox(height: IqraSpace.s3),
             Row(
               children: <Widget>[
-                _tile(context, Icons.bookmark_border, 'العلامات', p.prayerNext,
+                _tile(context, Icons.bookmark_border, Tr.t('العلامات'), p.prayerNext,
                     () => _push(context, const BookmarksPage())),
                 const SizedBox(width: IqraSpace.s3),
-                _tile(context, Icons.edit_note, 'الملاحظات', p.prayerNext,
+                _tile(context, Icons.edit_note, Tr.t('الملاحظات'), p.prayerNext,
                     () => _push(context, const NotesPage())),
               ],
             ),
             const SizedBox(height: IqraSpace.s3),
             Row(
               children: <Widget>[
-                _tile(context, Icons.school_outlined, 'الحفظ', p.prayerNext,
+                _tile(context, Icons.school_outlined, Tr.t('الحفظ'), p.prayerNext,
                     () => _push(context, const HifzPage())),
               ],
             ),
-            SectionHeader('التلاوة'),
+            SectionHeader(Tr.t('التلاوة')),
             IqraCard(
               onTap: () => _push(context, const RecitersPage()),
               child: Row(
@@ -222,10 +225,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('القراء', style: t.titleLarge),
+                        Text(Tr.t('القراء'), style: t.titleLarge),
                         Text(
                           RecitationCatalogue.instance.complete.isEmpty
-                              ? 'جارٍ تحميل القائمة…'
+                              ? Tr.t('جارٍ تحميل القائمة…')
                               : '${Settings.instance.n(RecitationCatalogue.instance.complete.length)} تلاوة كاملة المصحف',
                           style: t.bodySmall,
                         ),
@@ -243,7 +246,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                 onPickReciter: () => _push(context, const RecitersPage()),
               ),
             ],
-            SectionHeader('الختمة'),
+            SectionHeader(Tr.t('الختمة')),
             IqraCard(
               onTap: () => _push(context, const KhatmaPage()),
               child: Row(
@@ -262,10 +265,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text('الختمة', style: t.titleLarge),
+                        Text(Tr.t('الختمة'), style: t.titleLarge),
                         Text(
                           !Khatma.instance.hasPlan
-                              ? 'لم تبدأ خطة بعد — ابدأ خطة'
+                              ? Tr.t('لم تبدأ خطة بعد — ابدأ خطة')
                               : 'عليك اليوم ${Settings.instance.n(Khatma.instance.todayRemaining)} صفحة · '
                                   'بقي ${dayCountPhrase(Khatma.instance.daysLeft, latin: Settings.instance.latinDigits)}',
                           style: t.bodySmall,
@@ -325,7 +328,7 @@ class IndexPage extends StatelessWidget {
     final p = context.midad;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الفهرس'),
+        title: Text(Tr.t('الفهرس')),
         actions: <Widget>[
           IconButton(
             tooltip: 'الأجزاء والأحزاب',
@@ -2085,7 +2088,7 @@ class _RecitersPageState extends State<RecitersPage> {
     // its timings, so every one highlights. Nothing to order, nothing to label.
     final List<Recitation> ordered = list;
     return Scaffold(
-      appBar: AppBar(title: const Text('القراء')),
+      appBar: AppBar(title: Text(Tr.t('القراء'))),
       body: all.isEmpty
           ? const EmptyState(
               icon: Icons.mic_none,
@@ -2222,7 +2225,7 @@ class BookmarksPage extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
-      appBar: AppBar(title: const Text('العلامات')),
+      appBar: AppBar(title: Text(Tr.t('العلامات'))),
       body: AnimatedBuilder(
         animation: Bookmarks.instance,
         builder: (context, _) {
