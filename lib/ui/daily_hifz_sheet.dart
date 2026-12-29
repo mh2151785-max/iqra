@@ -3,7 +3,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
-import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/content.dart';
 import '../data/daily_hifz.dart';

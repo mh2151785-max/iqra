@@ -29,8 +29,6 @@ import 'ui/shell.dart';
 import 'ui/welcome_page.dart';
 import 'ui/mushaf_pagination.dart';
 import 'ui/quran_page.dart' show cacheSurahNames;
-import 'ui/splash_page.dart';
-import 'ui/widgets.dart';
 import 'core/time_zone.dart';
 import 'data/hijri_date.dart';
 
