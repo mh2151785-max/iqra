@@ -106,15 +106,11 @@ class MorePage extends StatelessWidget {
               Tr.t('المصادر والتراخيص'),
               () => _push(context, const SourcesPage()),
             ),
-            // The shipped screen has the open-source licences as a row of its
-            // own, beside the sources: the page existed but nothing led to it
-            // from here.
-            _row(
-              context,
-              Icons.code_outlined,
-              Tr.t('تراخيص البرمجيات المفتوحة'),
-              () => _push(context, const LicencesPage()),
-            ),
+            // The open-source licences used to have a row of their own here,
+            // beside the sources. He asked for the package list to stop being
+            // part of the visible surface (30 December): it is a page a person
+            // reaches from «عن iqra», not a door on the More tab. The texts
+            // stay in the app and in the repository, unedited.
             // Privacy is a page about the app, so it is the last row of this
             // card. It used to have a section header of its own with one row
             // under it, which printed the word «الخصوصية» twice and gave the
@@ -1387,7 +1383,22 @@ class _AboutPageState extends State<AboutPage> {
               // that opens onto the page behind it is a loop, which is what he
               // described: About keeps its icon, name, version, description,
               // du'a, share button and copyright, and nothing else.
-              SizedBox(height: roomy ? IqraSpace.s6 : IqraSpace.s4),
+              SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),
+              // The one door to the licences. The texts are the same texts the
+              // app ships - nothing was removed - but the package list is no
+              // longer part of what a person sees while using the app.
+              Center(
+                child: TextButton.icon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LicencesPage(),
+                    ),
+                  ),
+                  icon: const Icon(Icons.code_outlined, size: 18),
+                  label: const Text('تراخيص البرمجيات المفتوحة'),
+                ),
+              ),
+              SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),
               const Center(child: _CopyrightLine()),
             ],
           );
