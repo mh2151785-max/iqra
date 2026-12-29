@@ -16,6 +16,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:iqra/core/settings.dart';
 import 'package:iqra/data/content.dart';
 import 'package:iqra/data/bookmarks.dart';
+import 'package:iqra/data/daily_hifz.dart';
 import 'package:iqra/data/khatma.dart';
 import 'package:iqra/data/notes.dart';
 import 'package:iqra/data/prayer.dart';
@@ -69,6 +70,9 @@ void main() {
     await Notes.instance.init();
     await Settings.instance.setReadingPosition(129, 6, 9);
     await loadSurahNames();
+    // The day's sheet would sit over the first tab and dim it; the shots are
+    // of the screens, not of the sheet.
+    await DailyHifz.instance.markShown(DateTime(2026, 12, 29, 7, 18));
   });
 
   Future<void> shoot(WidgetTester tester, String name, Widget screen,
@@ -89,12 +93,13 @@ void main() {
         home: scaffold ? Scaffold(body: screen) : screen,
       ),
     ));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 1200)));
-    // The screens read their counts and titles from futures; one more pump
-    // rebuilds them, so the shot shows real numbers instead of «…».
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
+    // The screens read their counts from the database; the futures need real
+    // time to settle, and each one needs a frame to show its result.
+    for (int i = 0; i < 3; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 600)));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
     await tester.runAsync(() async {
       final RenderRepaintBoundary b =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
