@@ -2706,6 +2706,10 @@ const double kMushafMinPitchRatio = 1.5;
 /// the paper. Below this the words stop reading as a mushaf page and start
 /// reading as a packed column, so the search takes the largest face that still
 /// keeps this much air between the lines.
+/// The print's own page carries fifteen lines. A page that draws more is set
+/// tighter rather than renumbered.
+const double kPrintLinesPerPage = 15;
+
 const double kShortPageMinLeading = 2.0;
 
 const double kMushafMaxFaceGrowth = 1.35;
@@ -2949,13 +2953,21 @@ MushafPageLayout mushafPageLayout({
   // is that the paper fills the screen while the face stays the printed one
   // («مش معنى إني طلبت الصفحة تبقى على كامل الشاشة يبقى الخط يكبر أوي كده ...
   // أنا طلب الخلفية بس»). Nothing here grows the face or spreads the lines.
-  final double pitch = fixedPitch ??
+  double pitch = fixedPitch ??
       (cramped
           ? kMushafMinPitchRatio * size
           : math.min(
               natural,
               (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) *
                   size));
+  // A page that draws more lines than the print's fifteen takes a tighter
+  // pitch rather than running under the recitation card. The page number is
+  // the print's and never changes; only the leading gives way, and only on the
+  // pages that need it (owner, 29 December: «صغّر الإيقاع شوية في الصفحات
+  // اللي فيها ١٦ سطر ... ومتعيدش ترقيم المصحف»).
+  if (fixedPitch != null && lines > kPrintLinesPerPage) {
+    pitch = math.min(fixedPitch, (height - fixed - 12) / lines);
+  }
   final double faceSize = size;
   final double pageLines = lines;
   final double ratio = faceSize <= 0 ? 0 : pitch / faceSize;
