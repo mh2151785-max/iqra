@@ -473,13 +473,12 @@ class _Dots extends StatelessWidget {
     final Color off = p.borderControl.withAlpha(70);
     // The frame's dots are 4dp with 16dp between centres and a 24dp capsule
     // for the page you are on. The row follows the app's direction, so the
-    // first page's dot is the rightmost one: that is where Arabic starts.
-    // The frame counts its pages from the left, even in Arabic: the capsule on
-    // the third page sits third from the left edge, and the parent measured it
-    // there. So the row is forced LTR instead of following the app's direction.
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: Row(
+    // first page's capsule is the rightmost one and the row travels leftwards
+    // as you go on - the owner's rule on 29 December: «النقط تمشي من اليمين
+    // للشمال، والنقطة النشطة في الآخر». The row used to be forced LTR, which
+    // put the capsule at the left end while the pages themselves began on the
+    // right, so the first screen showed its mark at the wrong end.
+    return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         for (int i = 0; i < count; i++) ...<Widget>[
@@ -496,7 +495,6 @@ class _Dots extends StatelessWidget {
           ),
         ],
       ],
-      ),
     );
   }
 }

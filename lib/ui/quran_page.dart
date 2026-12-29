@@ -158,8 +158,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                       // Arabic is the right-hand end, and it is a plain thin
                       // ring: the shipped card carries no ornament there.
                       Container(
-                        width: 52,
-                        height: 52,
+                        // 44 dp: the shipped card's ring measured 47.5 dp on a
+                        // 392 dp card, which is 43.4 dp on ours.
+                        width: 44,
+                        height: 44,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
@@ -167,7 +169,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                           border: Border.all(color: tone.marker, width: 1),
                         ),
                         child: Text(s.n(s.lastPage),
-                            style: t.titleMedium?.copyWith(
+                            style: t.bodyLarge?.copyWith(
                                 color: tone.ink,
                                 fontWeight: FontWeight.w400)),
                       ),
@@ -179,8 +181,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                             }),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: IqraPair.title(context)
-                                ?.copyWith(color: tone.ink)),
+                            // Ordinary weight at reading size, the way the
+                            // shipped card says it. Ours was bold and larger.
+                            style: t.bodyMedium?.copyWith(
+                                color: tone.ink, fontWeight: FontWeight.w400)),
                       ),
                       // The way in, said the way the shipped card says it: a
                       // chevron at the row's far end.
@@ -4349,55 +4353,109 @@ class SurahBand extends StatelessWidget {
   }
 }
 
-/// One line of the page the card opens, drawn in the mushaf's face. It is the
-/// card's whole point: a page number is a fact, a line of the page is the thing
-/// he was reading.
+/// The page the card opens, set as the printed page is set.
+///
+/// It is the card's whole point: a page number is a fact, two lines of the page
+/// are the thing he was reading.
 class _PageSlice extends StatelessWidget {
   const _PageSlice({required this.page, required this.empty});
   final int page;
   final bool empty;
 
+  /// About 5% of the card's own width, measured off the shipped card's frame on
+  /// 29 December: that card is 392 dp wide and sets its slice at 19 dp. A fixed
+  /// number ran off the edge on a narrow phone and grew past the card when the
+  /// system text size went up.
+  static const double _sizeRatio = 0.0497;
+
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final p = context.midad;
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPageTone tone = context.pageTone;
     if (empty) {
       return Text('لم تُسجّل موضعًا بعد',
-          style: t.bodySmall?.copyWith(color: context.pageTone.ink));
+          style: t.bodySmall?.copyWith(color: tone.ink));
     }
     return FutureBuilder<List<Ayah>>(
       future: Content.instance.ayahsOfPrintedPage(page),
       builder: (BuildContext c, AsyncSnapshot<List<Ayah>> snap) {
         final List<Ayah> rows = snap.data ?? const <Ayah>[];
         if (rows.isEmpty) {
-          return Text('صفحة ${Settings.instance.n(page)}', style: t.bodySmall);
+          return Text('صفحة ${Settings.instance.n(page)}',
+              style: t.bodySmall?.copyWith(color: tone.ink));
         }
-        // The slice is set on the card's own paper, so its ink is the paper's
-        // ink held back a little, not the app's secondary grey: on the cream
-        // page the grey reads as a smudge, and on the night page it vanishes.
-        //
-        // It reads as a slice of the printed page, so it carries the ayahs'
-        // own medallions - the mushaf face draws U+0660-U+0669 as the print's
-        // rosette - and it is set at the size the shipped card sets it, 19 dp
-        // over two lines. One ayah at 15 dp in grey was a caption, not a page.
-        final IqraPageTone tone = context.pageTone;
-        final TextStyle base = TextStyle(
-          fontFamily: IqraFonts.mushaf,
-          fontSize: 19,
-          height: 1.9,
-          color: tone.ink.withAlpha(235),
-        );
-        // No ayah medallions here: the shipped card's slice is plain running
-        // text, checked at 2.19 px/dp off its own frame on 29 December. The
-        // rosettes belong to the reader, not to this teaser.
-        final String line =
-            rows.take(3).map((Ayah a) => a.text).join(' ');
-        return Text(
-          line,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          textDirection: TextDirection.rtl,
-          style: base,
+        return LayoutBuilder(
+          builder: (BuildContext c, BoxConstraints box) {
+            final double w = box.maxWidth;
+            final double size = (w * _sizeRatio).clamp(14.0, 20.0);
+            // The slice is a picture of the page, so it takes only a little of
+            // the system's text scale. At 1.3 it grew past the card and cut a
+            // word in half, which the owner saw on 29 December.
+            final double scale =
+                MediaQuery.textScalerOf(c).scale(1).clamp(1.0, 1.1);
+            final TextScaler ts = TextScaler.linear(scale);
+            TextStyle style(double s) => TextStyle(
+                  fontFamily: IqraFonts.mushaf,
+                  fontSize: s,
+                  height: 1.9,
+                  color: tone.ink.withAlpha(235),
+                );
+
+            bool fits(String text, double s) {
+              final TextPainter tp = TextPainter(
+                text: TextSpan(text: text, style: style(s)),
+                textDirection: TextDirection.rtl,
+                maxLines: 2,
+                textScaler: ts,
+              )..layout(maxWidth: w);
+              final bool ok = !tp.didExceedMaxLines;
+              tp.dispose();
+              return ok;
+            }
+
+            int longestRun(List<String> words, double s) {
+              int lo = 0;
+              int hi = words.length;
+              while (lo < hi) {
+                final int mid = (lo + hi + 1) ~/ 2;
+                if (fits(words.take(mid).join(' '), s)) {
+                  lo = mid;
+                } else {
+                  hi = mid - 1;
+                }
+              }
+              return lo;
+            }
+
+            // Whole words only: the longest run of complete words that fits in
+            // two lines, found by halving. A word cut in half in scripture
+            // reads as a mistake, so the slice ends where a word ends even if
+            // that leaves room on the line.
+            final List<String> words = rows
+                .take(4)
+                .map((Ayah a) => a.text)
+                .join(' ')
+                .split(' ')
+                .where((String x) => x.isNotEmpty)
+                .toList();
+            double use = size;
+            int run = longestRun(words, use);
+            // Nothing worth reading fits at this size - a very narrow card or a
+            // very long first ayah: step the size down until it does.
+            while (run < 6 && use > 11) {
+              use -= 0.5;
+              run = longestRun(words, use);
+            }
+            return Text(
+              words.take(run).join(' '),
+              maxLines: 2,
+              softWrap: true,
+              overflow: TextOverflow.clip,
+              textDirection: TextDirection.rtl,
+              textScaler: ts,
+              style: style(use),
+            );
+          },
         );
       },
     );
