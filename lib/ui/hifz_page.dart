@@ -159,19 +159,34 @@ class HifzPage extends StatelessWidget {
   }
 }
 
-class _ItemCard extends StatelessWidget {
+class _ItemCard extends StatefulWidget {
   const _ItemCard({required this.item, this.showLateness = false});
   final HifzItem item;
   final bool showLateness;
 
   @override
+  State<_ItemCard> createState() => _ItemCardState();
+}
+
+class _ItemCardState extends State<_ItemCard> {
+  /// A range rests as one quiet line - the surah, its ayat and a gold badge
+  /// saying where it stands - and opens on a tap to show what can be done with
+  /// it. The shipped screen has it this way, and it is why a list of ranges
+  /// reads as a list rather than as a stack of forms.
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
+    final HifzItem item = widget.item;
+    final bool showLateness = widget.showLateness;
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     final s = Settings.instance;
     final int late = item.daysOverdue(Hifz.instance.today);
     final String name = surahNameFor(item.surah);
+    final bool gold = item.state == HifzState.learning;
     return IqraCard(
+      onTap: () => setState(() => _open = !_open),
       padding: const EdgeInsets.all(IqraSpace.s4h),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -182,10 +197,19 @@ class _ItemCard extends StatelessWidget {
                 child: Text('$name · ${_range(item, s)}', style: t.bodyLarge),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3, vertical: IqraSpace.s1),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: IqraSpace.s3, vertical: IqraSpace.s1),
                 decoration: BoxDecoration(
-                  color: p.surfaceSunken,
-                  borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                  // «قيد الحفظ» is the shipped screen's pale gold pill; the
+                  // other states keep the quiet ground.
+                  color: gold
+                      ? IqraPageColors.goldNight.withAlpha(38)
+                      : p.surfaceSunken,
+                  borderRadius: BorderRadius.circular(999),
+                  border: gold
+                      ? Border.all(
+                          color: IqraPageColors.goldNight.withAlpha(120))
+                      : null,
                 ),
                 // The chip says what is true now: an overdue range is due, not
                 // "memorised", even though that is what it was when it was last
@@ -193,11 +217,13 @@ class _ItemCard extends StatelessWidget {
                 // than one that is merely old.
                 child: Text(
                   late > 0 ? 'مستحق للمراجعة' : item.state.label,
-                  style: t.bodySmall,
+                  style: t.bodySmall?.copyWith(
+                      color: gold ? IqraPageColors.goldNight : null),
                 ),
               ),
             ],
           ),
+          if (_open) ...<Widget>[
           const SizedBox(height: 4),
           Text(
             <String>[
@@ -254,6 +280,7 @@ class _ItemCard extends StatelessWidget {
               ),
             ],
           ),
+          ],
         ],
       ),
     );
@@ -279,7 +306,7 @@ class _ItemCard extends StatelessWidget {
         ],
       ),
     );
-    if (ok == true) await Hifz.instance.remove(item.id);
+    if (ok == true) await Hifz.instance.remove(widget.item.id);
   }
 }
 
