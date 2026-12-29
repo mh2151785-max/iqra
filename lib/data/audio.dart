@@ -597,6 +597,11 @@ class AudioService extends ChangeNotifier {
     // player that has been started again since - by the next open of the
     // reader, or by a headless harness - that nothing is playing.
     _intent = null;
+    // The player is stopped, so the reported state is "not playing" too: with
+    // only the intent cleared, a harness that pinned the state read the last
+    // "playing" it was given and the bar came back on a screen that had just
+    // been told the recitation was over.
+    _debugPlaying = false;
     _durSub?.cancel();
     currentAyah = null;
     recitation = null;
