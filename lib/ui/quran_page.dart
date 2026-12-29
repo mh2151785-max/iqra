@@ -147,7 +147,9 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                   // words, and that one thing was most of why he said the
                   // rebuilt card «لا يشبه التطبيق القديم».
                   const _HubRule(),
-                  const SizedBox(height: IqraSpace.s3),
+                  // Air under the rule: at a large text size the slice's first
+                  // line sat against the rule and read as one more rule.
+                  const SizedBox(height: IqraSpace.s4),
                   // A slice of the page he stopped on, in the face the page
                   // itself is set in.
                   _PageSlice(page: s.lastPage, empty: s.lastSurah == null),

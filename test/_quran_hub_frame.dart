@@ -7,6 +7,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
+import 'package:characters/characters.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -88,6 +89,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
     await tester.pump(const Duration(milliseconds: 60));
 
+    // The card's own box, and every line of text inside it: the proof that no
+    // letter sits outside the card, which is what the owner saw on 29 Dec.
+    final Finder card = find.byWidgetPredicate(
+        (Widget w) => w.runtimeType.toString() == 'IqraCard');
+    final Rect cardRect = tester.getRect(card.first);
+    // ignore: avoid_print
+    print('CARD $name x ${cardRect.left.toStringAsFixed(1)}..${cardRect.right.toStringAsFixed(1)} '
+        'y ${cardRect.top.toStringAsFixed(1)}..${cardRect.bottom.toStringAsFixed(1)}');
+    for (final Element e in find
+        .descendant(of: card.first, matching: find.byType(Text))
+        .evaluate()) {
+      final Rect r = tester.getRect(find.byElementPredicate((Element x) => x == e));
+      final String txt = (e.widget as Text).data ?? '';
+      // ignore: avoid_print
+      print('  TEXT $name "${txt.characters.take(14)}" '
+          'x ${r.left.toStringAsFixed(1)}..${r.right.toStringAsFixed(1)} '
+          'y ${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)} '
+          '${r.left < cardRect.left - 0.01 || r.right > cardRect.right + 0.01 ? "OUTSIDE" : "inside"}');
+    }
     for (final String label in <String>['المصحف', 'تابع من صفحة ١٢٩']) {
       final Finder f = find.textContaining(label.replaceAll('١٢٩', ''));
       if (f.evaluate().isEmpty) continue;

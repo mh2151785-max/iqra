@@ -89,13 +89,16 @@ void main() {
 
     await shoot('page1');
 
-    // Advancing in an Arabic walkthrough: the finger travels right to left.
-    await tester.drag(find.byType(PageView), const Offset(-320, 0));
-    await tester.pump(const Duration(milliseconds: 900));
-    await shoot('page2');
-
-    await tester.drag(find.byType(PageView), const Offset(-320, 0));
-    await tester.pump(const Duration(milliseconds: 900));
-    await shoot('page3');
+    // In an Arabic walkthrough the pages begin at the right and the row of
+    // dots travels leftwards, so the finger moves right to go on.
+    for (int i = 2; i <= 4; i++) {
+      await tester.fling(find.byType(PageView), const Offset(320, 0), 1200);
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(seconds: 2));
+      // ignore: avoid_print
+      print('PAGE ${i - 1} -> index '
+          '${tester.widget<PageView>(find.byType(PageView)).controller!.page}');
+      await shoot('page$i');
+    }
   });
 }
