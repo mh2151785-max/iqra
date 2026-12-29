@@ -1331,7 +1331,7 @@ class _CategoryCard extends StatelessWidget {
                         // reference now.
                         Text(category.shownTitle,
                             style: t.titleMedium?.copyWith(
-                                fontSize: 18, height: 1.2)),
+                                fontSize: 18.75, height: 1.2)),
                         const SizedBox(height: 2),
                         Text(
                           items == null
