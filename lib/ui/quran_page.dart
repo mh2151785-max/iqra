@@ -212,7 +212,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         Text(
                           RecitationCatalogue.instance.complete.isEmpty
                               ? 'جارٍ تحميل القائمة…'
-                              : '${Settings.instance.n(RecitationCatalogue.instance.complete.length)} تلاوة · بث مباشر',
+                              : '${Settings.instance.n(RecitationCatalogue.instance.complete.length)} تلاوة كاملة المصحف',
                           style: t.bodySmall,
                         ),
                       ],

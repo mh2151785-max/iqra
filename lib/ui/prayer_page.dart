@@ -1451,7 +1451,7 @@ class _PrayerAyahCard extends StatelessWidget {
 String adhanModeLabel(AdhanMode m) => switch (m) {
   AdhanMode.silent => Tr.t('صامت'),
   AdhanMode.vibrate => Tr.t('هزاز'),
-  AdhanMode.adhan => Tr.t('أذان'),
+  AdhanMode.adhan => Tr.t('تكبير'),
 };
 
 IconData adhanModeIcon(AdhanMode m) => switch (m) {

@@ -232,6 +232,7 @@ class Tr {
     'أحسنت بارك الله فيك': 'Well done, may Allah bless you',
     'أدِر الهاتف حتى تأتي الكعبة تحت المؤشر': 'Turn the phone until the Kaaba is under the marker',
     'أذان': 'Adhan',
+    'تكبير': 'Takbir',
     'أذكار الصباح': 'Morning adhkar',
     'أذكار المساء': 'Evening adhkar',
     'أنت غير مستثنى من تحسين البطارية — النظام قد يؤخّر التنبيه أو يمنعه.': 'This app is not exempt from battery optimisation — the system may delay or block the notification.',

@@ -1125,7 +1125,8 @@ class _AboutPageState extends State<AboutPage> {
               SizedBox(height: roomy ? IqraSpace.s3 : IqraSpace.s2),
               Text(
                 'تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، '
-                'يعمل دون اتصال في وظائفه الأساسية، ويحفظ بياناتك على جهازك.',
+                'يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك — '
+                'ومفيش حاجة بتخرج منه إلا البلاغ اللي بتبعته بنفسك.',
                 style: t.bodySmall?.copyWith(height: 1.5),
               ),
               SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),
