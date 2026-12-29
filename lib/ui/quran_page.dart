@@ -1606,7 +1606,7 @@ class _AyahPanelState extends State<AyahPanel> {
                     child: Text(
                       a.text,
                       textDirection: TextDirection.rtl,
-                      textAlign: TextAlign.right,
+                      textAlign: TextAlign.justify,
                       style: IqraMushafText.at(s.mushafStep, color: p.ink),
                     ),
                   ),
@@ -2817,7 +2817,7 @@ MushafPageLayout mushafPageLayout({
     for (final MushafSection sec in secs) {
       final TextPainter tp = TextPainter(
         text: TextSpan(children: sec.spans, style: st),
-        textAlign: TextAlign.right,
+        textAlign: TextAlign.justify,
         textDirection: TextDirection.rtl,
         textScaler: scaler,
         strutStyle: mushafStrut(st),
@@ -2862,7 +2862,7 @@ MushafPageLayout mushafPageLayout({
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(children: sec.spans, style: base),
-      textAlign: TextAlign.right,
+      textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
       textScaler: scaler,
       strutStyle: mushafStrut(base),
@@ -3300,7 +3300,7 @@ double mushafPageHeight(
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(children: sec.spans, style: style),
-      textAlign: TextAlign.right,
+      textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
       textScaler: scaler,
       strutStyle: mushafStrut(style),
@@ -3491,7 +3491,7 @@ class AyahHighlightPainter extends CustomPainter {
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(children: spans, style: style),
-      textAlign: TextAlign.right,
+      textAlign: TextAlign.justify,
       textDirection: TextDirection.rtl,
       strutStyle: mushafStrut(style),
       textHeightBehavior: const TextHeightBehavior(),
@@ -3997,7 +3997,14 @@ class _PageFrameState extends State<_PageFrame> {
         // this reader used to copy that, which left a dead band of paper over
         // the words; the owner's decision on 29 December is that the page fills
         // the screen («الصفحة تملأ الشاشة، النص يبدأ من أعلى هامش الصفحة»).
-        const ShortPagePlacement place = ShortPagePlacement.top;
+        // Page 1 is the print's own composed page: الفاتحة sits in the middle
+        // of the paper with its head above it, not pinned to the top line
+        // (owner, 29 December: «الفاتحة تبدأ من منتصف الصفحة زي المصحف»). Every
+        // other page is anchored to the top line, because a hafiz reads by
+        // position.
+        final ShortPagePlacement place = widget.page == 1
+            ? ShortPagePlacement.centreBelowBand
+            : ShortPagePlacement.top;
         final MushafPageLayout layout = mushafPageLayout(
           sections: sections,
           base: base,
@@ -4128,7 +4135,7 @@ class _PageFrameState extends State<_PageFrame> {
         style: style,
         strutStyle: mushafStrut(style),
         textHeightBehavior: const TextHeightBehavior(),
-        textAlign: TextAlign.right,
+        textAlign: TextAlign.justify,
         textDirection: TextDirection.rtl,
       );
       // The tap must resolve against THIS run's own paragraph. Handing the
