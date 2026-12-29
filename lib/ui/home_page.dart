@@ -82,13 +82,47 @@ class _HomePageState extends State<HomePage> {
             ),
             children: <Widget>[
               const _UpdateLine(),
-              // The header is one line: the moon that switches the theme, on
-              // the far side. The date line and the greeting are gone - the
-              // owner asked for both («شيل الهيرو وشريط التاريخ»), and the old
-              // app's home opens with the times.
               Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        // No greeting here. Muslims greet with السلام عليكم
+                        // ورحمة الله وبركاته, which does not fit this header,
+                        // and a shortened one is worse than none: the header
+                        // starts with the date and the next prayer.
+                        Builder(
+                          builder: (BuildContext context) {
+                            final HijriDate hd = HijriService.instance.dateOf(
+                              now,
+                            );
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                // No «محسوب»: the word is the app talking about
+                                // its own arithmetic, and he read it as noise in
+                                // a header that is only meant to say the day
+                                // («يجب إزالة كلمة محسوب أيضًا، ليس لها معنى
+                                // للمستخدم», 29 December). The distinction still
+                                // lives on the date screen, where it can be read
+                                // in full.
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Text(
+                                    key: titleKey,
+                                    '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
+                                    style: t.bodySmall,
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
                   // The moon was decoration with no behaviour. It now does
                   // what it looks like: switches the app between light and
                   // dark, and remembers the choice.
@@ -129,16 +163,28 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
               const SizedBox(height: IqraSpace.s4),
-              // The countdown card is the prayer screen's, not the home's: the
-              // old app has no countdown on the home screen, and its home opens
-              // with the times strip (owner, 29 December: «الكارد ده مكانه صفحة
-              // الصلاة ... الرئيسية هتترتب زي القديم (شريط المواقيت أول
-              // حاجة)»). The hero still lives on the prayer page, where it
-              // always was.
+              if (_loading)
+                const SizedBox(height: 150)
+              else
+                PrayerHero(
+                  label: Tr.t(next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة'),
+                  name: next == null ? '' : Tr.t(next.slot.ar),
+                  timeText: next == null
+                      ? ''
+                      : fmtTimeZoned(next.at, latin: latin),
+                  ringText: fmtRemaining(remaining, latin: latin),
+                  progress: pr.progress(),
+                  onTap: () => RootShellJump.toPrayer(context),
+                  emptyMessage: next == null
+                      ? (pr.error != null
+                            ? Tr.t('تعذّر حساب المواقيت')
+                            : Tr.t('لم يُحدَّد الموقع'))
+                      : null,
+                  onEmptyAction: () => RootShellJump.toPrayer(context),
+                ),
               const SizedBox(height: IqraSpace.s3),
               if (pr.today.isNotEmpty)
                 PrayerStrip(
-                  key: titleKey,
                   times: {for (final e in pr.today.entries) e.key.key: e.value},
                   current: current?.key,
                   next: next?.slot.key ?? '',
@@ -159,12 +205,12 @@ class _HomePageState extends State<HomePage> {
               // way its notification does: «آية صلاة المغرب». A fixed
               // «آية الصلاة» over a verse that changes five times a day was
               // the one thing on this screen that never moved.
+              // The old app's own line over the verse: «آية اليوم — تتبدل مع
+              // وقتك». Ours named the prayer the verse came with, which is a
+              // fact about our implementation, not the app's own heading
+              // (owner's frame of the shipped home, 29 December).
               SectionHeader(
-                Tr.t('آية صلاة {slot}', <String, String>{
-                  'slot': Tr.t(
-                    slotTitle(slotFor(now, PrayerService.instance.today)),
-                  ),
-                }),
+                Tr.t('آية اليوم — تتبدل مع وقتك'),
               ),
               HomeAyahSection(now: now),
               const SizedBox(height: IqraSpace.s3),
