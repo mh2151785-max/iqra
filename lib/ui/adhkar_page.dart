@@ -11,6 +11,7 @@ import '../data/content.dart';
 import 'widgets.dart';
 import 'direction.dart';
 import 'dart:async';
+import 'dart:math' as math;
 
 /// The book prints its own number at the head of each entry, in one of four
 /// shapes the source mixes freely: `75-(1)`, `22- (1)`, `21-(()`, and an entry
@@ -859,6 +860,7 @@ class _TasbihPageState extends State<TasbihPage> {
                 Text(Tr.t('الذكر'), style: t.labelMedium?.copyWith(color: p.inkTertiary)),
                 const SizedBox(height: 8),
                 Wrap(
+                  key: const ValueKey<String>('tasbih-dhikr-choices'),
                   spacing: 8,
                   runSpacing: 8,
                   alignment: WrapAlignment.center,
@@ -928,6 +930,31 @@ class _TasbihPageState extends State<TasbihPage> {
                         onTap: () => s.setTasbih(s.tasbihDhikr, s.tasbihCount, 99),
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                // The three shapes he asked for on 26 December. They add to
+                // the counter, not replace it: the first one is the disc the
+                // app already opens with.
+                Text(Tr.t('الشكل'), style: t.labelMedium?.copyWith(color: p.inkTertiary)),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    for (final (int i, String name) in <String>[
+                      'دائرة',
+                      'بارزة',
+                      'خرزات',
+                    ].indexed) ...<Widget>[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: IqraPill(
+                          stretch: true,
+                          label: Tr.t(name),
+                          selected: s.tasbihShape == i,
+                          onTap: () => s.tasbihShape = i,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ],
@@ -1053,12 +1080,60 @@ class _TasbihPageState extends State<TasbihPage> {
                                     ),
                                   ),
                           ),
+                          // The beads sit outside the disc, under it in the
+                          // stack, so the count stays the loudest thing on the
+                          // screen in all three shapes.
+                          if (s.tasbihShape == 2)
+                            SizedBox(
+                              width: 236,
+                              height: 236,
+                              child: CustomPaint(
+                                painter: _BeadRing(
+                                  count: s.tasbihCount,
+                                  target: s.tasbihTarget,
+                                  ink: p.prayerNext,
+                                  empty: p.hairline,
+                                  reached: reached ? p.success : p.prayerNext,
+                                ),
+                              ),
+                            ),
                           Container(
                             width: 196,
                             height: 196,
                             decoration: BoxDecoration(
                               color: p.prayerNext,
                               shape: BoxShape.circle,
+                              // Shape 1 is the same disc with a light on it:
+                              // a gradient down the face and a shadow under
+                              // the rim, which is the whole of "3D" here - no
+                              // image, no second asset, nothing to go stale.
+                              gradient: s.tasbihShape == 1
+                                  ? LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: <Color>[
+                                        Color.lerp(p.prayerNext, Colors.white, 0.28)!,
+                                        p.prayerNext,
+                                        Color.lerp(p.prayerNext, Colors.black, 0.18)!,
+                                      ],
+                                      stops: const <double>[0.0, 0.55, 1.0],
+                                    )
+                                  : null,
+                              boxShadow: s.tasbihShape == 1
+                                  ? <BoxShadow>[
+                                      BoxShadow(
+                                        color: p.prayerNext.withValues(alpha: 0.45),
+                                        blurRadius: 28,
+                                        offset: const Offset(0, 14),
+                                      ),
+                                      BoxShadow(
+                                        color: Colors.white.withValues(alpha: 0.35),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, -5),
+                                        spreadRadius: -4,
+                                      ),
+                                    ]
+                                  : null,
                             ),
                             alignment: Alignment.center,
                             // A lone ٠ is a dot in Arabic: before the first
@@ -1325,4 +1400,44 @@ class _CategoryCard extends StatelessWidget {
       },
     );
   }
+}
+
+/// The ring of beads around the counter, for the bead shape. One lap is the
+/// goal when there is one, thirty-three otherwise: a lap is a lap, and a bead
+/// that never fills is a bead nobody can read.
+class _BeadRing extends CustomPainter {
+  const _BeadRing({
+    required this.count,
+    required this.target,
+    required this.ink,
+    required this.empty,
+    required this.reached,
+  });
+  final int count;
+  final int target;
+  final Color ink;
+  final Color empty;
+  final Color reached;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final int lap = target > 0 ? target : 33;
+    final int filled = count % lap == 0 && count > 0 ? lap : count % lap;
+    const int beads = 33;
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    final double r = size.width / 2 - 7;
+    final Paint paint = Paint()..style = PaintingStyle.fill;
+    for (int i = 0; i < beads; i++) {
+      // From the top, clockwise, so the first bead is where a thumb starts.
+      final double a = -math.pi / 2 + (2 * math.pi * i / beads);
+      final Offset o = c + Offset(math.cos(a) * r, math.sin(a) * r);
+      final bool on = i < (filled * beads / lap).round();
+      paint.color = on ? (count >= lap && target > 0 ? reached : ink) : empty;
+      canvas.drawCircle(o, on ? 6.5 : 5.5, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_BeadRing old) =>
+      old.count != count || old.target != target || old.ink != ink;
 }

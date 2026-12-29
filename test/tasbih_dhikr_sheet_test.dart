@@ -83,6 +83,15 @@ void main() {
           of: find.byType(BottomSheet), matching: find.byType(IqraPill)))
       .toList();
 
+  /// The dhikr choices alone. The sheet also carries the target row and the
+  /// counter's shape row, and a shape is marked the same way a dhikr is -
+  /// counting every marked pill made a second group look like a second dhikr.
+  List<IqraPill> dhikrPills(WidgetTester tester) => tester
+      .widgetList<IqraPill>(find.descendant(
+          of: find.byKey(const ValueKey<String>('tasbih-dhikr-choices')),
+          matching: find.byType(IqraPill)))
+      .toList();
+
   testWidgets('with no dhikr chosen the sheet draws nothing empty',
       (WidgetTester tester) async {
     await Settings.instance.setTasbih('', 0, 0);
@@ -98,9 +107,8 @@ void main() {
     // dhikr list is.
     final IqraPill none = all.firstWhere((IqraPill p) => p.label == 'بدون ذكر');
     expect(none.selected, isTrue);
-    final List<IqraPill> dhikrSelected = all
-        .where((IqraPill p) => p.selected && p.label != 'بدون هدف')
-        .toList();
+    final List<IqraPill> dhikrSelected =
+        dhikrPills(tester).where((IqraPill p) => p.selected).toList();
     expect(dhikrSelected.length, 1,
         reason: 'exactly one dhikr choice is marked, not a blank one beside it');
     expect(dhikrSelected.single.label, 'بدون ذكر');
@@ -114,9 +122,8 @@ void main() {
     for (final IqraPill p in all) {
       expect(p.label.trim(), isNotEmpty);
     }
-    final List<IqraPill> dhikrSelected = all
-        .where((IqraPill p) => p.selected && p.label != 'بدون هدف')
-        .toList();
+    final List<IqraPill> dhikrSelected =
+        dhikrPills(tester).where((IqraPill p) => p.selected).toList();
     expect(dhikrSelected.length, 1);
     expect(dhikrSelected.single.label, 'ذكري الخاص');
     // The presets are still there, unselected.

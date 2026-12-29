@@ -581,6 +581,17 @@ class Settings extends ChangeNotifier {
   int get tasbihCount => _tasbihCountMem ?? _p.getInt('tasbihCount') ?? 0;
   int get tasbihTarget => _p.getInt('tasbihTarget') ?? 0;
 
+  /// How the counter is drawn. 0 is the flat disc the shipped build shows,
+  /// 1 is the same disc raised off the screen, 2 is a ring of beads around it.
+  /// The shapes were asked for on 26 December as additions, so the flat disc
+  /// stays the default: the app opens looking the way it is remembered, and
+  /// the other two are a choice in the picker.
+  int get tasbihShape => _p.getInt('tasbihShape') ?? 0;
+  set tasbihShape(int v) {
+    _p.setInt('tasbihShape', v);
+    notifyListeners();
+  }
+
   /// Whether a tap on the counter answers with a haptic tick or with nothing.
   /// Some people count in a quiet room and a buzz is the thing they came to
   /// avoid; others count in their pocket and the tick is the only feedback.
