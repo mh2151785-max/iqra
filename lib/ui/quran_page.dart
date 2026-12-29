@@ -2813,7 +2813,7 @@ MushafPageLayout mushafPageLayout({
     for (final MushafSection sec in secs) {
       final TextPainter tp = TextPainter(
         text: TextSpan(children: sec.spans, style: st),
-        textAlign: TextAlign.justify,
+        textAlign: TextAlign.right,
         textDirection: TextDirection.rtl,
         textScaler: scaler,
         strutStyle: mushafStrut(st),
@@ -2858,7 +2858,7 @@ MushafPageLayout mushafPageLayout({
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(children: sec.spans, style: base),
-      textAlign: TextAlign.justify,
+      textAlign: TextAlign.right,
       textDirection: TextDirection.rtl,
       textScaler: scaler,
       strutStyle: mushafStrut(base),
@@ -3295,7 +3295,7 @@ double mushafPageHeight(
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(children: sec.spans, style: style),
-      textAlign: TextAlign.justify,
+      textAlign: TextAlign.right,
       textDirection: TextDirection.rtl,
       textScaler: scaler,
       strutStyle: mushafStrut(style),
@@ -3486,7 +3486,7 @@ class AyahHighlightPainter extends CustomPainter {
     }
     final TextPainter tp = TextPainter(
       text: TextSpan(children: spans, style: style),
-      textAlign: TextAlign.justify,
+      textAlign: TextAlign.right,
       textDirection: TextDirection.rtl,
       strutStyle: mushafStrut(style),
       textHeightBehavior: const TextHeightBehavior(),
@@ -4124,7 +4124,7 @@ class _PageFrameState extends State<_PageFrame> {
         style: style,
         strutStyle: mushafStrut(style),
         textHeightBehavior: const TextHeightBehavior(),
-        textAlign: TextAlign.justify,
+        textAlign: TextAlign.right,
         textDirection: TextDirection.rtl,
       );
       // The tap must resolve against THIS run's own paragraph. Handing the

@@ -2,6 +2,7 @@
 // keeps its stack and scroll when you leave it. The tab bar is the Midad bar:
 // 23 dp glyph, 11 sp label, and the accent indicator hanging from the top
 // hairline rather than colliding with the label.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -62,6 +63,20 @@ class _RootShellState extends State<RootShell> {
     // tomorrow.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
+      // Web harness only: `?page=N` opens the mushaf at that page, so a review
+      // can look at any page without a gesture the browser cannot make. The
+      // shipped app never carries this parameter; on a phone Uri.base has no
+      // query string and the branch never runs.
+      if (kIsWeb) {
+        final String? raw = Uri.base.queryParameters['page'];
+        final int? page = raw == null ? null : int.tryParse(raw);
+        if (page != null && page > 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          if (!mounted) return;
+          await openReader(context, page: page);
+          return;
+        }
+      }
       await maybeShowDailyHifz(context);
     });
     _lastTab = RootShell.tab.value;
