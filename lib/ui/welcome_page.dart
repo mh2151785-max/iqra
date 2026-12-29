@@ -25,11 +25,11 @@ import '../core/strings.dart';
 /// height, one mark size.
 class WelcomeMetrics {
   /// The diameter of one page dot.
-  static const double dot = 8;
+  static const double dot = 10;
 
   /// The width of the dot for the page you are on: a pill, not a dot, so the
   /// current page reads at a glance and the others stay quiet.
-  static const double dotActive = 18;
+  static const double dotActive = 28;
 
   const WelcomeMetrics._();
 
@@ -303,7 +303,9 @@ class _WelcomePageState extends State<WelcomePage>
     final TextTheme t = Theme.of(context).textTheme;
     final IqraPalette p = context.midad;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final Color gold = IqraPageColors.gold(dark);
+    // The mark sits on the deck's dark field in every theme, so it takes the
+    // night gold: the light one is a print gold and goes dull on navy.
+    final Color gold = IqraPageColors.goldNight;
     final WelcomeSlide s = WelcomeCopy.slides[i];
     // The frame's page is one navy panel holding a gold mark and the headline,
     // with the line under it on the page ground beneath: a card and its
@@ -321,7 +323,7 @@ class _WelcomePageState extends State<WelcomePage>
               children: <Widget>[
                 FadeTransition(
                   opacity: _headFade,
-                  child: Icon(s.icon, size: 64, color: gold),
+                  child: Icon(s.icon, size: 76, color: gold),
                 ),
                 const SizedBox(height: IqraSpace.s6),
                 FadeTransition(
@@ -330,6 +332,7 @@ class _WelcomePageState extends State<WelcomePage>
                     Tr.t(s.headline),
                     textAlign: TextAlign.center,
                     style: t.headlineMedium?.copyWith(
+                      fontSize: 24,
                       height: 1.35,
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
