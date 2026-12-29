@@ -1,4 +1,5 @@
 // Home: the dashboard. Six blocks, and every one of them opens the real screen.
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -70,7 +71,13 @@ class _HomePageState extends State<HomePage> {
 
         return SafeArea(
           bottom: false,
-          child: ListView(
+          child: ScrollConfiguration(
+            // The web harness photographs this screen; the browser's own
+            // scrollbar is not part of the app and was showing along the left
+            // edge of every capture.
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(scrollbars: !kIsWeb),
+            child: ListView(
             // The last row of cards used to end under the navigation bar: the
             // list had no foot, so «المسبحة» and «أذكار المساء» were cut by the
             // bar (owner, 29 December). The strip is 80 dp and the bar sits on
@@ -511,6 +518,7 @@ class _HomePageState extends State<HomePage> {
               ),
               const SizedBox(height: IqraSpace.s7),
             ],
+            ),
           ),
         );
       },

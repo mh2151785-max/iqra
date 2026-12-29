@@ -39,6 +39,11 @@ class PrayerService extends ChangeNotifier {
   static DateTime Function() clock = appNow;
   Map<PrayerSlot, DateTime> today = const {};
   Map<PrayerSlot, DateTime> tomorrow = const {};
+  /// Yesterday's times, kept for one reason: between midnight and Fajr nothing
+  /// has started today, so the card's arc had no "from" and drew as a plain
+  /// circle (owner, 30 December). The night's window runs from yesterday's
+  /// Isha to today's Fajr.
+  Map<PrayerSlot, DateTime> yesterday = const {};
   String? error;
 
   /// The clock, read live on every call. A stored copy of the moment was the
@@ -155,6 +160,16 @@ class PrayerService extends ChangeNotifier {
       final t = PrayerTimes(coords, DateComponents.from(todayDate), params);
       final tm = PrayerTimes(
           coords, DateComponents.from(todayDate.add(const Duration(days: 1))), params);
+      final PrayerTimes ym = PrayerTimes(coords,
+          DateComponents.from(todayDate.subtract(const Duration(days: 1))), params);
+      yesterday = {
+        PrayerSlot.fajr: ym.fajr,
+        PrayerSlot.sunrise: ym.sunrise,
+        PrayerSlot.dhuhr: ym.dhuhr,
+        PrayerSlot.asr: ym.asr,
+        PrayerSlot.maghrib: ym.maghrib,
+        PrayerSlot.isha: ym.isha,
+      };
       today = {
         PrayerSlot.fajr: t.fajr,
         PrayerSlot.sunrise: t.sunrise,
@@ -176,6 +191,7 @@ class PrayerService extends ChangeNotifier {
       error = e.toString();
       today = const {};
       tomorrow = const {};
+      yesterday = const {};
     }
     notifyListeners();
   }
@@ -255,7 +271,10 @@ class PrayerService extends ChangeNotifier {
   double progress() {
     final n = next();
     final c = _lastStarted();
-    final from = c == null ? today[PrayerSlot.fajr] : today[c];
+    // Before Fajr nothing has started today; the window then began at
+    // yesterday's Isha, so the arc measures the night instead of collapsing to
+    // zero.
+    final from = c != null ? today[c] : yesterday[PrayerSlot.isha];
     if (from == null) return 0;
     final total = n.at.difference(from).inSeconds;
     if (total <= 0) return 0;
