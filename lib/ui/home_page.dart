@@ -585,7 +585,7 @@ class _UpdateLine extends StatelessWidget {
                 Icon(Icons.system_update_alt, size: 18, color: p.accent),
                 const SizedBox(width: IqraSpace.s2),
                 Expanded(
-                  child: Text(Tr.t('فيه نسخة جديدة من التطبيق'), style: t.bodySmall),
+                  child: Text(Tr.t('صدرت نسخة جديدة من التطبيق'), style: t.bodySmall),
                 ),
                 TextButton(
                   onPressed: () => openLink(UpdateCheck.downloadUrl),

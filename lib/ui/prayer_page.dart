@@ -2884,7 +2884,7 @@ class _BatteryCard extends StatelessWidget {
       // promise the alert lands on time, and the card's own settings button is
       // the way out.
       line = Tr.t(
-          'تعذّر قراءة حالة تحسين البطارية — يعني مش مضمون إن التنبيه يوصل في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».');
+          'تعذّر قراءة حالة تحسين البطارية، فليس مضمونًا وصول التنبيه في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».');
     } else if (!n.ignoringOptimizations) {
       line = Tr.t('أنت غير مستثنى من تحسين البطارية — النظام قد يؤخّر التنبيه أو يمنعه.');
     } else if (n.backgroundRestricted) {

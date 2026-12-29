@@ -268,7 +268,7 @@ class Tr {
         'Silent: a notification with no sound and no vibration. Vibrate: vibration without sound. Adhan: the call is heard when the time arrives.',
     'الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى تسمح بها من البطاقة أعلاه.':
         'Notifications are off: what you choose here is saved, and nothing arrives until you allow them from the card above.',
-    'تعذّر قراءة حالة تحسين البطارية — يعني مش مضمون إن التنبيه يوصل في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».':
+    'تعذّر قراءة حالة تحسين البطارية، فليس مضمونًا وصول التنبيه في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».':
         'Battery optimisation could not be read — the alert is not guaranteed on time. Exclude the app by hand from «Battery settings».',
     // The screen chrome the English sweep found still Arabic on 29 December:
     // the More page's groups, the alerts page's own headings and the prayer
@@ -278,7 +278,7 @@ class Tr {
     'التنبيهات والصلاة': 'Alerts and prayer',
     'القراءة': 'Reading',
     'بياناتك': 'Your data',
-    'آيه الجديد': "What's new",
+    'ما الجديد في هذا الإصدار': "What's new",
     'عن iqra': 'About iqra',
     'حالة الإشعارات': 'Notification status',
     'لم يستجب النظام للسؤال — أعد الفحص': 'The system did not answer — check again',
@@ -301,7 +301,7 @@ class Tr {
     'الختمة': 'Khatma',
     'متأخر يومًا': 'One day late',
     'متأخر يومين': 'Two days late',
-    'وإذا كان عندك أكثر من نطاق مستحق سألك عنها كلها في جلسة واحدة، ويقول لك كم بقي منها.':
+    'وإذا كان لديك أكثر من نطاق مستحق سألك عنها كلها في جلسة واحدة، ويخبرك بكم الباقي منها.':
         'If more than one range is due, the app asks you about all of them in one sitting and tells you how many are left.',
     'تضيف ما تحفظه، ويسألك عنه بعد يوم، ثم يبعد.': 'You add what you are memorising; the app asks you about it a day later, then less often.',
     'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها.': 'You add a surah and the ayat you are memorising, and it appears in the list with its date.',
@@ -323,12 +323,10 @@ class Tr {
     'سيُسجَّل: {s} {r} · {n} آيات · أول مراجعة غدًا': 'Will be saved: {s} {r} · {n} ayat · first review tomorrow',
     'آخر سؤال {d}': 'Last asked {d}',
     'حفظته': 'I have memorised it',
-    'محتاج أراجعه': 'I need to review it',
-    'خلصت': 'Done',
-    'مراجعة واحدة النهارده.': 'One review today.',
-    '{n} مراجعات النهارده.': '{n} reviews today.',
+    'مراجعة واحدة اليوم.': 'One review today.',
+    '{n} مراجعات اليوم.': '{n} reviews today.',
     '{i} من {n}': '{i} of {n}',
-    'سؤال الحفظ اليومي بقى عن النطاق الذي تحفظه فعلًا: «نعم» تدخله جدول المراجعة، و«لا» ترجعه إلى الغد حتى تحفظه.':
+    'سؤال الحفظ اليومي صار عن النطاق الذي تحفظه فعلًا: «نعم» تدخله جدول المراجعة، و«لا» ترجعه إلى الغد حتى تحفظه.':
         'The daily memorisation question is now about the range you are actually memorising: «yes» puts it into the review schedule, and «no» brings it back tomorrow until you have it.',
     'الحفظ': 'Memorisation',
     'مراجعة الحفظ': 'Memorisation review',
@@ -340,7 +338,7 @@ class Tr {
         'The same page carries the switch «Show the prayer ayah in notifications» and the «Salawat on the Prophet» section.',
     'إن لم يصل تنبيه، فالبطاقة أعلى الصفحة تقول السبب: الإشعارات غير مسموح بها، أو القناة موقوفة في إعدادات أندرويد، وزرّها يفتح الصفحة التي تُضبط منها.':
         'If an alert does not arrive, the card at the top of the page says why: notifications are not allowed, or the channel is muted in Android settings, and its button opens the page where it is set.',
-    'صفحة لكل جزء من التطبيق. افتح الصفحة التي تريدها، وإن كان عندك سؤال فصفحة «المساعدة والأسئلة الشائعة» في «المزيد» تجيب عن المتكرر منها.':
+    'صفحة لكل جزء من التطبيق. افتح الصفحة التي تريدها، وإن كان لديك سؤال فصفحة «المساعدة والأسئلة الشائعة» في «المزيد» تجيب عن المتكرر منها.':
         'One page for each part of the app. Open the one you want, and if you have a question, «Help and FAQ» in «More» answers the common ones.',
     // The shell's tabs.
     'الرئيسية': 'Home',
@@ -573,7 +571,7 @@ class Tr {
     'على الخطة': 'On plan',
     'غدًا {t}': 'Tomorrow {t}',
     'فاتح': 'Light',
-    'فيه نسخة جديدة من التطبيق': 'A new version of the app is available',
+    'صدرت نسخة جديدة من التطبيق': 'A new version of the app is available',
     'قرأت': 'Read',
     'قرأت {p} صفحة في {d} من ٧ أيام': 'You read {p} pages on {d} of 7 days',
     'قريب من القبلة · دقة البوصلة متوسطة': 'Close to the qibla · compass accuracy is medium',

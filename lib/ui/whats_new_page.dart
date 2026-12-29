@@ -39,7 +39,7 @@ class WhatsNewPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final TextTheme t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: Text(Tr.t('آيه الجديد'))),
+      appBar: AppBar(title: Text(Tr.t('ما الجديد في هذا الإصدار'))),
       body: ListView(
         padding: const EdgeInsets.all(IqraSpace.s5),
         children: <Widget>[

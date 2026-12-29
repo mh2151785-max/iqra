@@ -97,7 +97,7 @@ class MorePage extends StatelessWidget {
             _row(
               context,
               Icons.campaign_outlined,
-              Tr.t('آيه الجديد'),
+              Tr.t('ما الجديد في هذا الإصدار'),
               () => _push(context, const WhatsNewPage()),
             ),
             _row(
@@ -1322,7 +1322,7 @@ class _AboutPageState extends State<AboutPage> {
               Text(
                 'تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، '
                 'يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك — '
-                'ومفيش حاجة بتخرج منه إلا البلاغ اللي بتبعته بنفسك.',
+                'ولا يخرج منه شيء إلا البلاغ الذي ترسله بنفسك.',
                 style: t.bodySmall?.copyWith(height: 1.5),
               ),
               SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),
