@@ -79,12 +79,15 @@ String fmtTime(DateTime t, {bool latin = false}) {
 /// ١٩٫٥ — one decimal, both parts in the chosen digits. Written once here
 /// because it was written twice by hand, and one of the two copies converted
 /// the separator but not the digits.
-String fmtDecimal(double value, {bool latin = false, int decimals = 1}) {
+String fmtDecimal(double value,
+    {bool latin = false, int decimals = 1, bool keepZero = false}) {
   final int scale = decimals <= 0 ? 1 : math.pow(10, decimals).toInt();
   final int scaled = (value * scale).round();
   final int whole = scaled ~/ scale;
   final int part = (scaled % scale).abs();
-  if (decimals <= 0 || part == 0) return ar('$whole', latin: latin);
+  // `keepZero` prints the fraction even when it is zero, for the columns the
+  // shipped screens print as «٢٠٫٠» rather than «٢٠».
+  if (decimals <= 0 || (part == 0 && !keepZero)) return ar('$whole', latin: latin);
   final String frac = ar(part.toString().padLeft(decimals, '0'), latin: latin);
   return '${ar('$whole', latin: latin)}\u066B$frac';
 }

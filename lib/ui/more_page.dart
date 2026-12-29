@@ -317,6 +317,17 @@ class MorePage extends StatelessWidget {
 class DisplayPage extends StatelessWidget {
   const DisplayPage({super.key});
 
+  /// The five sizes, named the way the shipped screen names them. The number
+  /// beside each name is the size itself, so a name and a number can never
+  /// disagree.
+  static const List<String> _sizeNames = <String>[
+    'صغير',
+    'متوسط',
+    'كبير',
+    'أكبر',
+    'الأكبر',
+  ];
+
   @override
   Widget build(BuildContext context) {
     final s = Settings.instance;
@@ -331,7 +342,11 @@ class DisplayPage extends StatelessWidget {
           children: <Widget>[
             Text(Tr.t('المظهر'), style: t.labelLarge),
             const SizedBox(height: IqraSpace.s3),
+            // Three pages, not three words: each choice is a small mushaf page
+            // drawn in the colours it stands for, with its name under it, and
+            // the chosen one wears a gold frame and a gold tick.
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 for (final (int i, List<Object> m) in <List<Object>>[
                   <Object>[ThemeMode.light, Tr.t('فاتح')],
@@ -340,35 +355,25 @@ class DisplayPage extends StatelessWidget {
                 ].indexed)
                   Expanded(
                     child: Padding(
-                      // Only between the cards, never outside them: the row's
-                      // outer edges then sit on the same line as the labels
-                      // above and the size row below.
                       padding: EdgeInsetsDirectional.only(
                         start: i == 0 ? 0 : IqraSpace.s2,
                       ),
-                      child: InkWell(
-                        onTap: () => s.themeMode = m[0] as ThemeMode,
-                        child: Container(
-                          // Sized to its content, not to 64: at the largest
-                          // system font scale «حسب النظام» takes two lines, and
-                          // a fixed height cuts the second one in half.
-                          constraints: const BoxConstraints(minHeight: 64),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: IqraSpace.s2,
+                      child: Column(
+                        children: <Widget>[
+                          _ThemePreview(
+                            mode: m[0] as ThemeMode,
+                            selected: s.themeMode == m[0],
+                            onTap: () => s.themeMode = m[0] as ThemeMode,
                           ),
-                          decoration: BoxDecoration(
-                            color: p.surface,
-                            borderRadius: BorderRadius.circular(IqraRadius.rSm),
-                            border: Border.all(
-                              color: s.themeMode == m[0]
-                                  ? p.prayerNext
-                                  : p.hairline,
-                              width: s.themeMode == m[0] ? 2 : 1,
+                          const SizedBox(height: IqraSpace.s2),
+                          Text(
+                            m[1] as String,
+                            style: t.bodySmall?.copyWith(
+                              color:
+                                  s.themeMode == m[0] ? p.ink : p.inkSecondary,
                             ),
                           ),
-                          alignment: Alignment.center,
-                          child: Text(m[1] as String, style: t.labelMedium),
-                        ),
+                        ],
                       ),
                     ),
                   ),
@@ -376,122 +381,273 @@ class DisplayPage extends StatelessWidget {
             ),
             const SizedBox(height: IqraSpace.s5),
             Text(Tr.t('حجم خط المصحف'), style: t.labelLarge),
-            // The size is written out and chosen from: no arrows, and no
-            // number that does not match the text on the page. The chips share
-            // the content width evenly - five fixed 62dp boxes left 2dp over on
-            // one side and put the row's edges a few dp inside the rows above
-            // and below, which is what he saw as one side having more room.
-            Row(
-              children: <Widget>[
-                for (int i = 0; i < IqraMushafText.steps.length; i++)
-                  Expanded(
-                    child: Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start: i == 0 ? 0 : IqraSpace.s2,
-                      ),
-                      child: InkWell(
-                        onTap: () => s.mushafStep = i,
-                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 52),
-                          // Room on all four sides for the numeral: at the
-                          // largest system font scale the four-character
-                          // «١٧٫٥» fills its chip, and a numeral drawn against
-                          // the border reads as clipped even when it is not.
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: IqraSpace.s2,
-                            vertical: IqraSpace.s2,
-                          ),
-                          alignment: Alignment.center,
-                          // One selection language on this screen: a 2dp
-                          // accent border, no fill. The page-tone cards cannot
-                          // use a fill - their fill IS the page colour they
-                          // stand for - so the other two rows use the border
-                          // too rather than inventing a second kind of choice.
-                          decoration: BoxDecoration(
-                            color: p.surface,
-                            borderRadius: BorderRadius.circular(IqraRadius.rSm),
-                            border: Border.all(
-                              color: s.mushafStep == i
-                                  ? p.prayerNext
-                                  : p.hairline,
-                              width: s.mushafStep == i ? 2 : 1,
-                            ),
-                          ),
-                          // A numeral in a chip shrinks to fit its chip rather
-                          // than wrapping: at the largest system font scale the
-                          // four-character «١٧٫٥» broke onto two lines and made
-                          // that one chip taller than its neighbours.
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              _sizeLabel(s, IqraMushafText.steps[i].size),
-                              maxLines: 1,
-                              softWrap: false,
-                              style: t.titleMedium?.copyWith(
-                                color: p.ink,
-                                fontFamily: IqraFonts.mushaf,
-                                fontSize: IqraType.subtitle.size,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: IqraSpace.s2),
+            const SizedBox(height: IqraSpace.s3),
+            // One row per size, and the row is the sample: «قُلْ هُوَ اللَّهُ
+            // أَحَدٌ» drawn at the size it chooses. A row of numbers alone asks
+            // a person to imagine what the largest looks like on the page.
+            for (int i = 0; i < IqraMushafText.steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                child: _SizeRow(
+                  step: i,
+                  name: _sizeNames[i],
+                  size: IqraMushafText.steps[i].size,
+                  selected: s.mushafStep == i,
+                  onTap: () => s.mushafStep = i,
+                ),
+              ),
+            const SizedBox(height: IqraSpace.s1),
             Text(
               Tr.t(
-                'الحجم المختار هو حجم النص على الصفحة. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر، تُمرَّر الصفحة عموديًا ولا تُصغَّر.',
+                'أصغر حجم هو الذي تُعرض به الصفحة كاملة بلا تمرير. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر نُمرّر الصفحة عموديًا ولا نُصغّر.',
               ),
               style: t.bodySmall?.copyWith(color: p.inkTertiary, height: 1.6),
             ),
-            const SizedBox(height: IqraSpace.s3),
+            const SizedBox(height: IqraSpace.s5),
             Text(Tr.t('لون صفحة المصحف'), style: t.labelLarge),
+            const SizedBox(height: IqraSpace.s3),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 for (final (int i, List<Object> tone) in <List<Object>>[
                   <Object>['paper', Tr.t('ورق'), IqraPageTone.paper],
                   <Object>['sand', Tr.t('رملي'), IqraPageTone.sand],
-                  <Object>['night', Tr.t('ليلي'), IqraPageTone.night],
+                  <Object>['night', Tr.t('ليل'), IqraPageTone.night],
                 ].indexed)
                   Expanded(
                     child: Padding(
                       padding: EdgeInsetsDirectional.only(
                         start: i == 0 ? 0 : IqraSpace.s2,
                       ),
-                      child: InkWell(
-                        onTap: () => s.pageTone = tone[0] as String,
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: 64),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: IqraSpace.s2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: (tone[2] as IqraPageTone).page,
+                      child: Column(
+                        children: <Widget>[
+                          InkWell(
+                            onTap: () => s.pageTone = tone[0] as String,
                             borderRadius: BorderRadius.circular(IqraRadius.rSm),
-                            border: Border.all(
-                              color: s.pageTone == tone[0]
-                                  ? p.prayerNext
-                                  : p.hairline,
-                              width: s.pageTone == tone[0] ? 2 : 1,
+                            child: Container(
+                              height: 64,
+                              decoration: BoxDecoration(
+                                color: (tone[2] as IqraPageTone).page,
+                                borderRadius:
+                                    BorderRadius.circular(IqraRadius.rSm),
+                                border: Border.all(
+                                  color: s.pageTone == tone[0]
+                                      ? p.prayerNext
+                                      : p.hairline,
+                                  width: s.pageTone == tone[0] ? 2 : 1,
+                                ),
+                              ),
                             ),
                           ),
-                          alignment: Alignment.center,
-                          child: Text(
+                          const SizedBox(height: IqraSpace.s2),
+                          Text(
                             tone[1] as String,
-                            style: TextStyle(
-                              fontFamily: IqraFonts.mushaf,
-                              color: (tone[2] as IqraPageTone).ink,
+                            style: t.bodySmall?.copyWith(
+                              color: s.pageTone == tone[0]
+                                  ? p.ink
+                                  : p.inkSecondary,
                             ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
               ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One of the three appearance choices, drawn as a page: the paper, a few
+/// lines of words, and the print's terracotta rule under them.
+class _ThemePreview extends StatelessWidget {
+  const _ThemePreview({
+    required this.mode,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final ThemeMode mode;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    const Color gold = IqraPageColors.goldLight;
+
+    Widget page(Color bg, Color fg) => Container(
+          color: bg,
+          padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              for (int i = 0; i < 3; i++) ...<Widget>[
+                Container(
+                  height: 3,
+                  decoration: BoxDecoration(
+                    color: fg.withValues(alpha: 0.75),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 6),
+              ],
+              const SizedBox(height: 2),
+              Container(
+                height: 4,
+                margin: const EdgeInsetsDirectional.only(end: 18),
+                decoration: BoxDecoration(
+                  color: IqraPageColors.paperMarker,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(IqraRadius.rSm),
+      child: Container(
+        height: 96,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(IqraRadius.rSm),
+          border: Border.all(
+            color: selected ? gold : context.midad.hairline,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(IqraRadius.rSm),
+          child: Stack(
+            children: <Widget>[
+              Positioned.fill(
+                child: mode == ThemeMode.system
+                    // Both pages at once, which is what «حسب النظام» means:
+                    // the dark one beside the light one.
+                    ? Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: page(IqraPageColors.paperPage,
+                                IqraPageColors.paperInk),
+                          ),
+                          Expanded(
+                            child: page(IqraPageColors.nightPage,
+                                IqraPageColors.nightInk),
+                          ),
+                        ],
+                      )
+                    : page(
+                        mode == ThemeMode.dark
+                            ? IqraPageColors.nightPage
+                            : IqraPageColors.paperPage,
+                        mode == ThemeMode.dark
+                            ? IqraPageColors.nightInk
+                            : IqraPageColors.paperInk,
+                      ),
+              ),
+              if (selected)
+                Positioned(
+                  top: 4,
+                  right: 4,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: const BoxDecoration(
+                      color: gold,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(Icons.check, size: 12, color: Colors.white),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One mushaf size: the sample on the right at its own size, the name and the
+/// number on the left, and a tick beside the sample of the chosen one.
+class _SizeRow extends StatelessWidget {
+  const _SizeRow({
+    required this.step,
+    required this.name,
+    required this.size,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final int step;
+  final String name;
+  final double size;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(IqraRadius.rSm),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: IqraSpace.s3,
+          vertical: IqraSpace.s2,
+        ),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(IqraRadius.rSm),
+          border: Border.all(
+            color: selected ? p.prayerNext : p.hairline,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: <Widget>[
+            // The name and the number, in the order the shipped screen prints
+            // them: the name first, the number under it.
+            SizedBox(
+              width: 64,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(name, style: t.bodySmall?.copyWith(color: p.ink)),
+                  Text(
+                    fmtDecimal(size, latin: false),
+                    style: t.bodySmall?.copyWith(color: p.inkTertiary),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: IqraSpace.s2),
+            Expanded(
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text(
+                        'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
+                        maxLines: 1,
+                        textDirection: TextDirection.rtl,
+                        style: IqraMushafText.at(step, color: p.ink),
+                      ),
+                    ),
+                  ),
+                  if (selected) ...<Widget>[
+                    const SizedBox(width: IqraSpace.s2),
+                    Icon(Icons.check, size: 18, color: p.prayerNext),
+                  ],
+                ],
+              ),
             ),
           ],
         ),

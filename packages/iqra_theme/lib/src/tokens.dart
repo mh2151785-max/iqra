@@ -214,15 +214,15 @@ abstract final class IqraMushafType {
   /// allows 14.5, but the glyph size is one value for the whole mushaf, so the
   /// narrow phone sets it. See test/mushaf_fit_all_test.dart.
   static const TypeStep mushafFit =
-      TypeStep(size: 15.5, height: 1.9, weight: FontWeight.w400, tracking: 0);
+      TypeStep(size: 18.7, height: 1.9, weight: FontWeight.w400, tracking: 0);
   static const TypeStep mushafS =
-      TypeStep(size: 17, height: 1.9, weight: FontWeight.w400, tracking: 0);
+      TypeStep(size: 20.0, height: 1.9, weight: FontWeight.w400, tracking: 0);
   static const TypeStep mushafM =
-      TypeStep(size: 19, height: 1.9, weight: FontWeight.w400, tracking: 0);
+      TypeStep(size: 22.0, height: 1.9, weight: FontWeight.w400, tracking: 0);
   static const TypeStep mushafL =
-      TypeStep(size: 21, height: 1.9, weight: FontWeight.w400, tracking: 0);
+      TypeStep(size: 25.4, height: 1.9, weight: FontWeight.w400, tracking: 0);
   static const TypeStep mushafXL =
-      TypeStep(size: 23, height: 1.9, weight: FontWeight.w400, tracking: 0);
+      TypeStep(size: 27.8, height: 1.9, weight: FontWeight.w400, tracking: 0);
 }
 
 abstract final class IqraSpace {

@@ -3715,9 +3715,15 @@ class _PageFrameState extends State<_PageFrame> {
       // The paper is the screen; the words keep the printed page's margin. The
       // margin is on the text, not on a card around it - that distinction is
       // the whole difference between this and the version he rejected.
-      padding: EdgeInsets.symmetric(
-        vertical: IqraSpace.s5,
-        horizontal: MediaQuery.sizeOf(context).width * _kPageSideMarginShare,
+      // The print keeps a thin margin at the head and foot of the paper, not
+      // the 20 dp this used to hold: with 20 top and bottom the words stopped
+      // 5% above the foot of the screen where the owner's own page reaches
+      // within 0.6%.
+      padding: EdgeInsets.only(
+        top: IqraSpace.s2,
+        bottom: IqraSpace.s1,
+        left: MediaQuery.sizeOf(context).width * _kPageSideMarginShare,
+        right: MediaQuery.sizeOf(context).width * _kPageSideMarginShare,
       ),
       child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
         // The glyph size comes from the width this page actually got, measured
@@ -3726,8 +3732,13 @@ class _PageFrameState extends State<_PageFrame> {
         // letter is 5.74% of the screen's width, so the face is set from the
         // width rather than from a table of phone names. The owner's numbers,
         // not an impression: 31 px of 540.
-        final double faceSize =
-            MediaQuery.sizeOf(context).width * _kPageGlyphShare;
+        // The chosen size scales the printed face: the smallest step is the
+        // printed page's own face, and the four larger ones grow it. Without
+        // this the size selector moved a number and nothing on the page.
+        final double faceSize = MediaQuery.sizeOf(context).width *
+            _kPageGlyphShare *
+            (IqraMushafText.steps[Settings.instance.mushafStep].size /
+                IqraMushafText.steps.first.size);
         final TextStyle fitted = IqraMushafText
             .fittedFor(c.maxWidth,
                 step: Settings.instance.mushafStep, color: tone.ink)
