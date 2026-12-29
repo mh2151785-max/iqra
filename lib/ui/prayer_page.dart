@@ -77,27 +77,16 @@ class PrayerPage extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
             children: <Widget>[
-              const SizedBox(height: IqraSpace.s3),
-              // Edge to edge under the status bar, the way the frame draws it:
-              // the box is the screen's own width, so it overflows the list's
-              // side padding by exactly one margin on each side.
-              SizedBox(
-                width: MediaQuery.sizeOf(context).width,
-                child: PrayerHero(
-                  flush: true,
-                  label: next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة',
-                  name: next?.slot.ar ?? '',
-                  timeText: next == null
-                      ? ''
-                      : fmtTimeZoned(next.at, latin: latin),
-                  ringText: fmtRemaining(pr.remaining(), latin: latin),
-                  progress: pr.progress(),
-                  onTap: () => _push(context, const AlertsPage()),
-                  emptyMessage: next == null ? 'لم يُحدَّد الموقع' : null,
-                  onEmptyAction: () => _push(context, const LocationPage()),
-                  errorMessage: pr.error == null ? null : 'تعذّر حساب المواقيت',
-                  onErrorAction: () => _push(context, const CalculationPage()),
-                ),
+              Row(
+                children: <Widget>[
+                  Text('الصلاة', style: t.displaySmall),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'إعدادات المواقيت',
+                    onPressed: () => _push(context, const CalculationPage()),
+                    icon: const Icon(Icons.tune, size: 23),
+                  ),
+                ],
               ),
               InkWell(
                 onTap: () => _push(context, const LocationPage()),
@@ -116,18 +105,25 @@ class PrayerPage extends StatelessWidget {
                         style: t.labelLarge,
                       ),
                       const Icon(Icons.keyboard_arrow_down, size: 18),
-                      const Spacer(),
-                      IconButton(
-                        tooltip: 'إعدادات المواقيت',
-                        onPressed: () =>
-                            _push(context, const CalculationPage()),
-                        icon: const Icon(Icons.tune, size: 23),
-                      ),
                     ],
                   ),
                 ),
               ),
               const SizedBox(height: IqraSpace.s3),
+              PrayerHero(
+                label: next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة',
+                name: next?.slot.ar ?? '',
+                timeText: next == null
+                    ? ''
+                    : fmtTimeZoned(next.at, latin: latin),
+                ringText: fmtRemaining(pr.remaining(), latin: latin),
+                progress: pr.progress(),
+                onTap: () => _push(context, const AlertsPage()),
+                emptyMessage: next == null ? 'لم يُحدَّد الموقع' : null,
+                onEmptyAction: () => _push(context, const LocationPage()),
+                errorMessage: pr.error == null ? null : 'تعذّر حساب المواقيت',
+                onErrorAction: () => _push(context, const CalculationPage()),
+              ),
               const SizedBox(height: IqraSpace.s3),
               // The strip that sets all five at once, the way the shipped
               // table does: one row of choices above a table of six rows, so

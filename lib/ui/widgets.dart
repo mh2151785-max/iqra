@@ -342,11 +342,9 @@ class PrayerHero extends StatelessWidget {
           splashColor: Colors.transparent,
           highlightColor: Colors.white.withAlpha(18),
           child: Padding(
-            // The flush header is 140dp in the frame; at the card's own inset
-            // it stood 162dp. The side inset stays, the height comes down.
-            padding: EdgeInsets.symmetric(
+            padding: const EdgeInsets.symmetric(
               horizontal: 18,
-              vertical: flush ? 6 : IqraSpace.s5,
+              vertical: IqraSpace.s5,
             ),
             child: Row(
               children: <Widget>[
