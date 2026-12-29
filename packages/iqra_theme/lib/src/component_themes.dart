@@ -201,6 +201,23 @@ class IqraComponentThemes {
     );
   }
 
+  /// Every menu the app opens - the adhan mode behind each prayer row, the
+  /// reader's, the settings' - was Material's default: a square white sheet
+  /// with a hard edge. The owner's note on 29 December was that the panel that
+  /// drops under a prayer row has to look like the shipped one: a rounded card
+  /// in the app's own surface, no border, a soft shadow.
+  static PopupMenuThemeData popupMenu(ColorScheme scheme, IqraPalette palette) {
+    return PopupMenuThemeData(
+      color: palette.surface,
+      surfaceTintColor: Colors.transparent,
+      elevation: 3,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(IqraRadius.rMd),
+      ),
+      textStyle: IqraType.body.style(color: palette.ink, family: IqraFonts.ui),
+    );
+  }
+
   static DividerThemeData divider(IqraPalette palette) {
     return DividerThemeData(
       color: palette.hairline,

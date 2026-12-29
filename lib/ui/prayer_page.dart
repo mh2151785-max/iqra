@@ -297,8 +297,12 @@ const Color _kImminent = Color(0xFF8B2E1F);
 /// that grows with its content lines up only when the content happens to be
 /// the same length. The name takes what is left and ellipsises.
 const double _kTimeColumn = 56;
-const double _kChipWidth = 92;
-const double _kChipHeight = 48;
+/// The mode control's own size. It is a capsule, not a rounded rectangle: the
+/// radius is half its height, which is what the owner asked for on 29 December
+/// («كبسولة بيضاوية، radius = نصف الارتفاع»). Measured off his own frame at
+/// 1.513 px/dp: 99 x 33 dp, the chevron's disc 20 dp inside it.
+const double _kChipWidth = 99;
+const double _kChipHeight = 33;
 
 /// One row of the day's table: the prayer, its time, and the three chips.
 class _PrayerEntry {
@@ -606,7 +610,10 @@ class _PrayerRow extends StatelessWidget {
       ),
       // The frame's rows are 148px at this width; at 4dp of padding they
       // stood 158px, so the table read as looser than the recording.
-      padding: const EdgeInsets.symmetric(vertical: 1.5),
+      // 59.5 dp a row, the pitch the owner measured off the frame: the rows
+      // were 44 dp and read as one block («الصفوف ملزوقة»). The divider above
+      // each row is the hairline the shipped table draws between prayers.
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // The bar sits inside the row's own padding, and only on the row it
@@ -1568,15 +1575,17 @@ class _ModeMenu extends StatelessWidget {
         for (final AdhanMode m in AdhanMode.values)
           PopupMenuItem<AdhanMode>(
             value: m,
+            // The tick sits at the row's far end, not beside the word: the
+            // owner's note on 29 December was that its place has to be the
+            // shipped one, and there it is the last thing on the line.
             child: Row(
               children: <Widget>[
                 Icon(adhanModeIcon(m), size: 18),
                 const SizedBox(width: 10),
                 Text(adhanModeLabel(m)),
-                if (m == current) ...<Widget>[
-                  const SizedBox(width: 8),
-                  Icon(Icons.check, size: 16, color: p.prayerNext),
-                ],
+                const Spacer(),
+                if (m == current)
+                  Icon(Icons.check, size: 18, color: p.prayerNext),
               ],
             ),
           ),
@@ -1591,7 +1600,8 @@ class _ModeMenu extends StatelessWidget {
           // the pill stayed bright, which made the row look live at the one
           // place a person touches.
           color: dimmed ? p.surfaceSunken : p.surface,
-          borderRadius: BorderRadius.circular(IqraRadius.rSm),
+          // A capsule: half the height, so the ends are true semicircles.
+          borderRadius: BorderRadius.circular(_kChipHeight / 2),
           border: Border.all(
             color: dimmed ? p.hairline.withValues(alpha: 0.55) : p.hairline,
           ),
@@ -1619,13 +1629,14 @@ class _ModeMenu extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Container(
-              width: 18,
-              height: 18,
+              width: 20,
+              height: 20,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: p.surfaceSunken,
+                border: Border.all(color: p.hairline),
               ),
-              child: Icon(Icons.expand_more, size: 14, color: p.inkSecondary),
+              child: Icon(Icons.expand_more, size: 15, color: p.inkSecondary),
             ),
           ],
         ),

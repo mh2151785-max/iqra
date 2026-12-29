@@ -102,6 +102,7 @@ class IqraTheme {
       dividerTheme: IqraComponentThemes.divider(palette),
       bottomSheetTheme: IqraComponentThemes.bottomSheet(scheme, palette),
       snackBarTheme: IqraComponentThemes.snackBar(scheme, palette),
+      popupMenuTheme: IqraComponentThemes.popupMenu(scheme, palette),
       progressIndicatorTheme: IqraComponentThemes.progress(scheme, palette),
       sliderTheme: IqraComponentThemes.slider(scheme, palette),
       listTileTheme: IqraComponentThemes.listTile(palette),
