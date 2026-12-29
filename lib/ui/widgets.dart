@@ -248,9 +248,9 @@ class ErrorState extends StatelessWidget {
 /// numbers, and a frame can hold the old set beside the new one at one size.
 class RingMetrics {
   const RingMetrics({
-    this.diameter = 130,
-    this.count = 26,
-    this.unit = 13,
+    this.diameter = 144,
+    this.count = 32,
+    this.unit = 14,
   });
 
   /// The circle's diameter.
