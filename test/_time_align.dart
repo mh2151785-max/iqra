@@ -59,9 +59,12 @@ void main() {
       if (f.evaluate().isEmpty) { print('TIME ${s.name} missing'); continue; }
       final Rect r = tester.getRect(f);
       final Text w = tester.widget<Text>(f);
-      final Finder mf = find.byKey(ValueKey<String>('prayer-time-meridiem-${s.name}'));
-      final Rect mr = mf.evaluate().isEmpty ? Rect.zero : tester.getRect(mf);
-      print('TIME ${s.name} clockL=${r.left.toStringAsFixed(2)} meridiemL=${mr.left.toStringAsFixed(2)} meridiemW=${mr.width.toStringAsFixed(2)} text=${w.data}');
+      final TextPainter tp = TextPainter(
+        text: TextSpan(text: w.data, style: w.style),
+        textDirection: TextDirection.rtl,
+        maxLines: 1,
+      )..layout();
+      print('TIME ${s.name} box=${r.left.toStringAsFixed(2)}..${r.right.toStringAsFixed(2)} inkLeft=${(r.right - tp.width).toStringAsFixed(2)} inkW=${tp.width.toStringAsFixed(2)} text=${w.data}');
     }
     final Finder pill = find.byKey(const ValueKey<String>('prayer-state-fajr'));
     if (pill.evaluate().isNotEmpty) {

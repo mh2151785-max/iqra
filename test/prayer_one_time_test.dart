@@ -76,16 +76,9 @@ void main() {
 
   /// The Fajr row's own time text, as the person reads it.
   String fajrRowTime(WidgetTester tester) {
-    // The clock and its «ص»/«م» are laid out as two pieces (the letter sits in
-    // a fixed slot so every row starts on one x), so the row's time is read
-    // back the way it is read on screen: the two pieces, one space apart.
     final RenderParagraph p = tester.renderObject<RenderParagraph>(
         find.byKey(const ValueKey<String>('prayer-time-fajr')));
-    final Finder m =
-        find.byKey(const ValueKey<String>('prayer-time-meridiem-fajr'));
-    if (m.evaluate().isEmpty) return p.text.toPlainText();
-    final RenderParagraph q = tester.renderObject<RenderParagraph>(m);
-    return '${p.text.toPlainText()} ${q.text.toPlainText()}';
+    return p.text.toPlainText();
   }
 
   for (final DateTime at in <DateTime>[
