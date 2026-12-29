@@ -738,11 +738,15 @@ class _ReaderPageState extends State<ReaderPage> {
     } catch (_) {
       // The page widget shows its own error state if the index is missing.
     }
-    try {
-      await PageLines.instance.load();
-    } catch (_) {
-      // Without the print's division the page falls back to wrapping its text.
-    }
+    // The print's division loads beside the page rather than in front of it:
+    // a page that has it is drawn from it, and one that does not yet is wrapped
+    // and redrawn when it arrives. Awaiting it here held the whole reader
+    // behind a 1.6 MB asset on every cold open.
+    PageLines.instance.load().then((_) {
+      if (mounted) setState(() {});
+    }).catchError((Object _) {
+      // Without it the page falls back to wrapping its text.
+    });
     if (!mounted) return;
     final int wanted = widget.page ??
         MushafLayout.instance.pageOfAyah(
@@ -3671,7 +3675,11 @@ class _PageFrameState extends State<_PageFrame> {
       // The print's own lines, when the page's division is loaded: the page is
       // then drawn line by line instead of wrapped, so every page breaks where
       // the book breaks.
-      print: PageLines.instance.of(widget.page),
+      // Off: the print's division is not the video's. The published app wraps
+      // its text, and its lines fall where its face and size put them - the
+      // page-129 frame ends line 3 at «قُلْ سِيرُوا۟», one word past the print's
+      // own line 3. The data stays for reference; the page does not draw it.
+      print: null,
     );
   }
 
