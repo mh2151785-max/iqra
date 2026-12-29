@@ -592,13 +592,14 @@ class _SizeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
+    final s = Settings.instance;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(IqraRadius.rSm),
       child: Container(
         padding: const EdgeInsets.symmetric(
           horizontal: IqraSpace.s3,
-          vertical: IqraSpace.s2,
+          vertical: IqraSpace.s3h,
         ),
         decoration: BoxDecoration(
           color: p.surface,
@@ -608,25 +609,11 @@ class _SizeRow extends StatelessWidget {
             width: selected ? 2 : 1,
           ),
         ),
+        // The shipped row reads right to left: the verse starts at the right
+        // edge, its tick sits just to the left of it, and the size's name and
+        // number hold the far left. The row had these the other way round.
         child: Row(
           children: <Widget>[
-            // The name and the number, in the order the shipped screen prints
-            // them: the name first, the number under it.
-            SizedBox(
-              width: 64,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(name, style: t.bodySmall?.copyWith(color: p.ink)),
-                  Text(
-                    fmtDecimal(size, latin: false),
-                    style: t.bodySmall?.copyWith(color: p.inkTertiary),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: IqraSpace.s2),
             Expanded(
               child: Row(
                 children: <Widget>[
@@ -646,6 +633,23 @@ class _SizeRow extends StatelessWidget {
                     const SizedBox(width: IqraSpace.s2),
                     Icon(Icons.check, size: 18, color: p.prayerNext),
                   ],
+                ],
+              ),
+            ),
+            const SizedBox(width: IqraSpace.s2),
+            SizedBox(
+              width: 64,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(name, style: t.bodySmall?.copyWith(color: p.ink)),
+                  Text(
+                    // One decimal always: the shipped screen prints «٢٠٫٠»
+                    // beside «١٨٫٧».
+                    fmtDecimal(size, latin: s.latinDigits, keepZero: true),
+                    style: t.bodySmall?.copyWith(color: p.inkTertiary),
+                  ),
                 ],
               ),
             ),
