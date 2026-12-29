@@ -77,52 +77,60 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                 const Spacer(),
               ],
             ),
+            // The frame's card is a piece of the mushaf, not a row about it:
+            // the surah on the right, «المصحف» on the left, the page's own
+            // words under them, and the page number in a round badge at the
+            // foot beside the sentence that opens it.
             IqraCard(
               onTap: () => openReader(context),
-              child: Row(
+              color: IqraPageColors.paperPage,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  // A circle, not a rounded square: the shipped card marks
-                  // the page it will open with a round badge, and the number
-                  // inside is set in the mushaf's own face.
-                  Container(
-                    width: 52,
-                    height: 52,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: context.midad.surfaceSunken,
-                      border: Border.all(color: context.midad.hairline),
-                    ),
-                    child: Text(s.n(s.lastPage),
-                        style: TextStyle(
-                            fontFamily: IqraFonts.mushaf,
-                            fontSize: IqraType.h3.size,
-                            color: context.midad.ink)),
+                  Row(
+                    children: <Widget>[
+                      Text(
+                          s.lastSurah == null
+                              ? 'الفاتحة'
+                              : surahNameFor(s.lastSurah!),
+                          style: t.titleLarge),
+                      const Spacer(),
+                      Text('المصحف',
+                          style: t.labelSmall
+                              ?.copyWith(color: context.midad.inkTertiary)),
+                    ],
                   ),
-                  const SizedBox(width: IqraSpace.s4),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                            s.lastSurah == null
-                                ? 'ابدأ من الفاتحة'
-                                : 'تابع من صفحة ${s.n(s.lastPage)}',
-                            style: t.headlineMedium),
-                        const SizedBox(height: 2),
-                        // A slice of the page he stopped on, in the face the
-                        // page itself is set in - the card is a piece of the
-                        // mushaf, not a label about it.
-                        _PageSlice(page: s.lastPage, empty: s.lastSurah == null),
-                        const SizedBox(height: IqraSpace.s2),
-                        // The card's own gold line, drawn every time he
-                        // arrives at the list: it was asked for on its own, so
-                        // it sits under the slice rather than replacing it.
-                        const _HubRule(),
-                      ],
-                    ),
+                  const SizedBox(height: IqraSpace.s2),
+                  // A slice of the page he stopped on, in the face the page
+                  // itself is set in.
+                  _PageSlice(page: s.lastPage, empty: s.lastSurah == null),
+                  const SizedBox(height: IqraSpace.s2),
+                  const _HubRule(),
+                  const SizedBox(height: IqraSpace.s3),
+                  Row(
+                    children: <Widget>[
+                      Text('تابع من صفحة ${s.n(s.lastPage)}',
+                          style: IqraPair.title(context)),
+                      const SizedBox(width: 4),
+                      chevronForward(context, size: 18),
+                      const Spacer(),
+                      Container(
+                        width: 44,
+                        height: 44,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: context.midad.surface,
+                          border: Border.all(color: context.midad.hairline),
+                        ),
+                        child: Text(s.n(s.lastPage),
+                            style: TextStyle(
+                                fontFamily: IqraFonts.mushaf,
+                                fontSize: IqraType.h3.size,
+                                color: context.midad.ink)),
+                      ),
+                    ],
                   ),
-                  chevronForward(context, size: 20),
                 ],
               ),
             ),
