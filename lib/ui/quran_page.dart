@@ -1501,10 +1501,24 @@ class _HubRuleState extends State<_HubRule>
     duration: const Duration(milliseconds: 700),
   )..forward();
 
+  /// Whether the route this rule lives on was animating last time the
+  /// dependencies changed. A controller started while the route is covered
+  /// runs against a muted ticker and freezes wherever it was, which left the
+  /// gold hairline half drawn after coming back from a surah.
+  bool _ticking = true;
+
   @override
   void initState() {
     super.initState();
     QuranEntry.count.addListener(_restart);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool ticking = TickerMode.of(context);
+    if (ticking && !_ticking) _clock.forward(from: 0);
+    _ticking = ticking;
   }
 
   @override
