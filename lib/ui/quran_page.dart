@@ -357,7 +357,7 @@ const double _kPageSideMarginShare = 0.042;
 /// print's own fifteen lines, and the ink of a letter measures 30 px at 540 -
 /// the video's 30. The video's frame is the measure; 0.0574 (31 px of body)
 /// set the page in eighteen lines, three more than the print.
-const double _kPageGlyphShare = 0.0475;
+const double _kPageGlyphShare = 0.0550;
 
 /// The pitch between the start of one line and the start of the next, measured
 /// on the video's own frame: fifteen line starts from y=85 to y=1004, so 65.5
@@ -2382,7 +2382,7 @@ const double kMushafMinPitchRatio = 1.5;
 /// is not filled, it is inflated - the print leaves a short page short instead
 /// of spreading its words down the paper, and page 2 of the Madinah mushaf ends
 /// at 48.6% of the page for exactly that reason.
-const double kMushafMaxPitchRatio = 2.55;
+const double kMushafMaxPitchRatio = 2.21;
 /// The band the printed page keeps its baseline pitch in, as a multiple of the
 /// glyph height. Read by the fit test to describe that band; the page itself
 /// measures its own content rather than clamping to these.
@@ -3671,7 +3671,7 @@ class _PageFrameState extends State<_PageFrame> {
       highlightSurah: widget.highlightSurah,
       highlightAyah: widget.highlightAyah,
       highlightColor: highlightWash(context, tone),
-      markerSize: base == null ? null : (base.fontSize ?? 17) * 1.95,
+      markerSize: base == null ? null : (base.fontSize ?? 17) * 1.15,
       // The print's own lines, when the page's division is loaded: the page is
       // then drawn line by line instead of wrapped, so every page breaks where
       // the book breaks.
