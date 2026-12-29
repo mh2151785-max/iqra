@@ -217,15 +217,25 @@ class PrayerNotifications extends ChangeNotifier {
     });
   }
 
+  /// Whether the launch verse has already been collected. A launch verse
+  /// belongs to the process, not to the screen: init runs again whenever the
+  /// service is rebuilt, and reading it a second time delivered the same verse
+  /// again after the reader had already opened it and cleared it.
+  bool _launchTaken = false;
+
   /// A tap that started the app: the platform kept its verse until the engine
   /// was ready to take it, and this is the one read that collects it.
   Future<void> _takeLaunchAyah() async {
+    if (_launchTaken) return;
     try {
       final Map<String, dynamic>? a =
           await _channel.invokeMapMethod<String, dynamic>('launchAyah');
       final int surah = (a?['surah'] as num?)?.toInt() ?? 0;
       final int ayah = (a?['ayah'] as num?)?.toInt() ?? 0;
-      if (surah > 0 && ayah > 0) pendingAyah.value = (surah: surah, ayah: ayah);
+      if (surah > 0 && ayah > 0) {
+        _launchTaken = true;
+        pendingAyah.value = (surah: surah, ayah: ayah);
+      }
     } catch (_) {
       // No platform (a test, or another host): nothing was tapped.
     }
@@ -544,7 +554,15 @@ class PrayerNotifications extends ChangeNotifier {
 /// seven-day window out of it. Sixty days of everything was 660 alarms in one
 /// call, and the ones past the platform's cap were refused in silence.
 Future<void> reschedule({int days = 30}) async {
-    final DateTime now = DateTime.now();
+    // The service's own clock, not the platform's: every time on this screen
+    // is computed from [PrayerService.clock], and a schedule built from a
+    // different "now" than the one the windows were computed with drops the
+    // window that is about to open.
+    final DateTime now = PrayerService.clock();
+    // Ask before writing: a schedule built while the permission state is still
+    // unknown used to be dropped in silence, so a switch turned on early in the
+    // session wrote nothing and the verse never arrived.
+    if (!permissionKnown) await refreshPermissions();
     final items = buildPrayerSchedule(
       timesOn: PrayerService.instance.timesOn,
       modes: Settings.instance.adhanModes,
