@@ -19,6 +19,7 @@ analyzer:
     # does not run a file that does not end in _test.dart) and they were left
     # against an earlier API. Kept on disk, out of the analysis.
     - test/_*.dart
+    - web/**
 
 linter:
   # The lint rules applied to this project can be customized in the

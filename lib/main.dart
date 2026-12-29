@@ -4,6 +4,7 @@ import 'dart:async';
 // Arabic only, RTL throughout, Material 3 with the Midad theme.
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:audio_service/audio_service.dart' as audio;
 import 'package:audio_session/audio_session.dart';
@@ -12,6 +13,7 @@ import 'package:iqra_theme/iqra_theme.dart';
 
 import 'package:hijri/hijri_calendar.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'core/settings.dart';
 import 'core/strings.dart';
@@ -60,8 +62,13 @@ Future<void> main() async {
     // Without the platform service the app still plays in the foreground.
   }
   // On a desktop build the mobile sqflite plugin does not exist; the same
-  // databases open over FFI so the app runs there for real.
-  if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+  // databases open over FFI so the app runs there for real. On the web there
+  // is no dart:io at all - touching Platform there throws before the first
+  // frame - and sqflite has no implementation, so the same databases open over
+  // IndexedDB through sqflite_common_ffi_web.
+  if (kIsWeb) {
+    databaseFactory = databaseFactoryFfiWebNoWebWorker;
+  } else if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
   }
