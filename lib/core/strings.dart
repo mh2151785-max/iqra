@@ -57,6 +57,35 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    // The screen chrome the English sweep found still Arabic on 29 December:
+    // the More page's groups, the alerts page's own headings and the prayer
+    // page's names. Content is not here - the mushaf, the surah names, the
+    // adhkar and the dua stay Arabic in both languages.
+    'صفحة لكل جزء من التطبيق': 'A page for every part of the app',
+    'التنبيهات والصلاة': 'Alerts and prayer',
+    'القراءة': 'Reading',
+    'بياناتك': 'Your data',
+    'آيه الجديد': "What's new",
+    'عن iqra': 'About iqra',
+    'حالة الإشعارات': 'Notification status',
+    'لم يستجب النظام للسؤال — أعد الفحص': 'The system did not answer — check again',
+    'التنبيه المضبوط غير مسموح — قد يتأخر الوقت قليلًا':
+        'Exact alarms are not allowed — the time may be a little late',
+    'السماح بالإشعارات': 'Allow notifications',
+    'إعدادات الإشعارات': 'Notification settings',
+    'السماح بالتنبيه المضبوط': 'Allow exact alarms',
+    'تنبيه كل صلاة': 'Alert for every prayer',
+    'الصلاة': 'Prayer',
+    'الصلاة القادمة': 'Next prayer',
+    'لكل الصلوات': 'For all prayers',
+    'انتهى': 'Ended',
+    'انتهى وقت الفجر': 'Fajr time has ended',
+    'لا أذان': 'No adhan',
+    'طريقة الحساب': 'Calculation method',
+    'الهيئة المصرية العامة للمساحة': 'Egyptian General Authority of Survey',
+    'متابعة القراءة': 'Continue reading',
+    'متابعة': 'Continue',
+    'الختمة': 'Khatma',
     'متأخر يومًا': 'One day late',
     'متأخر يومين': 'Two days late',
     'وإذا كان عندك أكثر من نطاق مستحق سألك عنها كلها في جلسة واحدة، ويقول لك كم بقي منها.':
@@ -105,7 +134,6 @@ class Tr {
         'One page for each part of the app. Open the one you want, and if you have a question, «Help and FAQ» in «More» answers the common ones.',
     // The shell's tabs.
     'الرئيسية': 'Home',
-    'الصلاة': 'Prayer',
     'القرآن': 'Quran',
     'الأذكار': 'Adhkar',
     'المزيد': 'More',

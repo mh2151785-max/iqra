@@ -129,7 +129,11 @@ class SalawatCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (showPreview) const SalawatPreviewButton(),
+              if (showPreview)
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6),
+                  child: SalawatPreviewButton(),
+                ),
               Switch.adaptive(
                 value: on,
                 onChanged: (bool v) async {
@@ -487,7 +491,11 @@ class _SalawatPreviewButtonState extends State<SalawatPreviewButton> {
     return IconButton(
       tooltip: Tr.t(_playing ? 'إيقاف' : 'اسمع'),
       onPressed: _toggle,
-      iconSize: 28,
+      iconSize: 32,
+      // A 56 dp target with the glyph at 32: the first one read as too small
+      // and too close to the switch to look like a button.
+      padding: const EdgeInsets.all(12),
+      constraints: const BoxConstraints(minWidth: 56, minHeight: 56),
       icon: Icon(
         _playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
         color: _playing ? p.accent : p.inkTertiary,

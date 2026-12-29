@@ -64,7 +64,7 @@ class PrayerPage extends StatelessWidget {
             children: <Widget>[
               Row(
                 children: <Widget>[
-                  Text('الصلاة', style: t.displaySmall),
+                  Text(Tr.t('الصلاة'), style: t.displaySmall),
                   const Spacer(),
                   IconButton(
                     tooltip: 'إعدادات المواقيت',
@@ -192,7 +192,7 @@ class PrayerPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('القبلة', style: t.titleLarge),
+                          Text(Tr.t('القبلة'), style: t.titleLarge),
                           Text(
                             '${degrees(qiblaBearing(s.lat, s.lng).round(), latin: s.latinDigits)} من الشمال · ${s.cityName}',
                             style: t.bodySmall,
@@ -223,7 +223,7 @@ class PrayerPage extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('طريقة الحساب', style: t.bodyLarge),
+                          Text(Tr.t('طريقة الحساب'), style: t.bodyLarge),
                           Text(
                             Tr.t(kMethods[s.method] ?? s.method),
                             style: t.bodySmall,
@@ -488,7 +488,10 @@ class _PrayerRow extends StatelessWidget {
         Flexible(
           child: Text(
       key: ValueKey<String>('prayer-name-${slot.name}'),
-      slot.ar,
+      // The prayer's name is chrome, not content: it is translated with the
+      // rest of the screen. The surah names in the reader are not, and never
+      // pass through here.
+      Tr.t(slot.ar),
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       // The next prayer is named in the accent colour and a little heavier,
@@ -606,7 +609,7 @@ class _PrayerRow extends StatelessWidget {
           // text scales. What must never happen is the name paying for them.
           final TextPainter namePainter = TextPainter(
             text: TextSpan(
-              text: slot.ar,
+              text: Tr.t(slot.ar),
               style: t.bodyLarge?.copyWith(fontSize: (t.bodyLarge?.fontSize ?? 16) * k),
             ),
             textDirection: Directionality.of(context),
@@ -765,7 +768,7 @@ class _LocationPageState extends State<LocationPage> {
     final p = context.midad;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('الموقع')),
+      appBar: AppBar(title: Text(Tr.t('الموقع'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
         children: <Widget>[
@@ -798,7 +801,7 @@ class _LocationPageState extends State<LocationPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('موقعي الحالي', style: t.bodyLarge),
+                      Text(Tr.t('موقعي الحالي'), style: t.bodyLarge),
                       Text(
                         _busy
                             ? 'جارٍ تحديد الموقع…'
@@ -866,7 +869,7 @@ class CalculationPage extends StatelessWidget {
     final p = context.midad;
     final s = Settings.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('إعدادات المواقيت')),
+      appBar: AppBar(title: Text(Tr.t('إعدادات المواقيت'))),
       body: AnimatedBuilder(
         animation: Listenable.merge(<Listenable>[
           s,
@@ -877,7 +880,7 @@ class CalculationPage extends StatelessWidget {
           children: <Widget>[
             Padding(
               padding: const EdgeInsets.only(top: IqraSpace.s4),
-              child: Text('طريقة الحساب', style: t.labelLarge),
+              child: Text(Tr.t('طريقة الحساب'), style: t.labelLarge),
             ),
             const SizedBox(height: IqraSpace.s2),
             // The method for the country the city belongs to comes first and is
@@ -932,7 +935,7 @@ class CalculationPage extends StatelessWidget {
                 top: IqraSpace.s5,
                 bottom: IqraSpace.s2,
               ),
-              child: Text('المنطقة الزمنية', style: t.labelLarge),
+              child: Text(Tr.t('المنطقة الزمنية'), style: t.labelLarge),
             ),
             IqraCard(
               padding: const EdgeInsets.symmetric(
@@ -1009,7 +1012,7 @@ class CalculationPage extends StatelessWidget {
           shrinkWrap: true,
           children: <Widget>[
             ListTile(
-              title: const Text('تلقائي — ساعة الجهاز'),
+              title: Text(Tr.t('تلقائي — ساعة الجهاز')),
               trailing: s.timeZoneId.isEmpty
                   ? const Icon(Icons.check, size: 20)
                   : null,
@@ -1081,7 +1084,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
     final s = Settings.instance;
     final n = PrayerNotifications.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('التنبيهات والأذان')),
+      appBar: AppBar(title: Text(Tr.t('التنبيهات والأذان'))),
       body: AnimatedBuilder(
         // The permission can change while this page is open (he grants it in
         // the system dialog and comes back), so the rows redraw from the same
@@ -1097,7 +1100,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('حالة الإشعارات', style: t.titleLarge),
+                  Text(Tr.t('حالة الإشعارات'), style: t.titleLarge),
                   const SizedBox(height: 8),
                   Row(
                     children: <Widget>[
@@ -1219,7 +1222,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                               await n.refreshArmed();
                             }
                           },
-                          child: const Text('السماح بالإشعارات'),
+                          child: Text(Tr.t('السماح بالإشعارات')),
                         ),
                       // The card told him to press «أعِد الجدولة» and there was
                       // no such button: the advice named a control that did not
@@ -1234,20 +1237,20 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                             await n.reschedule();
                             await n.refreshArmed();
                           },
-                          child: const Text('أعِد الجدولة'),
+                          child: Text(Tr.t('أعِد الجدولة')),
                         ),
                       TextButton(
                         onPressed: PrayerNotifications
                             .instance
                             .openNotificationSettings,
-                        child: const Text('إعدادات الإشعارات'),
+                        child: Text(Tr.t('إعدادات الإشعارات')),
                       ),
                       if (!n.exactAllowed)
                         TextButton(
                           onPressed: PrayerNotifications
                               .instance
                               .openExactAlarmSettings,
-                          child: const Text('السماح بالتنبيه المضبوط'),
+                          child: Text(Tr.t('السماح بالتنبيه المضبوط')),
                         ),
                     ],
                   ),
@@ -1262,7 +1265,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Text('تنبيه كل صلاة', style: t.titleLarge),
+                  Text(Tr.t('تنبيه كل صلاة'), style: t.titleLarge),
                   const SizedBox(height: 4),
                   Text(
                     'صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. '
@@ -1297,7 +1300,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                           children: <Widget>[
                             SizedBox(
                               width: 58,
-                              child: Text(slot.ar, style: t.bodyLarge),
+                              child: Text(Tr.t(slot.ar), style: t.bodyLarge),
                             ),
                             const SizedBox(width: 8),
                             for (final mode in AdhanMode.values)
@@ -1995,7 +1998,7 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
     // fault rather than as confirmation.
     if (!aligned && offBy > 10) _arrivalArmed = true;
     return Scaffold(
-      appBar: AppBar(title: const Text('القبلة')),
+      appBar: AppBar(title: Text(Tr.t('القبلة'))),
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           return SingleChildScrollView(
@@ -2693,7 +2696,12 @@ class _BatteryCard extends StatelessWidget {
     final bool gap = n.gapMissed > 0;
     final String line;
     if (!n.powerKnown) {
-      line = Tr.t('تعذّر قراءة حالة تحسين البطارية على هذا الجهاز.');
+      // Why it matters and what to do, not just what failed: every row on this
+      // screen says its benefit in one line. Without the reading the app cannot
+      // promise the alert lands on time, and the card's own settings button is
+      // the way out.
+      line = Tr.t(
+          'تعذّر قراءة حالة تحسين البطارية — يعني مش مضمون إن التنبيه يوصل في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».');
     } else if (!n.ignoringOptimizations) {
       line = Tr.t('أنت غير مستثنى من تحسين البطارية — النظام قد يؤخّر التنبيه أو يمنعه.');
     } else if (n.backgroundRestricted) {
@@ -2741,8 +2749,8 @@ class _BatteryCard extends StatelessWidget {
                   const SizedBox(width: IqraSpace.s3),
                   Expanded(
                     child: Text(
-                      'لم يصل تنبيه في وقته: النظام لم يسلّم سلسلة التنبيهات. '
-                      'اضبط البطارية ثم اضغط «أعِد الجدولة».',
+                      Tr.t('لم يصل تنبيه في وقته: النظام لم يسلّم سلسلة التنبيهات. '
+                          'اضبط البطارية ثم اضغط «أعِد الجدولة».'),
                       style: t.bodySmall?.copyWith(height: 1.6),
                     ),
                   ),
