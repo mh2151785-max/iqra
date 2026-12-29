@@ -2261,7 +2261,15 @@ class AdhanSoundsCard extends StatefulWidget {
         Tr.t('الثاني'),
         Tr.t('الثالث'),
         Tr.t('الرابع'),
+        // The fifth recording is the one the owner said he will supply; the
+        // row is here because the original build offers five, and its play
+        // button waits for the file.
+        Tr.t('الخامس'),
       ];
+
+  /// How many recordings ship in `res/raw`. The rest of the rows are offered
+  /// and selectable, but there is nothing to play yet.
+  static const int bundledRecordings = 4;
 
   @override
   State<AdhanSoundsCard> createState() => _AdhanSoundsCardState();
@@ -2396,7 +2404,20 @@ class _AdhanSoundsCardState extends State<AdhanSoundsCard>
                               style: t.bodyLarge,
                             ),
                           ),
-                          IconButton(
+                          if (i >= AdhanSoundsCard.bundledRecordings)
+                            // No file to play: a play button that does nothing
+                            // is worse than a word that says so.
+                            Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              child: Text(
+                                Tr.t('قريبًا'),
+                                style:
+                                    t.bodySmall?.copyWith(color: p.inkTertiary),
+                              ),
+                            )
+                          else
+                            IconButton(
                             tooltip:
                                 PrayerNotifications.instance.previewing == i
                                 ? Tr.t('إيقاف')

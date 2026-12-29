@@ -423,6 +423,8 @@ class Tr {
     'الاستعادة تكتب فوق ما في الجهاز، ولهذا هي آخر صفّ في «المزيد».': 'Restore overwrites what is on the device, which is why it is the last row in «More».',
     'إظهار آية الصلاة في الإشعارات': 'Show the prayer verse in notifications',
     'الإشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification is silent; the card on Home shows the verse in any case.',
+    'الخامس': 'Fifth',
+    'قريبًا': 'Soon',
   };
 
   /// Whether the language row is offered in More.
