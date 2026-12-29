@@ -18,6 +18,7 @@ import 'adhkar_page.dart' show dhikrSpan;
 import 'backup_page.dart';
 import 'help_page.dart';
 import 'licenses_page.dart' show LicencesPage;
+import 'whats_new_page.dart';
 import 'widgets.dart';
 import 'prayer_page.dart' show AlertsPage;
 import 'quran_page.dart' show BookmarksPage, NotesPage;
@@ -92,6 +93,14 @@ class MorePage extends StatelessWidget {
             ),
           ]),
           _group(context, Tr.t('عن التطبيق'), <Widget>[
+            // The frame opens this card with what changed in the build, so the
+            // first row is the notes rather than the sources.
+            _row(
+              context,
+              Icons.auto_awesome_outlined,
+              Tr.t('آيه الجديد'),
+              () => _push(context, const WhatsNewPage()),
+            ),
             _row(
               context,
               Icons.description_outlined,
