@@ -13,7 +13,6 @@ import '../core/haptics.dart';
 import '../core/time_zone.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
-import '../data/daily_message.dart';
 import '../data/notifications.dart';
 import '../data/params_doc.dart';
 import '../data/prayer.dart';
@@ -1334,7 +1333,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: IqraSpace.s4),
-            const _DailyMessageNoticeCard(),
+            const _PrayerAyahCard(),
             // The owner's placement, chosen from frames on 27 December:
             // option A - its own section, with its own header, under the daily
             // message.
@@ -1350,42 +1349,32 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
   }
 }
 
-/// The daily message's own controls, inside the alerts page rather than a
-/// screen of their own: a person looking for "why did nothing arrive" looks
-/// here, and a second place to look is a second place to forget.
-class _DailyMessageNoticeCard extends StatelessWidget {
-  const _DailyMessageNoticeCard();
+/// The prayer verse's one control, inside the alerts page rather than a screen
+/// of its own: a person looking for "why did nothing arrive" looks here, and a
+/// second place to look is a second place to forget.
+///
+/// One switch and nothing else. The owner took the four windows and then the
+/// daily cap off this section on 27 December («مفتاح واحد بس»): the verse now
+/// follows the five prayers, and the card on Home shows it whether or not the
+/// notification is on.
+class _PrayerAyahCard extends StatelessWidget {
+  const _PrayerAyahCard();
 
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
-    final p = context.midad;
-    final s = Settings.instance;
-    final n = PrayerNotifications.instance;
-    final DateTime today = DateTime.now();
-    final Map<PrayerSlot, DateTime> times = PrayerService.instance.timesOn(today);
-    final int enabledWindows = s.dailyMessageWindows.length;
-    final int perDay = s.dailyMessagePerDay;
-    final int effective = perDay > enabledWindows ? enabledWindows : perDay;
-
-    Future<void> apply() async {
-      // One decision, not two: the settings are read back out of the platform
-      // after arming, so the page cannot say "set" while nothing is held.
-      await PrayerNotifications.instance.reschedule();
-      await PrayerNotifications.instance.refreshArmed();
-    }
-
-    String clock(DateTime at) =>
-        fmtTime(wallClock(at, s.effectiveTimeZone), latin: s.latinDigits);
-
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    final Settings s = Settings.instance;
     return IqraCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(Tr.t('الرسالة القرآنية اليومية'), style: t.titleLarge),
+          Text(Tr.t('آية الصلاة'), style: t.titleLarge),
           const SizedBox(height: 4),
           Text(
-            Tr.t('إشعار صامت يعرض آية اليوم ومرجعها، في النوافذ التي تختارها.'),
+            Tr.t(
+              'آية الصلاة: آية لكل صلاة من الصلوات الخمس، تتغيّر بعد الأذان بعشر دقائق، وتحملها البطاقة في الرئيسية والإشعار معًا.',
+            ),
             style: t.bodySmall?.copyWith(height: 1.6),
           ),
           const SizedBox(height: IqraSpace.s3),
@@ -1393,127 +1382,24 @@ class _DailyMessageNoticeCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  Tr.t('تنبيه بالرسالة اليومية'),
+                  Tr.t('إظهار آية الصلاة في الإشعارات'),
                   style: t.bodyLarge,
                 ),
               ),
               Switch.adaptive(
-                value: s.dailyMessageNotify,
+                value: s.prayerAyahNotify,
                 onChanged: (bool v) async {
-                  await s.setDailyMessageNotify(v);
-                  await apply();
+                  await s.setPrayerAyahNotify(v);
+                  await PrayerNotifications.instance.reschedule();
+                  await PrayerNotifications.instance.refreshArmed();
                 },
               ),
             ],
           ),
-          if (!s.dailyMessageNotify)
-            Text(
-              Tr.t('البطاقة في الرئيسية تعرض الرسالة دائمًا؛ هذا الإعداد للتنبيه وحده.'),
-              style: t.bodySmall?.copyWith(
-                color: p.inkSecondary,
-                height: 1.6,
-              ),
-            )
-          else ...<Widget>[
-            const SizedBox(height: IqraSpace.s2),
-            for (final MessageSlot slot in MessageSlot.values)
-              Padding(
-                padding: const EdgeInsets.only(bottom: IqraSpace.s2h),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(Tr.t(slotTitle(slot)), style: t.bodyLarge),
-                          Text(
-                            clock(dailyNoticeTime(slot, times) ?? today),
-                            style: t.bodySmall?.copyWith(
-                              color: p.inkSecondary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Switch.adaptive(
-                      value: s.dailyMessageWindows.contains(slot.name),
-                      onChanged: (bool v) async {
-                        await s.setDailyMessageWindow(slot.name, v);
-                        await apply();
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: IqraSpace.s2),
-            Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(Tr.t('أقصى عدد في اليوم'), style: t.bodyLarge),
-                ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: Tr.t('أقل'),
-                  onPressed: perDay > 1
-                      ? () async {
-                          await s.setDailyMessagePerDay(perDay - 1);
-                          await apply();
-                        }
-                      : null,
-                  icon: const Icon(Icons.remove, size: 18),
-                ),
-                Text(s.n(effective), style: t.titleMedium),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  tooltip: Tr.t('أكثر'),
-                  onPressed: perDay < 4
-                      ? () async {
-                          await s.setDailyMessagePerDay(perDay + 1);
-                          await apply();
-                        }
-                      : null,
-                  icon: const Icon(Icons.add, size: 18),
-                ),
-              ],
-            ),
-            Text(
-              // The question this line answers, in the owner's own words on 27
-              // December: «لو عملت اتنين بتجيبلي نفس الايه مرتين ولا بتعمل ايه؟»
-              // The answer, checked in the builder and held by a test: the two
-              // alerts of a day are two windows, and two windows never pick the
-              // same verse (the pick steps by 20 in an 82-verse set). The line
-              // used to say only how many would arrive.
-              Tr.t(
-                '{n} تنبيه في اليوم، وكل تنبيه بآية مختلفة، ولا تتكرر الآية نفسها مرتين.',
-                <String, String>{'n': s.n(effective)},
-              ),
-              // The answer to a question he asked is not small print: it takes
-              // the size and weight of the label it answers, in the second ink.
-              style: t.bodyLarge?.copyWith(color: p.inkSecondary),
-            ),
-            if (perDay > enabledWindows)
-              Text(
-                Tr.t('اخترتَ {n}، والمفعَّل {m} نافذة، فالحد الأعلى {e}.',
-                    <String, String>{
-                      'n': s.n(perDay),
-                      'm': s.n(enabledWindows),
-                      'e': s.n(effective),
-                    }),
-                style: t.bodyLarge?.copyWith(color: p.inkSecondary),
-              ),
-            if (enabledWindows == 0)
-              Text(
-                Tr.t('لا نافذة مفعّلة — لن يصل تنبيه'),
-                style: t.bodySmall?.copyWith(color: p.warning, height: 1.6),
-              ),
-            if (!n.notificationsAllowed)
-              Text(
-                Tr.t(
-                  'الإشعارات مغلقة: يبقى الاختيار محفوظًا، ولا يصل شيء حتى تسمح بها من البطاقة أعلاه.',
-                ),
-                style: t.bodySmall?.copyWith(color: p.warning, height: 1.6),
-              ),
-          ],
+          Text(
+            Tr.t('الإشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.'),
+            style: t.bodySmall?.copyWith(color: p.inkSecondary, height: 1.6),
+          ),
         ],
       ),
     );

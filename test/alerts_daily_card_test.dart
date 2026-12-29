@@ -35,8 +35,15 @@ void main() {
       ),
     ));
     await tester.pump(const Duration(milliseconds: 200));
-    // The section sits below the prayer table: scroll to it before reading it.
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    // The section sits below the prayer table and the adhan modes, so scroll
+    // to it before reading it. Scrolling to the section rather than by a fixed
+    // number of pixels: the page above it grew, and a pixel guess is a second
+    // thing to keep true.
+    await tester.scrollUntilVisible(
+      find.text('آية الصلاة'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump(const Duration(milliseconds: 200));
   }
 

@@ -421,6 +421,8 @@ class Tr {
     'اللغة تُغيَّر من صفّ «اللغة» في «المزيد»: العربية أو الإنجليزية. المصحف والأذكار يبقيان عربيين في اللغتين.': 'The language is changed from the «Language» row in «More»: Arabic or English. The mushaf and the adhkar stay Arabic in both languages.',
     'النسخ يحفظ علاماتك وملاحظاتك ومواضع قراءتك وخطتك في ملف، والاستعادة تُعيدها.': 'The backup saves your bookmarks, notes, reading positions and plan in a file, and restore brings them back.',
     'الاستعادة تكتب فوق ما في الجهاز، ولهذا هي آخر صفّ في «المزيد».': 'Restore overwrites what is on the device, which is why it is the last row in «More».',
+    'إظهار آية الصلاة في الإشعارات': 'Show the prayer verse in notifications',
+    'الإشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification is silent; the card on Home shows the verse in any case.',
   };
 
   /// Whether the language row is offered in More. False in every build that
