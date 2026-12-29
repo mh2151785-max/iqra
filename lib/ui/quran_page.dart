@@ -2679,6 +2679,7 @@ const double kMushafMinPitchRatio = 1.5;
 /// is not filled, it is inflated - the print leaves a short page short instead
 /// of spreading its words down the paper, and page 2 of the Madinah mushaf ends
 /// at 48.6% of the page for exactly that reason.
+const double kMushafMaxFaceGrowth = 1.35;
 const double kMushafMaxPitchRatio = 2.21;
 
 /// The ceiling for a page that carries the print's full fifteen lines. Such a
@@ -2858,8 +2859,18 @@ MushafPageLayout mushafPageLayout({
   // ceiling it would be inflated rather than filled. Between the two it fills.
   final bool cramped = natural < kMushafMinPitchRatio * size;
   // A full page fills the paper; a short page keeps its own length.
+  // The leading ceiling is measured against the face this page is actually set
+  // in (faceSize, below), not the base size: a short page grows its face to
+  // reach the foot, and a ceiling still tied to the base size clamped that
+  // grown face back down, which is why page 1 kept stopping half way up the
+  // paper after the frame came off.
+  double faceSize0 = size;
+  if (fixedPitch == null && lines < 15 && lines > 0) {
+    final double room0 = usable / (lines * kMushafFillPitchRatio);
+    faceSize0 = math.max(size, math.min(room0, size * kMushafMaxFaceGrowth));
+  }
   final double ceiling =
-      (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) * size;
+      (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) * faceSize0;
   final double pitch = fixedPitch ??
       (cramped ? kMushafMinPitchRatio * size : math.min(natural, ceiling));
   final double ratio = size <= 0 ? 0 : pitch / size;
@@ -2870,12 +2881,7 @@ MushafPageLayout mushafPageLayout({
   // reach the foot at the print's own leading, and stops at a third larger -
   // a page of four lines set at twice the size stops being a mushaf page.
   // Pages that already fill their box (fifteen lines or more) are untouched.
-  double faceSize = size;
-  if (fixedPitch == null && lines < 15 && lines > 0) {
-    final double room = usable / (lines * kMushafFillPitchRatio);
-    faceSize = math.min(room, size * 1.35);
-    if (faceSize < size) faceSize = size;
-  }
+  final double faceSize = faceSize0;
   final TextStyle style =
       base.copyWith(fontSize: faceSize, height: ratio);
   final int capacity = pitch <= 0 ? 0 : ((height - fixed) / pitch).floor();
@@ -3778,51 +3784,28 @@ class _PageFrameState extends State<_PageFrame> {
     // frame on the sheet, not a card around the page. It sits at the page's own
     // side margin, so the words keep the width the print gives them, and it
     // ignores pointers so the tap that opens an ayah still lands on the ayah.
-    final Widget framed = Stack(
-      children: <Widget>[
-        Positioned.fill(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-                  ? ErrorState(
-                      title: 'تعذّر عرض هذه الصفحة',
-                      message: 'لم تُقرأ بيانات المصحف. أعد المحاولة.',
-                      onRetry: _load,
-                    )
-                  : _ayahs.isEmpty
-                      ? const EmptyState(
-                          icon: Icons.menu_book_outlined,
-                          title: 'لا نص لهذه الصفحة',
-                          message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
-                        )
-                      : _body(context, tone),
-        ),
-        if (!_loading && _error == null && _ayahs.isNotEmpty)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Container(
-                margin: EdgeInsets.only(
-                  top: IqraSpace.s1,
-                  bottom: IqraSpace.s0,
-                  left: MediaQuery.sizeOf(context).width *
-                          _kPageSideMarginShare -
-                      6,
-                  right: MediaQuery.sizeOf(context).width *
-                          _kPageSideMarginShare -
-                      6,
-                ),
-                decoration: BoxDecoration(
-                  border: Border.all(color: tone.rule, width: 1),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
+    // No rule, no frame, no card: the owner's decision on 29 December is
+    // «بدون حواف أو إطارات، الصفحة تملأ الشاشة» - the paper is the screen and
+    // the words carry the printed page's margin. A drawn rule made the reader
+    // read as a picture of a page inside a box.
+    final Widget content = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : _error != null
+            ? ErrorState(
+                title: 'تعذّر عرض هذه الصفحة',
+                message: 'لم تُقرأ بيانات المصحف. أعد المحاولة.',
+                onRetry: _load,
+              )
+            : _ayahs.isEmpty
+                ? const EmptyState(
+                    icon: Icons.menu_book_outlined,
+                    title: 'لا نص لهذه الصفحة',
+                    message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+                  )
+                : _body(context, tone);
     return Container(
       decoration: BoxDecoration(color: tone.page),
-      child: framed,
+      child: content,
     );
   }
 
@@ -3898,9 +3881,12 @@ class _PageFrameState extends State<_PageFrame> {
         // the top line like any body page, and so does this now. Every page
         // from 2 on is anchored to the top line, because a hafiz reads by
         // position and a page that starts lower is a different page.
-        final ShortPagePlacement place = widget.page == 1
-            ? shortPagePlacement
-            : ShortPagePlacement.top;
+        // Every page starts at the top line and fills the paper down to the
+        // foot - page 1 included. The print centres الفاتحة in its own page and
+        // this reader used to copy that, which left a dead band of paper over
+        // the words; the owner's decision on 29 December is that the page fills
+        // the screen («الصفحة تملأ الشاشة، النص يبدأ من أعلى هامش الصفحة»).
+        const ShortPagePlacement place = ShortPagePlacement.top;
         final MushafPageLayout layout = mushafPageLayout(
           sections: sections,
           base: base,
