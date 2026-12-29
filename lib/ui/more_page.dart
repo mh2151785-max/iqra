@@ -17,6 +17,7 @@ import '../data/notes.dart';
 import 'adhkar_page.dart' show dhikrSpan;
 import 'backup_page.dart';
 import 'help_page.dart';
+import 'licenses_page.dart' show LicencesPage;
 import 'widgets.dart';
 import 'prayer_page.dart' show AlertsPage;
 import 'quran_page.dart' show BookmarksPage, NotesPage;
@@ -39,18 +40,21 @@ class MorePage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
         children: <Widget>[
           const SizedBox(height: IqraSpace.s2),
-          Text(Tr.t('المزيد'), style: t.displaySmall),
+          Text(Tr.t('المزيد'), style: t.headlineLarge),
           const SizedBox(height: IqraSpace.s4),
           // The shipped screen opens on the guide, above every section: a
           // page for each part of the app. It was reachable only from inside
           // «عن التطبيق», two sections down.
-          _row(
-            context,
-            Icons.menu_book_outlined,
-            Tr.t('دليل المستخدم'),
-            () => _push(context, const HelpPage()),
-            subtitle: Text(Tr.t('صفحة لكل جزء من التطبيق'),
-                style: Theme.of(context).textTheme.bodySmall),
+          IqraCard(
+            padding: EdgeInsets.zero,
+            child: _row(
+              context,
+              Icons.menu_book_outlined,
+              Tr.t('دليل المستخدم'),
+              () => _push(context, const HelpPage()),
+              subtitle: Text(Tr.t('صفحة لكل جزء من التطبيق'),
+                  style: Theme.of(context).textTheme.bodySmall),
+            ),
           ),
           const SizedBox(height: IqraSpace.s4),
           // The shipped screen files the alert settings under the prayer, not
@@ -133,6 +137,15 @@ class MorePage extends StatelessWidget {
               Icons.description_outlined,
               Tr.t('المصادر والتراخيص'),
               () => _push(context, const SourcesPage()),
+            ),
+            // The shipped screen has the open-source licences as a row of its
+            // own, beside the sources: the page existed but nothing led to it
+            // from here.
+            _row(
+              context,
+              Icons.code_outlined,
+              Tr.t('تراخيص البرمجيات المفتوحة'),
+              () => _push(context, const LicencesPage()),
             ),
             // Privacy is a page about the app, so it is the last row of this
             // card. It used to have a section header of its own with one row
