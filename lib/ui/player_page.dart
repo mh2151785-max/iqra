@@ -170,6 +170,23 @@ class MiniPlayer extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                // The progress line, and only while the recitation is running:
+                // it is the one thing on this bar that says «playing» without
+                // reading the time. Stopped, the bar stays the quiet row.
+                if (a.isPlaying && a.ayahProgress != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: IqraSpace.s2),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        key: const ValueKey<String>('miniPlayerProgress'),
+                        value: _ratio(a),
+                        minHeight: 3,
+                        backgroundColor: p.hairline,
+                        valueColor: AlwaysStoppedAnimation<Color>(p.prayerNext),
+                      ),
+                    ),
+                  ),
                 Row(
               children: <Widget>[
                 // A rounded square, not a circle: the app has one shape
@@ -285,6 +302,14 @@ class MiniPlayer extends StatelessWidget {
   /// either side of a neutral slash reorder inside an RTL paragraph and
   /// «0:00 / 0:49» printed as «0:49 / 0:00» on the first frame. Nothing when
   /// there is no timing map: no zero, no dash, no placeholder.
+  /// How far through the ayah the recitation is, 0..1.
+  double? _ratio(AudioService a) {
+    final ({Duration elapsed, Duration total})? pr = a.ayahProgress;
+    if (pr == null || pr.total.inMilliseconds <= 0) return null;
+    return (pr.elapsed.inMilliseconds / pr.total.inMilliseconds)
+        .clamp(0.0, 1.0);
+  }
+
   Widget _time(AudioService a, TextTheme t, Color ink) {
     final ({Duration elapsed, Duration total})? pr = a.ayahProgress;
     if (pr == null) return const SizedBox.shrink();
@@ -294,8 +319,11 @@ class MiniPlayer extends StatelessWidget {
       // screen, and a Latin 0:27 beside Arabic everywhere else is the mixed
       // line he reported.
       child: Text(
-        ltrRun('${fmtPosition(pr.elapsed, latin: Settings.instance.latinDigits)} / '
-            '${fmtPosition(pr.total, latin: Settings.instance.latinDigits)}'),
+        // Latin digits whatever the interface's setting: a playback position
+        // is a control value, the same rule that keeps «1x» Latin, and the
+        // shipped bar reads «0:02 / 0:06» in every language.
+        ltrRun('${fmtPosition(pr.elapsed, latin: true)} / '
+            '${fmtPosition(pr.total, latin: true)}'),
         key: const ValueKey<String>('miniPlayerTime'),
         maxLines: 1,
         style: tabular(t.bodySmall!.copyWith(color: ink)),

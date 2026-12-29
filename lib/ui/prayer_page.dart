@@ -499,7 +499,24 @@ class _PrayerRow extends StatelessWidget {
     // ordinary row ink #14172B is 1.58:1 - the same colour twice at reading
     // size, which is what he circled. The mark is its own token so repainting
     // the prayer table cannot repaint every screen that borrows the accent.
-    final color = isNext
+    // The hour the row is live in: from an hour before the adhan until an
+    // hour after it. Inside that band the name and the time go red and the
+    // state word says which side of the adhan it is; outside it, the row is
+    // the ordinary ink, or grey once its window is behind the clock.
+    final DateTime now = PrayerService.instance.now;
+    final Duration? fromAdhan = at == null ? null : now.difference(at!);
+    final bool inRedBand = slot.isPrayer &&
+        fromAdhan != null &&
+        fromAdhan >= const Duration(minutes: -60) &&
+        fromAdhan <= const Duration(minutes: 60);
+    final bool beforeAdhan = inRedBand && fromAdhan!.isNegative;
+    final bool atAdhan = fromAdhan != null &&
+        !fromAdhan.isNegative &&
+        fromAdhan < const Duration(minutes: 10);
+
+    final color = inRedBand
+        ? p.warning
+        : isNext
         ? p.nextMark
         : slot.isPrayer
         ? p.ink
@@ -522,6 +539,13 @@ class _PrayerRow extends StatelessWidget {
     // open, then the one that is over, then the one still ahead.
     final String statusWord = slot == PrayerSlot.sunrise
         ? (passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
+        : atAdhan
+        ? 'الآن'
+        // The dash after «لاحقًا» is the shipped table's mark for the one
+        // prayer within the hour: the row is red and the word ends in a rule,
+        // so the nearest prayer is the one the eye lands on first.
+        : beforeAdhan
+        ? 'لاحقًا —'
         : isCurrent
         ? 'الآن'
         : passed
@@ -569,8 +593,9 @@ class _PrayerRow extends StatelessWidget {
             // the prayer that is coming, beside its blue name. An ended row is
             // grey, and a window that is actually open says «الآن» in the same
             // red because that is the same sentence, sooner.
-            color: p.inkTertiary,
-            fontWeight: (isNext || isCurrent) ? FontWeight.w600 : null,
+            color: inRedBand ? p.warning : p.inkTertiary,
+            fontWeight:
+                (isNext || isCurrent || inRedBand) ? FontWeight.w600 : null,
           ),
         ),
       ],

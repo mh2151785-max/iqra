@@ -36,6 +36,10 @@ class HifzPage extends StatelessWidget {
         listenable: Listenable.merge(<Listenable>[h, Settings.instance]),
         builder: (context, _) {
           final due = h.due;
+          final Set<String> dueIds = due.map((HifzItem i) => i.id).toSet();
+          final List<HifzItem> held = h.memorised
+              .where((HifzItem i) => !dueIds.contains(i.id))
+              .toList(growable: false);
           return Column(
             children: <Widget>[
               Expanded(
@@ -117,10 +121,14 @@ class HifzPage extends StatelessWidget {
                       child: _ItemCard(item: item),
                     ),
                 ],
-                if (h.memorised.isNotEmpty) ...<Widget>[
+                // A range that is due is listed under what is due and nowhere
+                // else. It used to be printed in both sections, once as work
+                // and once as a record, with «مستحق للمراجعة» on it in the
+                // «محفوظ» list - two statements about one range that disagree.
+                if (held.isNotEmpty) ...<Widget>[
                   const SizedBox(height: IqraSpace.s3),
                   const SectionHeader('محفوظ'),
-                  for (final item in h.memorised)
+                  for (final item in held)
                     Padding(
                       padding: const EdgeInsets.only(bottom: IqraSpace.s2),
                       child: _ItemCard(item: item),

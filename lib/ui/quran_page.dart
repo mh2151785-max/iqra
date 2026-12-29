@@ -170,7 +170,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                       ),
                       // The way in, said the way the shipped card says it: a
                       // chevron at the row's far end.
-                      Icon(Icons.chevron_left,
+                      chevronForward(context,
                           size: 22, color: context.midad.inkTertiary),
                     ],
                   ),
@@ -1698,7 +1698,11 @@ class _HubRuleState extends State<_HubRule>
       builder: (BuildContext context, Widget? _) => FractionallySizedBox(
         key: const ValueKey<String>('hub-rule'),
         alignment: AlignmentDirectional.centerEnd,
-        widthFactor: _clock.value,
+        // Full width, always. The rule used to grow from nothing as the card
+        // came in, so any still caught it at a quarter of the card and read as
+        // a short line under the header. The shipped card's rule spans the
+        // card; the travelling band is the only motion it needs.
+        widthFactor: 1,
         child: LayoutBuilder(
           builder: (BuildContext c, BoxConstraints box) {
             final double w = box.maxWidth;
