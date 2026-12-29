@@ -133,6 +133,8 @@ void main() {
     // The mushaf itself: the page a reader would be on, and the first page.
     await shoot(tester, 'mushaf', const ReaderPage(page: 129));
     await shoot(tester, 'mushaf_fatiha', const ReaderPage(surah: 1));
+    await shoot(tester, 'mushaf352', const ReaderPage(page: 352));
+    await shoot(tester, 'mushaf1', const ReaderPage(page: 1));
     await shoot(tester, 'home', const HomePage());
     // The home screen's vertical map, in dp, printed so the spacing can be
     // compared with the recording's own numbers instead of read off a picture.
