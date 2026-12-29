@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
+import '../core/links.dart';
 import '../core/settings.dart';
 import '../core/version.dart';
 import '../data/report.dart';
@@ -156,8 +157,10 @@ class HelpPage extends StatelessWidget {
       method: kMethods[s.method] ?? s.method,
       city: s.cityName,
     );
+    final String subject =
+        'بلاغ عن مشكلة — iqra ${AppVersion.name} (${AppVersion.code})';
     final ReportOutcome outcome = await sendReport(
-      subject: 'بلاغ عن مشكلة — iqra ${AppVersion.name} (${AppVersion.code})',
+      subject: subject,
       body: body,
     );
     if (!context.mounted) return;
@@ -168,11 +171,13 @@ class HelpPage extends StatelessWidget {
           context,
         ).showSnackBar(const SnackBar(content: Text('وصل البلاغ. شكرًا لك.')));
       case ReportOutcome.notConfigured:
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('إرسال البلاغ غير مُهيّأ في هذه النسخة بعد.'),
-          ),
-        );
+        // The endpoint is not set up yet, so the report leaves by the one route
+        // that needs no server: the reader's own mail app, addressed, written
+        // and signed. He asked for a real email on 25 December - a copy to the
+        // clipboard is not one, and a snackbar saying "not configured" tells
+        // him to do the work himself.
+        await _openReportMail(context, subject, body);
+        if (!context.mounted) return;
       case ReportOutcome.rejected:
         await Clipboard.setData(ClipboardData(text: body));
         if (!context.mounted) return;
@@ -183,6 +188,7 @@ class HelpPage extends StatelessWidget {
         );
       case ReportOutcome.failed:
         await Clipboard.setData(ClipboardData(text: body));
+        await _openReportMail(context, subject, body);
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -193,6 +199,26 @@ class HelpPage extends StatelessWidget {
           ),
         );
     }
+  }
+
+  /// Opens the reader's mail app with the report already written, addressed
+  /// to the owner's address. Returns whether a mail app took it.
+  Future<bool> _openReportMail(
+      BuildContext context, String subject, String body) async {
+    final String url = 'mailto:$kReportEmail'
+        '?subject=${Uri.encodeComponent(subject)}'
+        '&body=${Uri.encodeComponent(body)}';
+    final bool opened = await openLink(url);
+    if (!opened && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(Tr.t(
+              'تعذّر فتح البريد. النص منسوخ، وأرسله إلى {e}.',
+              <String, String>{'e': kReportEmail})),
+        ),
+      );
+    }
+    return opened;
   }
 
   @override

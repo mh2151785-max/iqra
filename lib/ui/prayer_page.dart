@@ -930,7 +930,13 @@ class CalculationPage extends StatelessWidget {
             // is how it came to look like it was missing.
             for (final String key in <String>[
               'egyptian',
-              ...kMethods.keys.where((String k) => k != 'egyptian'),
+              // Every method but the two the owner struck: the list is the
+              // Egyptian method and the world's, and Umm al-Qura is gone from
+              // it - «شيل أم القرى» on 26 December. The id stays in kMethods
+              // because a Saudi city still resolves to it internally; it is
+              // simply not a choice a reader is offered.
+              ...kMethods.keys.where((String k) =>
+                  k != 'egyptian' && k != 'ummAlQura'),
             ])
               if (kMethods.containsKey(key))
                 IqraCard(
