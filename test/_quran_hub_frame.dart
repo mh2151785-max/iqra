@@ -50,9 +50,17 @@ void main() {
     await Settings.instance.init();
     await Content.instance.init();
     await cacheSurahNames();
+    // A real reading position, so the card's slice shows the page it stands
+    // for instead of its empty state.
+    await Settings.instance.setReadingPosition(351, 24, 1);
   });
 
-  testWidgets('quran hub', (WidgetTester tester) async {
+  for (final (bool dark, double scale, String name) in <(bool, double, String)>[
+    (false, 1.0, 'light'),
+    (true, 1.0, 'dark'),
+    (false, 1.3, 'light_big'),
+  ])
+  testWidgets('quran hub $name', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
     tester.view.padding = const FakeViewPadding(top: 24 * 2, bottom: 0);
@@ -61,19 +69,24 @@ void main() {
     final GlobalKey key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
       key: key,
-      child: MaterialApp(
+      child: MediaQuery(
+        data: MediaQueryData(size: const Size(390, 844), textScaler: TextScaler.linear(scale)),
+        child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        theme: IqraTheme.light(),
+        theme: dark ? IqraTheme.dark() : IqraTheme.light(),
         builder: (BuildContext context, Widget? child) => Directionality(
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
         ),
         home: const Scaffold(body: QuranPage()),
+        ),
       ),
     ));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 800)));
-    await tester.pump(const Duration(milliseconds: 80));
+    // Past the card's 520 ms entrance.
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 60));
 
     for (final String label in <String>['المصحف', 'تابع من صفحة ١٢٩']) {
       final Finder f = find.textContaining(label.replaceAll('١٢٩', ''));
@@ -91,7 +104,7 @@ void main() {
       final ByteData? png =
           await image.toByteData(format: ui.ImageByteFormat.png);
       Directory('/downloads/b29').createSync(recursive: true);
-      File('/downloads/b29/quran_hub.png')
+      File('/downloads/b29/quran_hub_$name.png')
           .writeAsBytesSync(png!.buffer.asUint8List());
     });
   });

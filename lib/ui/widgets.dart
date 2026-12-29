@@ -31,7 +31,16 @@ class IqraCard extends StatelessWidget {
       color: color ?? p.surface,
       shape: RoundedRectangleBorder(
         borderRadius: radius,
-        side: BorderSide(color: p.hairline),
+        // A card that carries its own paper - the mushaf page tones - can come
+        // close enough to the ground behind it to lose its shape, which is what
+        // the owner saw in the dark theme on 29 December.
+        side: BorderSide(
+          color: IqraPageColors.edgeOn(
+            color ?? p.surface,
+            Theme.of(context).scaffoldBackgroundColor,
+            p.hairline,
+          ),
+        ),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

@@ -61,6 +61,11 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
   @override
   Widget build(BuildContext context) {
     final p = context.midad;
+    // The hub card is a piece of the mushaf, so it wears the paper the owner
+    // chose for the mushaf, not the app's surface. On the night paper it is
+    // near the app's own dark ground, which is why the card's edge is chosen
+    // by IqraPageColors.edgeOn rather than a fixed hairline.
+    final IqraPageTone tone = context.pageTone;
     final t = Theme.of(context).textTheme;
     final s = Settings.instance;
     return SafeArea(
@@ -92,9 +97,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
             // the surah on the right, «المصحف» on the left, the page's own
             // words under them, and the page number in a round badge at the
             // foot beside the sentence that opens it.
-            IqraCard(
+            _SlideInFromStart(
+              child: IqraCard(
               onTap: () => openReader(context),
-              color: const Color(0xFFFDFAF5),
+              color: tone.page,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -114,17 +120,28 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                             // The shipped card sets the name at reading size
                             // and ordinary weight; ours set it large and heavy,
                             // which made the card read as a title page.
-                            style: t.titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w500)),
+                            style: t.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                                color: tone.ink)),
                       ),
                       const SizedBox(width: IqraSpace.s2),
                       const Spacer(),
-                      Text(Tr.t('المصحف'),
-                          style: t.labelSmall
-                              ?.copyWith(color: context.midad.inkTertiary)),
+                      // «المصحف» is the card's own name for what it is, so it
+                      // is set in the page's terracotta, not the app's grey.
+                      Flexible(
+                        child: Text(Tr.t('المصحف'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.labelSmall
+                                ?.copyWith(color: tone.marker)),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: IqraSpace.s2),
+                  // The words' descenders (the ص of «المصحف», the ق of a surah
+                  // name) used to reach the rule and read as struck through:
+                  // the owner circled exactly that on 29 December. One more
+                  // step of air, and the rule sits under the words.
+                  const SizedBox(height: IqraSpace.s3),
                   // The rule sits between the header and the page's words, the
                   // way the shipped card has it. It used to sit under the
                   // words, and that one thing was most of why he said the
@@ -146,18 +163,12 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: context.midad.surface,
-                          border: Border.all(
-                              color: (Theme.of(context).brightness ==
-                                          Brightness.dark
-                                      ? IqraPageColors.nightMarker
-                                      : IqraPageColors.paperMarker)
-                                  .withAlpha(120),
-                              width: 1),
+                          color: tone.page,
+                          border: Border.all(color: tone.marker, width: 1),
                         ),
                         child: Text(s.n(s.lastPage),
                             style: t.titleMedium?.copyWith(
-                                color: context.midad.ink,
+                                color: tone.ink,
                                 fontWeight: FontWeight.w400)),
                       ),
                       const SizedBox(width: IqraSpace.s3),
@@ -168,15 +179,16 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                             }),
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: IqraPair.title(context)),
+                            style: IqraPair.title(context)
+                                ?.copyWith(color: tone.ink)),
                       ),
                       // The way in, said the way the shipped card says it: a
                       // chevron at the row's far end.
-                      chevronForward(context,
-                          size: 22, color: context.midad.inkTertiary),
+                      chevronForward(context, size: 22, color: tone.marker),
                     ],
                   ),
                 ],
+              ),
               ),
             ),
             const SizedBox(height: IqraSpace.s3),
@@ -1708,6 +1720,67 @@ String surahNameFor(int surah) => _names[surah] ?? '';
 /// It listens to [QuranEntry.count] and nothing else, so a rebuild, a scroll or
 /// a settings change leaves the line where it is; only the two real entries -
 /// the tab, and a return from a screen pushed over the list - restart it.
+/// The hub card comes in from the right when the tab is entered.
+///
+/// The owner's note on 29 December: the card should arrive from the reading
+/// side, the way the shipped app brings it in, not appear fully formed. It runs
+/// on the first build and again on every entry into the tab, which is what
+/// [QuranEntry.count] counts.
+class _SlideInFromStart extends StatefulWidget {
+  const _SlideInFromStart({required this.child});
+  final Widget child;
+
+  @override
+  State<_SlideInFromStart> createState() => _SlideInFromStartState();
+}
+
+class _SlideInFromStartState extends State<_SlideInFromStart>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  )..forward();
+
+  late final Animation<double> _ease = CurvedAnimation(
+    parent: _c,
+    curve: Curves.easeOutCubic,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    QuranEntry.count.addListener(_again);
+  }
+
+  @override
+  void dispose() {
+    QuranEntry.count.removeListener(_again);
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _again() {
+    if (!mounted || !TickerMode.of(context)) return;
+    _c.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _ease,
+      builder: (BuildContext context, Widget? child) {
+        final double v = _ease.value;
+        return Opacity(
+          opacity: 0.001 + 0.999 * v,
+          // +x is the right-hand side, where the reading starts in Arabic.
+          child: Transform.translate(offset: Offset(36 * (1 - v), 0), child: child),
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
 class _HubRule extends StatefulWidget {
   const _HubRule();
 
@@ -4289,7 +4362,8 @@ class _PageSlice extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     if (empty) {
-      return Text('لم تُسجّل موضعًا بعد', style: t.bodySmall);
+      return Text('لم تُسجّل موضعًا بعد',
+          style: t.bodySmall?.copyWith(color: context.pageTone.ink));
     }
     return FutureBuilder<List<Ayah>>(
       future: Content.instance.ayahsOfPrintedPage(page),
@@ -4298,17 +4372,32 @@ class _PageSlice extends StatelessWidget {
         if (rows.isEmpty) {
           return Text('صفحة ${Settings.instance.n(page)}', style: t.bodySmall);
         }
+        // The slice is set on the card's own paper, so its ink is the paper's
+        // ink held back a little, not the app's secondary grey: on the cream
+        // page the grey reads as a smudge, and on the night page it vanishes.
+        //
+        // It reads as a slice of the printed page, so it carries the ayahs'
+        // own medallions - the mushaf face draws U+0660-U+0669 as the print's
+        // rosette - and it is set at the size the shipped card sets it, 19 dp
+        // over two lines. One ayah at 15 dp in grey was a caption, not a page.
+        final IqraPageTone tone = context.pageTone;
+        final TextStyle base = TextStyle(
+          fontFamily: IqraFonts.mushaf,
+          fontSize: 19,
+          height: 1.9,
+          color: tone.ink.withAlpha(235),
+        );
+        // No ayah medallions here: the shipped card's slice is plain running
+        // text, checked at 2.19 px/dp off its own frame on 29 December. The
+        // rosettes belong to the reader, not to this teaser.
+        final String line =
+            rows.take(3).map((Ayah a) => a.text).join(' ');
         return Text(
-          rows.first.text,
+          line,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           textDirection: TextDirection.rtl,
-          style: TextStyle(
-            fontFamily: IqraFonts.mushaf,
-            fontSize: IqraType.body.size,
-            height: 1.9,
-            color: p.inkSecondary,
-          ),
+          style: base,
         );
       },
     );

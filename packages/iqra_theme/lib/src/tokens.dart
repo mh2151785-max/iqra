@@ -149,6 +149,25 @@ abstract final class IqraPageColors {
   /// brightness and has no page colour to measure.
   static Color gold(bool dark) => dark ? goldNight : goldLight;
 
+  /// An edge for a filled card, chosen by what it sits on.
+  ///
+  /// A card whose fill is close to the page behind it has no shape: in the dark
+  /// theme the night mushaf page (#0B0D12) against the app's own ground
+  /// (#090B12) measures 1.02:1, and the owner saw exactly that on 29 December:
+  /// «كارت «ليل» تقريبًا مش باين. لونه قريب جدًا من خلفية الصفحة، فالكارت بيدوب
+  /// ومش بتبان حدوده». The fill stays as it is - it is the paper the card
+  /// stands for - and the edge is lifted until the card reads as a card again:
+  /// white at 22% on a dark ground, black at 15% on a light one, which puts the
+  /// boundary at roughly 1.7:1 either way, quiet but unmistakable.
+  static Color edgeOn(Color fill, Color ground, Color fallback) {
+    final double a = fill.computeLuminance();
+    final double b = ground.computeLuminance();
+    final double hi = a > b ? a : b;
+    final double lo = a > b ? b : a;
+    if ((hi + 0.05) / (lo + 0.05) >= 1.45) return fallback;
+    return b < 0.35 ? const Color(0x38FFFFFF) : const Color(0x26000000);
+  }
+
   static const Color nightPage = Color(0xFF0B0D12);
   static const Color nightInk = Color(0xFFE7E3D9);
   static const Color nightRule = Color(0xFF262B36);

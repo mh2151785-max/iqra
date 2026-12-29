@@ -447,7 +447,12 @@ class DisplayPage extends StatelessWidget {
                                 border: Border.all(
                                   color: s.pageTone == tone[0]
                                       ? p.prayerNext
-                                      : p.hairline,
+                                      : IqraPageColors.edgeOn(
+                                          (tone[2] as IqraPageTone).page,
+                                          Theme.of(context)
+                                              .scaffoldBackgroundColor,
+                                          p.hairline,
+                                        ),
                                   width: s.pageTone == tone[0] ? 1.4 : 1,
                                 ),
                               ),
