@@ -1571,20 +1571,11 @@ class _ModeMenu extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          // A white face and a hairline border, the way the shipped row draws
-          // it. A mode that cannot fire keeps that shape and says so in its
-          // ink and its edge instead of changing its fill.
-          color: p.surfaceRaised,
+          // The frame's chip is a flat grey pill with no edge at all. The
+          // border went with the white face: an outlined control beside an
+          // outlined row read as two boxes where the frame draws one.
+          color: p.surfaceSunken,
           borderRadius: BorderRadius.circular(IqraRadius.rSm),
-          border: Border.all(
-            // An ended row is grey throughout, its control included: the
-            // edge keeps the warning colour only while the row is live.
-            color: armed
-                ? (dimmed
-                      ? p.borderControl.withValues(alpha: 0.55)
-                      : p.borderControl)
-                : (dimmed ? p.warning.withValues(alpha: 0.55) : p.warning),
-          ),
         ),
         // Right to left: the mode's icon, its name, then the chevron that says
         // there is a menu behind it - the order the shipped row uses.
