@@ -1304,7 +1304,7 @@ class _CategoryCard extends StatelessWidget {
           // six separate blocks instead of one list.
           padding: const EdgeInsets.symmetric(
             horizontal: IqraSpace.s4,
-            vertical: 8,
+            vertical: 4,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

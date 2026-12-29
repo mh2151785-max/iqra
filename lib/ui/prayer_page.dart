@@ -619,7 +619,7 @@ class _PrayerRow extends StatelessWidget {
       ),
       // The frame's rows are 148px at this width; at 4dp of padding they
       // stood 158px, so the table read as looser than the recording.
-      padding: const EdgeInsets.symmetric(vertical: 2.5),
+      padding: const EdgeInsets.symmetric(vertical: 1.5),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // The bar sits inside the row's own padding, and only on the row it
@@ -1599,8 +1599,8 @@ class _ModeMenu extends StatelessWidget {
             ),
             const SizedBox(width: 4),
             Container(
-              width: 20,
-              height: 20,
+              width: 18,
+              height: 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: p.surfaceSunken,
