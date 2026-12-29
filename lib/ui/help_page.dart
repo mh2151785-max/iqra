@@ -116,7 +116,7 @@ class HelpPage extends StatelessWidget {
     final String? written = await showDialog<String>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('الإبلاغ عن مشكلة'),
+        title: Text(Tr.t('الإبلاغ عن مشكلة')),
         content: TextField(
           controller: typed,
           autofocus: true,
@@ -130,11 +130,11 @@ class HelpPage extends StatelessWidget {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('إلغاء'),
+            child: Text(Tr.t('إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(typed.text),
-            child: const Text('إرسال'),
+            child: Text(Tr.t('إرسال')),
           ),
         ],
       ),
@@ -169,7 +169,7 @@ class HelpPage extends StatelessWidget {
       case ReportOutcome.sent:
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('وصل البلاغ. شكرًا لك.')));
+        ).showSnackBar(SnackBar(content: Text(Tr.t('وصل البلاغ. شكرًا لك.'))));
       case ReportOutcome.notConfigured:
         // The endpoint is not set up yet, so the report leaves by the one route
         // that needs no server: the reader's own mail app, addressed, written
@@ -182,8 +182,8 @@ class HelpPage extends StatelessWidget {
         await Clipboard.setData(ClipboardData(text: body));
         if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('رفض الخادم البلاغ. نُسخ النص إلى الحافظة.'),
+          SnackBar(
+            content: Text(Tr.t('رفض الخادم البلاغ. نُسخ النص إلى الحافظة.')),
           ),
         );
       case ReportOutcome.failed:
@@ -226,7 +226,7 @@ class HelpPage extends StatelessWidget {
     final TextTheme t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
-      appBar: AppBar(title: const Text('المساعدة والأسئلة الشائعة')),
+      appBar: AppBar(title: Text(Tr.t('المساعدة والأسئلة الشائعة'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
         children: <Widget>[
@@ -262,7 +262,7 @@ class HelpPage extends StatelessWidget {
           FilledButton.icon(
             onPressed: () => _report(context),
             icon: const Icon(Icons.bug_report_outlined, size: 18),
-            label: const Text('الإبلاغ عن مشكلة'),
+            label: Text(Tr.t('الإبلاغ عن مشكلة')),
           ),
           const SizedBox(height: IqraSpace.s5),
           Text(

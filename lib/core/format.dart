@@ -89,7 +89,12 @@ String fmtDecimal(double value,
   // shipped screens print as «٢٠٫٠» rather than «٢٠».
   if (decimals <= 0 || (part == 0 && !keepZero)) return ar('$whole', latin: latin);
   final String frac = ar(part.toString().padLeft(decimals, '0'), latin: latin);
-  return '${ar('$whole', latin: latin)}\u066B$frac';
+  // The separator belongs to the language, not to the digits: English reads
+  // «19.5» and Arabic «١٩٫٥». The Latin-digits preference is about the
+  // numerals only, so a Latin-digit Arabic line still takes the Arabic
+  // separator.
+  final String sep = Tr.isEnglish ? '.' : '\u066B';
+  return '${ar('$whole', latin: latin)}$sep$frac';
 }
 
 /// ٢٤ ديسمبر ٢٠٢٦ — an ISO date from a record, in the app's digits. An empty

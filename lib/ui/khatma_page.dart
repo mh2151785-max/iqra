@@ -24,7 +24,7 @@ class KhatmaPage extends StatelessWidget {
     final p = context.midad;
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('الختمة')),
+      appBar: AppBar(title: Text(Tr.t('الختمة'))),
       body: ListenableBuilder(
         listenable: k,
         builder: (context, _) {
@@ -65,7 +65,7 @@ class KhatmaPage extends StatelessWidget {
                               style: t.bodyMedium,
                             ),
                           ),
-                          Text('${Settings.instance.n(day.count)} صفحة',
+                          Text(Tr.t('${Settings.instance.n(day.count)} صفحة'),
                               style: t.bodySmall),
                         ],
                       ),
@@ -121,7 +121,7 @@ class KhatmaPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text('ابدأ ختمة', style: t.headlineMedium),
+            Text(Tr.t('ابدأ ختمة'), style: t.headlineMedium),
             const SizedBox(height: 6),
             Text(
               _mushafPages == 0
@@ -287,14 +287,14 @@ class KhatmaPage extends StatelessWidget {
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Khatma.instance.markToday(),
-                      child: const Text('تمّ — سجّل ورد اليوم'),
+                      child: Text(Tr.t('تمّ — سجّل ورد اليوم')),
                     ),
                   )
                 else
                   Expanded(
                     child: OutlinedButton(
                       onPressed: null,
-                      child: const Text('ورد اليوم مسجّل'),
+                      child: Text(Tr.t('ورد اليوم مسجّل')),
                     ),
                   ),
               ],
@@ -304,7 +304,7 @@ class KhatmaPage extends StatelessWidget {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton(
                 onPressed: () => _confirmEnd(context),
-                child: const Text('إنهاء الخطة والبدء من جديد'),
+                child: Text(Tr.t('إنهاء الخطة والبدء من جديد')),
               ),
             ),
           ],
@@ -365,13 +365,13 @@ class KhatmaPage extends StatelessWidget {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('إنهاء الخطة؟'),
-        content: const Text('يُحذف الورد الحالي. الختمات التي أتممتها تبقى في السجل.'),
+        title: Text(Tr.t('إنهاء الخطة؟')),
+        content: Text(Tr.t('يُحذف الورد الحالي. الختمات التي أتممتها تبقى في السجل.')),
         actions: <Widget>[
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false), child: const Text('إلغاء')),
+              onPressed: () => Navigator.of(ctx).pop(false), child: Text(Tr.t('إلغاء'))),
           FilledButton(
-              onPressed: () => Navigator.of(ctx).pop(true), child: const Text('أنهِ')),
+              onPressed: () => Navigator.of(ctx).pop(true), child: Text(Tr.t('أنهِ'))),
         ],
       ),
     );
@@ -486,7 +486,7 @@ class _SetupFormState extends State<_SetupForm> {
               // Expanded: at double text size this line is wider than what is
               // left beside the field, and it has to wrap rather than push the
               // row past the edge.
-              Expanded(child: Text('أو اكتب عددًا آخر', style: t.bodySmall)),
+              Expanded(child: Text(Tr.t('أو اكتب عددًا آخر'), style: t.bodySmall)),
             ],
           ),
         ] else ...<Widget>[
@@ -516,11 +516,18 @@ class _SetupFormState extends State<_SetupForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
-                '${s.n(widget.mushafPages)} صفحة في ${dayCountPhrase(chosen, latin: s.latinDigits)}',
+                Tr.t('{p} صفحة في {d}', <String, String>{
+                  'p': s.n(widget.mushafPages),
+                  'd': dayCountPhrase(chosen, latin: s.latinDigits),
+                }),
                 style: t.titleMedium,
               ),
               const SizedBox(height: 2),
-              Text('أي نحو ${s.n(perDay)} صفحة كل يوم، حتى ${fmtGregorian(target, latin: s.latinDigits)}.',
+              Text(
+                  Tr.t('أي نحو {n} صفحة كل يوم، حتى {date}.', <String, String>{
+                    'n': s.n(perDay),
+                    'date': fmtGregorian(target, latin: s.latinDigits),
+                  }),
                   style: t.bodySmall?.copyWith(height: 1.6)),
             ],
           ),
@@ -536,7 +543,7 @@ class _SetupFormState extends State<_SetupForm> {
                       toPage: widget.mushafPages,
                       days: chosen,
                     ),
-            child: const Text('ابدأ الختمة'),
+            child: Text(Tr.t('ابدأ الختمة')),
           ),
         ),
       ],

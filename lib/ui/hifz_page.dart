@@ -27,7 +27,7 @@ class HifzPage extends StatelessWidget {
     final s = Settings.instance;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('الحفظ والمراجعة'),
+        title: Text(Tr.t('الحفظ والمراجعة')),
       ),
       body: ListenableBuilder(
         // Settings too, not only the list: «فهمت» writes the flag that hides
@@ -54,7 +54,7 @@ class HifzPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('كيف يعمل الحفظ؟', style: t.headlineMedium),
+                      Text(Tr.t('كيف يعمل الحفظ؟'), style: t.headlineMedium),
                       const SizedBox(height: 8),
                       Text(
                         'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. '
@@ -67,7 +67,7 @@ class HifzPage extends StatelessWidget {
                         alignment: AlignmentDirectional.centerEnd,
                         child: OutlinedButton(
                           onPressed: () => s.setHifzIntroSeen(true),
-                          child: const Text('فهمت'),
+                          child: Text(Tr.t('فهمت')),
                         ),
                       ),
                     ],
@@ -80,7 +80,7 @@ class HifzPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('لم تُضِف شيئًا بعد', style: t.titleMedium),
+                      Text(Tr.t('لم تُضِف شيئًا بعد'), style: t.titleMedium),
                       const SizedBox(height: 6),
                       Text(
                         'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.',
@@ -95,7 +95,7 @@ class HifzPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('المستحق اليوم', style: t.headlineMedium),
+                      Text(Tr.t('المستحق اليوم'), style: t.headlineMedium),
                       const SizedBox(height: 4),
                       Text(
                         due.isEmpty
@@ -150,7 +150,7 @@ class HifzPage extends StatelessWidget {
                   child: OutlinedButton.icon(
                     onPressed: () => showHifzEditor(context),
                     icon: const Icon(Icons.add, size: 20),
-                    label: const Text('نطاق جديد'),
+                    label: Text(Tr.t('نطاق جديد')),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: IqraPageColors.goldNight,
                       side: BorderSide(color: IqraPageColors.goldNight),
@@ -257,7 +257,7 @@ class _ItemCardState extends State<_ItemCard> {
               if (!gold) ...<Widget>[
                 FilledButton.tonal(
                   onPressed: () => Hifz.instance.reviewed(item.id),
-                  child: const Text('راجعته'),
+                  child: Text(Tr.t('راجعته')),
                 ),
                 OutlinedButton(
                   onPressed: () async {
@@ -272,13 +272,13 @@ class _ItemCardState extends State<_ItemCard> {
                       ),
                     );
                   },
-                  child: const Text('يحتاج مراجعة'),
+                  child: Text(Tr.t('يحتاج مراجعة')),
                 ),
               ],
               TextButton(
                 onPressed: () => openReader(context,
                     surah: item.surah, ayah: item.fromAyah),
-                child: const Text('افتح في المصحف'),
+                child: Text(Tr.t('افتح في المصحف')),
               ),
               IconButton(
                 tooltip: 'حذف النطاق',
@@ -301,15 +301,15 @@ class _ItemCardState extends State<_ItemCard> {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف النطاق؟'),
-        content: const Text('يُحذف النطاق وسجل مراجعته. لا يمكن التراجع.'),
+        title: Text(Tr.t('حذف النطاق؟')),
+        content: Text(Tr.t('يُحذف النطاق وسجل مراجعته. لا يمكن التراجع.')),
         actions: <Widget>[
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('إلغاء')),
+              child: Text(Tr.t('إلغاء'))),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('احذف')),
+              child: Text(Tr.t('احذف'))),
         ],
       ),
     );
@@ -426,7 +426,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
     return AlertDialog(
       titlePadding: axis,
       contentPadding: const EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s4, IqraSpace.s7, IqraSpace.s0),
-      title: const Text('نطاق حفظ جديد'),
+      title: Text(Tr.t('نطاق حفظ جديد')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -538,8 +538,8 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          Text('أحفظه بالفعل', style: t.bodyMedium),
-                          Text('يبدأ في جدول المراجعة من اليوم',
+                          Text(Tr.t('أحفظه بالفعل'), style: t.bodyMedium),
+                          Text(Tr.t('يبدأ في جدول المراجعة من اليوم'),
                               style: t.bodySmall?.copyWith(color: p.inkSecondary)),
                         ],
                       ),
@@ -567,8 +567,8 @@ class _HifzEditorState extends State<HifzEditorDialog> {
       actions: <Widget>[
         TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('إلغاء')),
-        FilledButton(onPressed: _submit, child: const Text('أضف')),
+            child: Text(Tr.t('إلغاء'))),
+        FilledButton(onPressed: _submit, child: Text(Tr.t('أضف'))),
       ],
     );
   }
