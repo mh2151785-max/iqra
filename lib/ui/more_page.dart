@@ -51,7 +51,7 @@ class MorePage extends StatelessWidget {
               context,
               Icons.menu_book_outlined,
               Tr.t('دليل المستخدم'),
-              () => _push(context, const HelpPage()),
+              () => _push(context, const GuidePage()),
               subtitle: Text(Tr.t('صفحة لكل جزء من التطبيق'),
                   style: Theme.of(context).textTheme.bodySmall),
             ),
@@ -73,7 +73,7 @@ class MorePage extends StatelessWidget {
             // looked like two different settings and told him nothing.
             _row(
               context,
-              Icons.brightness_6_outlined,
+              Icons.palette_outlined,
               Tr.t('المظهر وحجم الخط'),
               () => _push(context, const DisplayPage()),
             ),
@@ -96,7 +96,7 @@ class MorePage extends StatelessWidget {
             // first row is the notes rather than the sources.
             _row(
               context,
-              Icons.auto_awesome_outlined,
+              Icons.campaign_outlined,
               Tr.t('آيه الجديد'),
               () => _push(context, const WhatsNewPage()),
             ),
@@ -121,7 +121,7 @@ class MorePage extends StatelessWidget {
             // same destination a second door.
             _row(
               context,
-              Icons.privacy_tip_outlined,
+              Icons.shield_outlined,
               Tr.t('الخصوصية'),
               () => _push(context, const PrivacyPage()),
             ),
@@ -129,6 +129,32 @@ class MorePage extends StatelessWidget {
             // notice; this row is always here and always tells the truth about
             // what the last check established - including that it could not
             // check, which is never reported as being up to date.
+            // The frame files the share and the account after the app's own
+            // pages, not before them.
+            _row(
+              context,
+              Icons.share_outlined,
+              Tr.t('شارك التطبيق'),
+              () async {
+                final bool shared = await shareApp();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      shared
+                          ? 'الرابط جاهز للمشاركة'
+                          : 'تعذّرت المشاركة على هذا الجهاز',
+                    ),
+                  ),
+                );
+              },
+            ),
+            _row(
+              context,
+              Icons.info_outline,
+              Tr.t('عن iqra'),
+              () => _push(context, const AboutPage()),
+            ),
             AnimatedBuilder(
               animation: UpdateCheck.instance,
               builder: (BuildContext context, _) {
@@ -160,26 +186,6 @@ class MorePage extends StatelessWidget {
                 );
               },
             ),
-            // The frame files the share and the account after the app's own
-            // pages, not before them.
-            _row(
-              context,
-              Icons.share_outlined,
-              Tr.t('شارك التطبيق'),
-              () async {
-                final bool shared = await shareApp();
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      shared
-                          ? 'الرابط جاهز للمشاركة'
-                          : 'تعذّرت المشاركة على هذا الجهاز',
-                    ),
-                  ),
-                );
-              },
-            ),
             // The account the app posts from: the row says where it goes, and
             // the browser opens it - nothing is loaded inside the app.
             _row(
@@ -189,16 +195,8 @@ class MorePage extends StatelessWidget {
               () => openLink('https://www.tiktok.com/@iqraappofficial'),
             ),
           
-            // The guide sits on its own, above the questions: he asked for a
-            // user guide that is not the FAQ («دليل المستخدم يكون بره المساعدة
-            // والأسئلة الشائعة»), and a reader who does not know where a
-            // setting lives does not know which of the two to open.
-            _row(
-              context,
-              Icons.menu_book_outlined,
-              Tr.t('دليل المستخدم'),
-              () => _push(context, const GuidePage()),
-            ),
+          ]),
+          _group(context, Tr.t('المساعدة'), <Widget>[
             _row(
               context,
               Icons.help_outline,
@@ -206,12 +204,6 @@ class MorePage extends StatelessWidget {
               () => Navigator.of(
                 context,
               ).push(MaterialPageRoute<void>(builder: (_) => const HelpPage())),
-            ),
-            _row(
-              context,
-              Icons.info_outline,
-              Tr.t('عن iqra'),
-              () => _push(context, const AboutPage()),
             ),
           ]),
           const Padding(
@@ -1318,7 +1310,7 @@ class _VersionFooterState extends State<_VersionFooter> {
       // No version yet is said by leaving it out, never by inventing one.
       version.isEmpty
           ? kCopyright
-          : 'iqra ${ar(version, latin: true)} · $kCopyright',
+          : '$kCopyright · iqra ${ar(version, latin: true)}',
       style: t.bodySmall?.copyWith(color: p.inkTertiary),
       textAlign: TextAlign.center,
       maxLines: 1,
