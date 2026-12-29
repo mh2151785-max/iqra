@@ -2028,7 +2028,15 @@ class _RecitersPageState extends State<RecitersPage> {
                     }
                     _playFrom(context, r);
                   },
-                  title: Text(r.name, style: t.bodyLarge),
+                  // The name is the reciter, whole, on one line: «مشاري راشد
+                  // العفاسي» is how he is known, and a shortened or wrapped
+                  // name is a different person on a list of thirteen. It scales
+                  // down to fit rather than wrapping or trailing off.
+                  title: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(r.name, style: t.bodyLarge, maxLines: 1),
+                  ),
                   subtitle: Text('${r.style} · تُظلَّل الآية الجارية',
                       style: t.bodySmall),
                   trailing: Icon(
