@@ -2522,6 +2522,13 @@ const double kMushafMinPitchRatio = 1.5;
 /// of spreading its words down the paper, and page 2 of the Madinah mushaf ends
 /// at 48.6% of the page for exactly that reason.
 const double kMushafMaxPitchRatio = 2.21;
+
+/// The ceiling for a page that carries the print's full fifteen lines. Such a
+/// page is a full page, and the print runs it to the foot of the paper: our
+/// page 26 stopped at 81.6% of the screen where the owner's own frame runs to
+/// 98%, which is the defect he reported as «صفحات القرآن ليس مقاس التطبيق
+/// القديم». The 2.21 ceiling stays for the short pages it was written for.
+const double kMushafFillPitchRatio = 2.9;
 /// The band the printed page keeps its baseline pitch in, as a multiple of the
 /// glyph height. Read by the fit test to describe that band; the page itself
 /// measures its own content rather than clamping to these.
@@ -2638,9 +2645,11 @@ MushafPageLayout mushafPageLayout({
   // Below the floor the page cannot be set legibly at this size; above the
   // ceiling it would be inflated rather than filled. Between the two it fills.
   final bool cramped = natural < kMushafMinPitchRatio * size;
-  final double pitch = cramped
-      ? kMushafMinPitchRatio * size
-      : math.min(natural, kMushafMaxPitchRatio * size);
+  // A full page fills the paper; a short page keeps its own length.
+  final double ceiling =
+      (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) * size;
+  final double pitch =
+      cramped ? kMushafMinPitchRatio * size : math.min(natural, ceiling);
   final double ratio = size <= 0 ? 0 : pitch / size;
   // ignore: avoid_print
   if (sections.length > 2) print('LAYOUT secs=${sections.length} size=$size fixed=$fixed textNominal=$textNominal lines=$lines usable=$usable natural=$natural pitch=$pitch cramped=$cramped height=$height');

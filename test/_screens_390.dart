@@ -145,6 +145,9 @@ void main() {
     await shoot(tester, 'quran', const QuranPage());
     // The mushaf itself: the page a reader would be on, and the first page.
     await shoot(tester, 'mushaf', const ReaderPage(page: 129));
+    // Page 26, the page the owner's own frame shows, so the two can be
+    // measured line for line at the same size.
+    await shoot(tester, 'mushaf26', const ReaderPage(page: 26));
     await shoot(tester, 'mushaf_fatiha', const ReaderPage(surah: 1));
     await shoot(tester, 'mushaf352', const ReaderPage(page: 352));
     // The same page with its chrome showing: the header names the surah, its
