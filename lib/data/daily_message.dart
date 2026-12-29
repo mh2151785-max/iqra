@@ -237,4 +237,10 @@ String slotTitle(MessageSlot slot) => switch (slot) {
 /// number is Arabic-Indic because it is content, in both places and in both
 /// languages, the same rule the mushaf itself follows.
 String ayahReference(String surahName, int ayah) =>
-    '$surahName · الآية ${ar('$ayah', latin: false)}';
+    '${plainArabic(surahName)} · الآية ${ar('$ayah', latin: false)}';
+
+/// The same letters without the marks. The surah names come from the database
+/// fully vocalised, and a reference under a headline reads as a label, not as
+/// scripture: the recording's «المائدة · الآية ٣٥» carries no harakat.
+String plainArabic(String s) =>
+    s.replaceAll(RegExp('[\u064B-\u065F\u0670\u06D6-\u06ED]'), '');

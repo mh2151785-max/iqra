@@ -324,13 +324,11 @@ class _WelcomePageState extends State<WelcomePage>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                const Spacer(flex: 2),
                 FadeTransition(
                   opacity: _headFade,
-                  child: Icon(s.icon, size: 76, color: gold),
+                  child: Icon(s.icon, size: 60, color: gold),
                 ),
-                const Spacer(flex: 2),
-                const SizedBox(height: IqraSpace.s5),
+                const SizedBox(height: 36),
                 FadeTransition(
                   opacity: _headFade,
                   child: Text(
@@ -352,18 +350,18 @@ class _WelcomePageState extends State<WelcomePage>
           flex: 50,
           child: Padding(
             padding: const EdgeInsets.only(
-              top: 40,
+              bottom: 20,
               left: WelcomeMetrics.gutter,
               right: WelcomeMetrics.gutter,
             ),
             child: Align(
-              alignment: Alignment.topCenter,
+              alignment: Alignment.bottomCenter,
               child: Builder(
                 builder: (BuildContext context) => Text(
                   Tr.t(s.subline),
                   textAlign: TextAlign.center,
                   style: t.bodyMedium
-                      ?.copyWith(color: p.inkSecondary, height: 1.6),
+                      ?.copyWith(color: p.inkSecondary, height: 1.7),
                 ),
               ),
             ),
@@ -389,7 +387,12 @@ class _Dots extends StatelessWidget {
     // The frame's dots are 4dp with 16dp between centres and a 24dp capsule
     // for the page you are on. The row follows the app's direction, so the
     // first page's dot is the rightmost one: that is where Arabic starts.
-    return Row(
+    // The frame counts its pages from the left, even in Arabic: the capsule on
+    // the third page sits third from the left edge, and the parent measured it
+    // there. So the row is forced LTR instead of following the app's direction.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: <Widget>[
         for (int i = 0; i < count; i++) ...<Widget>[
@@ -406,6 +409,7 @@ class _Dots extends StatelessWidget {
           ),
         ],
       ],
+      ),
     );
   }
 }

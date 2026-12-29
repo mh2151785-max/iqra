@@ -102,6 +102,13 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 600)));
       await tester.pump(const Duration(milliseconds: 60));
     }
+    // A tap before the shot: the sheet's second state is only reachable by
+    // answering, and a shot of the question would pass for it.
+    if (tapText != null) {
+      await tester.tap(find.text(tapText).first);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+    }
     await tester.runAsync(() async {
       final RenderRepaintBoundary b =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
@@ -134,11 +141,11 @@ void main() {
     final HifzSession? s = sess;
     if (s != null) {
       await shoot(tester, 'sheet_ayah',
-          dailyHifzSheetForTest(
-              session: s, now: DateTime(2026, 12, 29, 7, 18)));
+          _SheetHost(session: s, now: DateTime(2026, 12, 29, 7, 18)),
+          scaffold: false);
       await shoot(tester, 'sheet_done',
-          dailyHifzSheetForTest(
-              session: s, now: DateTime(2026, 12, 29, 7, 18)),
+          _SheetHost(session: s, now: DateTime(2026, 12, 29, 7, 18)),
+          scaffold: false,
           tapText: 'حفظته');
     }
     // Every screen as the app shows it, inside the shell, so the bottom bar is
@@ -158,4 +165,39 @@ void main() {
     await tester.pump(const Duration(seconds: 61));
     addTearDown(tester.view.reset);
   });
+}
+
+
+/// The day's sheet opened the way the app opens it - a modal over the screen it
+/// interrupted - so the shot has the drag handle, the dimmed page behind it and
+/// the sheet sitting on the bottom edge, not a widget floating at the top.
+class _SheetHost extends StatefulWidget {
+  const _SheetHost({required this.session, required this.now});
+  final HifzSession session;
+  final DateTime now;
+
+  @override
+  State<_SheetHost> createState() => _SheetHostState();
+}
+
+class _SheetHostState extends State<_SheetHost> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (BuildContext c) => Material(
+          color: Theme.of(c).colorScheme.surface,
+          child: dailyHifzSheetForTest(session: widget.session, now: widget.now),
+        ),
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: PrayerPage());
 }
