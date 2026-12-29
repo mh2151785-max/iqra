@@ -345,7 +345,7 @@ Future<void> openReader(BuildContext context,
 /// The smallest page box the reader can draw a page in: the card margins and
 /// the page's own padding come off the box before any text is laid out.
 bool _boxTooSmall(BoxConstraints box) =>
-    (box.maxWidth - 24 - 34) <= 0 || (box.maxHeight - 34) <= 0;
+    box.maxWidth <= 0 || (box.maxHeight - 2 * IqraSpace.s5) <= 0;
 
 /// Shown instead of the page when the box cannot hold one. It names the cause
 /// and offers the cure, because a reader whose system font is too large cannot
@@ -704,8 +704,8 @@ class _ReaderPageState extends State<ReaderPage> {
   /// index is a lookup in the database and page one costs page one's work.
   Future<void> _layOut(BoxConstraints box) async {
     if (_ready) return;
-    final double width = box.maxWidth - 24 - 34;
-    final double height = box.maxHeight - 34;
+    final double width = box.maxWidth;
+    final double height = box.maxHeight - 2 * IqraSpace.s5;
     // The builder renders the "box too small" state for this, so returning here
     // is a no-op rather than the first step of a loop.
     if (width <= 0 || height <= 0) return;
@@ -3353,13 +3353,12 @@ class _PageFrameState extends State<_PageFrame> {
   @override
   Widget build(BuildContext context) {
     final IqraPageTone tone = context.pageTone;
+    // Full bleed: the printed page is the screen. As a card with a margin, a
+    // rounded corner and a rule around it, the paper stopped short of every
+    // edge and the reader read as a picture of a page inside a box - which is
+    // the first thing the owner saw when he put the two side by side.
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: IqraSpace.s4),
-      decoration: BoxDecoration(
-        color: tone.page,
-        borderRadius: BorderRadius.circular(IqraRadius.rMd),
-        border: Border.all(color: tone.rule),
-      ),
+      decoration: BoxDecoration(color: tone.page),
       child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
