@@ -79,6 +79,11 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                 // the tile grid: it is a way into the book, not one of the
                 // four things the grid lists.
                 IconButton(
+                  tooltip: 'العلامات',
+                  onPressed: () => _push(context, const BookmarksPage()),
+                  icon: const Icon(Icons.bookmark_border, size: 24),
+                ),
+                IconButton(
                   tooltip: 'البحث',
                   onPressed: () => _push(context, const SearchPage()),
                   icon: const Icon(Icons.search, size: 24),
@@ -119,8 +124,6 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                     children: <Widget>[
                       Text('تابع من صفحة ${s.n(s.lastPage)}',
                           style: IqraPair.title(context)),
-                      const SizedBox(width: 4),
-                      chevronForward(context, size: 18),
                       const Spacer(),
                       Container(
                         width: 44,
@@ -254,7 +257,8 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
     return Expanded(
       child: IqraCard(
         onTap: onTap,
-        padding: const EdgeInsets.symmetric(vertical: IqraSpace.s4h, horizontal: IqraSpace.s4),
+        padding: const EdgeInsets.symmetric(
+            vertical: IqraSpace.s6, horizontal: IqraSpace.s4),
         child: Column(
           children: <Widget>[
             Icon(icon, size: 24, color: color),

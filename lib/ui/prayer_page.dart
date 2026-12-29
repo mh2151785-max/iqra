@@ -182,6 +182,49 @@ class PrayerPage extends StatelessWidget {
               // AlertsPage, and AlertsPage already carries the full chooser
               // with the four recordings and the preview. Nothing was reachable
               // only from here.
+              // The frame puts one ayah under the table, named for the prayer
+              // it belongs to, before the tools below it.
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text('آية صلاة ${next?.slot.ar ?? ''}', style: t.titleLarge),
+                  const SizedBox(height: 6),
+                  Container(
+                    width: 34,
+                    height: 3,
+                    decoration: BoxDecoration(
+                      color: p.accent,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: IqraSpace.s2),
+              IqraCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Text(
+                      'وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ ۚ إِنَّ الَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِي سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ',
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: TextStyle(
+                        fontFamily: IqraFonts.mushaf,
+                        fontSize: 22,
+                        height: 1.9,
+                        color: p.ink,
+                      ),
+                    ),
+                    const SizedBox(height: IqraSpace.s3),
+                    Text(
+                      'غافر · الآية ٦٠',
+                      textAlign: TextAlign.center,
+                      style: t.labelSmall?.copyWith(color: p.inkTertiary),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s2),
               IqraCard(
                 onTap: () => _push(context, const QiblaPage()),
                 child: Row(
