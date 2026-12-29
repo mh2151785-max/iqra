@@ -547,12 +547,16 @@ class _PrayerRow extends StatelessWidget {
           style: t.labelSmall?.copyWith(
             fontSize: 11,
             height: 1.1,
-            color: isCurrent
+            // The shipped table puts the red on one word only: the state of
+            // the prayer that is coming, beside its blue name. An ended row is
+            // grey, and a window that is actually open says «الآن» in the same
+            // red because that is the same sentence, sooner.
+            color: (isNext || isCurrent)
                 ? p.currentMark
                 : passed
                 ? p.inkTertiary
                 : p.inkSecondary,
-            fontWeight: isCurrent ? FontWeight.w600 : null,
+            fontWeight: (isNext || isCurrent) ? FontWeight.w600 : null,
           ),
         ),
       ],

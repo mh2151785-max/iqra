@@ -579,7 +579,7 @@ class Settings extends ChangeNotifier {
   int? _tasbihCountMem;
   Timer? _tasbihWrite;
   int get tasbihCount => _tasbihCountMem ?? _p.getInt('tasbihCount') ?? 0;
-  int get tasbihTarget => _p.getInt('tasbihTarget') ?? 33;
+  int get tasbihTarget => _p.getInt('tasbihTarget') ?? 0;
 
   /// Whether a tap on the counter answers with a haptic tick or with nothing.
   /// Some people count in a quiet room and a buzz is the thing they came to

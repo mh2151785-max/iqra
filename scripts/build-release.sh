@@ -68,6 +68,23 @@ echo "== 2/5 the asset bundle, and the snapshot where gradle looks"
 mkdir -p build/app/intermediates/flutter/release/$ABI
 cp -f build/android_$ABI/$ABI/app.so build/app/intermediates/flutter/release/$ABI/app.so
 
+# 29 Dec: step 2's `:app:compileFlutterBuildRelease` re-runs the kernel
+# snapshot inside gradle and is OOM-killed on this box (dart:frontend_s at
+# ~890 MB). Step 1 already writes both the snapshot and flutter_assets, so the
+# two are copied in by hand and the task is skipped entirely.
+echo "== 2b/5 the bundle and the snapshot, copied in by hand"
+rm -rf build/app/intermediates/flutter/release/flutter_assets
+cp -r build/android_$ABI/flutter_assets build/app/intermediates/flutter/release/flutter_assets
+mkdir -p build/app/intermediates/flutter/release/$ABI
+cp -f build/android_$ABI/$ABI/app.so build/app/intermediates/flutter/release/$ABI/app.so
+
+# Packaging is the other end of the memory problem: ApkFlinger reads the whole
+# APK into the heap and dies at 192 MB (and at 900 MB, because gradle.properties
+# caps it). -Xmx1200m on the daemon is what lets it finish; the dart frontend is
+# not running at this point, so the memory is free.
+sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx1200m -XX:MaxMetaspaceSize=320m -XX:+UseSerialGC/' android/gradle.properties
+trap 'git checkout -- android/gradle.properties 2>/dev/null || true' EXIT
+
 echo "== 3/5 gradle"
 (cd android && ./gradlew :app:assembleRelease --offline --configuration-cache --build-cache \
   -x :app:compileFlutterBuildRelease -x lintVitalAnalyzeRelease -x lintVitalRelease)

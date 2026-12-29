@@ -345,9 +345,11 @@ class _HomePageState extends State<HomePage> {
                             ],
                           ),
                           const SizedBox(height: IqraSpace.s3),
+                          // The shipped card is a name and a count. The dhikr
+                          // under it made a two-line card of a one-line idea,
+                          // and the count already says «٠/٠» when there is no
+                          // goal to reach.
                           Text('المسبحة', style: t.titleLarge),
-                          const SizedBox(height: 2),
-                          Text(s.tasbihDhikr, style: t.bodySmall),
                         ],
                       ),
                     ),
