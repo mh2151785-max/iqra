@@ -32,6 +32,24 @@ Repo has **no git remote** (blocked from the shell). Work with local commits; ha
 - Quran: search icon beside the title; paper card `#FDFAF5` (done, commit follows).
 - Tasbih: disc 606px and navy `#2B3276` (width done: 196dp -> 202dp; the colour still comes from the palette's hero fill).
 
+
+## Where the four screens stand (measured at 1170px, both sides same scale)
+- **Prayer** — hero 486 vs 497 (frame f006); rows 155 vs 148; mode chip is the frame's white capsule with a hairline edge and a pale disc at its end; «لاحقًا» grey; ayah card under the table, named for the prayer that has **gone** (the frame says الفجر at 7:18 while الظهر is next).
+- **Quran** — continue card: surah right, «المصحف» left, page words, sentence + a 56dp disc holding the page number; tiles 222 vs 225; search and bookmark icons in the header.
+- **Adhkar** — category row 144 vs 141, 36dp well, 19 icon, real counts in the subtitle. Icon wells still paler than the frame.
+- **Tasbih** — disc 202dp = 606px, navy `#2B3276`.
+
+## Harness (`test/_screens_390.dart`)
+- Shoots prayer, quran, home, shell, adhkar, tasbih, more, whatsnew standalone, plus `shell_home/prayer/quran/adhkar/more` **inside RootShell** with the bottom bar.
+- Seeds clock 7:18, reading position (129, 6, 9), `loadSurahNames()`, marks the day's hifz sheet as shown (it dimmed the first tab), and gives each screen three 600ms async rounds so database-backed counts render instead of «…».
+- Green: `flutter test test/_screens_390.dart` passes in ~27s.
+
+## Still open
+- The rose inside the page disc on the quran card.
+- Adhkar icon-well colours: the frame's tints are stronger.
+- 3-7px residuals on tiles, adhkar cards and prayer rows.
+- Then item 3 (intro, «آية الأمس», «أحسنت بارك الله فيك») and item 4 (screen order).
+
 ## Evidence
 - Video frames: `/downloads/frames/f001..f054.jpg` (sheet `/downloads/frames/sheet1.png`), `/downloads/frames2/f001..f055.jpg`. Home f002/f003 (date line + moon chip, card at y=128), f004/f005 scrolled; Quran tab f016/f017; mushaf f023; More f031 (reference) to f035; adhkar list f036.
 - Our renders: harness `test/_screens_390.dart` → `/downloads/d390/{prayer,quran,home,shell,adhkar,tasbih,more}.png` at 390x844 dp, pixelRatio 3, seeds clock 7:18 and reading position (129, 6, 9), loads surah names, debug banner off.
