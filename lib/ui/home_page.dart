@@ -163,25 +163,12 @@ class _HomePageState extends State<HomePage> {
                 ],
               ),
               const SizedBox(height: IqraSpace.s4),
-              if (_loading)
-                const SizedBox(height: 150)
-              else
-                PrayerHero(
-                  label: Tr.t(next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة'),
-                  name: next == null ? '' : Tr.t(next.slot.ar),
-                  timeText: next == null
-                      ? ''
-                      : fmtTimeZoned(next.at, latin: latin),
-                  ringText: fmtRemaining(remaining, latin: latin),
-                  progress: pr.progress(),
-                  onTap: () => RootShellJump.toPrayer(context),
-                  emptyMessage: next == null
-                      ? (pr.error != null
-                            ? Tr.t('تعذّر حساب المواقيت')
-                            : Tr.t('لم يُحدَّد الموقع'))
-                      : null,
-                  onEmptyAction: () => RootShellJump.toPrayer(context),
-                ),
+              // The countdown card is the prayer screen's, not the home's: the
+              // old app has no countdown on the home screen, and its home opens
+              // with the times strip (owner, 29 December: «الكارد ده مكانه صفحة
+              // الصلاة ... الرئيسية هتترتب زي القديم (شريط المواقيت أول
+              // حاجة)»). The hero still lives on the prayer page, where it
+              // always was.
               const SizedBox(height: IqraSpace.s3),
               if (pr.today.isNotEmpty)
                 PrayerStrip(
