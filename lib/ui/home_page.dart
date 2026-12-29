@@ -82,47 +82,13 @@ class _HomePageState extends State<HomePage> {
             ),
             children: <Widget>[
               const _UpdateLine(),
+              // The header is one line: the moon that switches the theme, on
+              // the far side. The date line and the greeting are gone - the
+              // owner asked for both («شيل الهيرو وشريط التاريخ»), and the old
+              // app's home opens with the times.
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
                 children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        // No greeting here. Muslims greet with السلام عليكم
-                        // ورحمة الله وبركاته, which does not fit this header,
-                        // and a shortened one is worse than none: the header
-                        // starts with the date and the next prayer.
-                        Builder(
-                          builder: (BuildContext context) {
-                            final HijriDate hd = HijriService.instance.dateOf(
-                              now,
-                            );
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                // No «محسوب»: the word is the app talking about
-                                // its own arithmetic, and he read it as noise in
-                                // a header that is only meant to say the day
-                                // («يجب إزالة كلمة محسوب أيضًا، ليس لها معنى
-                                // للمستخدم», 29 December). The distinction still
-                                // lives on the date screen, where it can be read
-                                // in full.
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 3),
-                                  child: Text(
-                                    key: titleKey,
-                                    '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
-                                    style: t.bodySmall,
-                                  ),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
                   // The moon was decoration with no behaviour. It now does
                   // what it looks like: switches the app between light and
                   // dark, and remembers the choice.
@@ -172,6 +138,7 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: IqraSpace.s3),
               if (pr.today.isNotEmpty)
                 PrayerStrip(
+                  key: titleKey,
                   times: {for (final e in pr.today.entries) e.key.key: e.value},
                   current: current?.key,
                   next: next?.slot.key ?? '',
