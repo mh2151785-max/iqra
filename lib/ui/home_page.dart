@@ -292,7 +292,14 @@ class _HomePageState extends State<HomePage> {
               // The recording leaves 12 dp between the reading card and the
               // two tiles under it; 8 read as the card sitting on them.
               const SizedBox(height: IqraSpace.s4),
-              Row(
+              // Two cards side by side are one row, so they are one height:
+              // the dhikr card carries a subtitle the tasbih card does not, and
+              // the shorter one used to sit centred with its edges at different
+              // heights. IntrinsicHeight measures the taller, stretch gives
+              // both that height.
+              IntrinsicHeight(
+                child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   Expanded(
                     child: IqraCard(
@@ -353,6 +360,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                 ],
+                ),
               ),
               SectionHeader('الختمة'),
               ListenableBuilder(
