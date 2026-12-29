@@ -101,7 +101,7 @@ void main() {
     // The pill on الظهر, tapped the way a person taps it.
     final Finder pill = find.descendant(
       of: find.byKey(const ValueKey<String>('prayer-row-dhuhr')),
-      matching: find.text('هزاز'),
+      matching: find.byKey(const ValueKey<String>('prayer-state-dhuhr')),
     );
     expect(pill, findsOneWidget);
     await tester.tap(pill);

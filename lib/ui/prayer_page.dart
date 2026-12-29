@@ -362,9 +362,8 @@ class PrayerPage extends StatelessWidget {
 /// that grows with its content lines up only when the content happens to be
 /// the same length. The name takes what is left and ellipsises.
 const double _kTimeColumn = 56;
-const double _kChipWidth = 54;
+const double _kChipWidth = 92;
 const double _kChipHeight = 48;
-const double _kChipGap = 6;
 
 /// One row of the day's table: the prayer, its time, and the three chips.
 class _PrayerEntry {
@@ -491,7 +490,17 @@ class _PrayerRow extends StatelessWidget {
     // The current prayer says so in words, because a colour with no legend is
     // a word the person has to be taught. It sits on the name's own line, so it
     // cannot change the row's height - which is the defect he reported.
-    final Widget nameText = Row(
+    // The row's state, in words, on its own line under the name: «لاحقًا»
+    // while the prayer is still ahead, «انتهى» once its window is behind the
+    // clock. One dropdown pill replaced the three chips, so the state has to
+    // be said somewhere, and this is where the shipped design puts it.
+    final String statusWord = slot == PrayerSlot.sunrise
+        ? (passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
+        : passed
+        ? 'انتهى'
+        : 'لاحقًا';
+
+    final Widget nameLine = Row(
       children: <Widget>[
         Flexible(
           child: Text(
@@ -524,6 +533,28 @@ class _PrayerRow extends StatelessWidget {
       ],
     );
 
+    final Widget nameText = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        nameLine,
+        const SizedBox(height: 2),
+        Text(
+          statusWord,
+          key: ValueKey<String>('prayer-status-${slot.name}'),
+          // Two lines, not one: «ينتهي وقت الفجر» is the longest state word in
+          // the table, and at a large text scale the name column is narrower
+          // than it is. One line clipped the word instead of wrapping it.
+          maxLines: 2,
+          style: t.labelSmall?.copyWith(
+            fontSize: 11,
+            height: 1.1,
+            color: passed ? p.inkTertiary : p.inkSecondary,
+          ),
+        ),
+      ],
+    );
+
     final Widget timeText = Text(
       key: ValueKey<String>('prayer-time-${slot.name}'),
       at == null
@@ -545,47 +576,35 @@ class _PrayerRow extends StatelessWidget {
     // has no chips: the slot where the other rows put them says what its time
     // means, in the same place.
     final Widget? chips = slot == PrayerSlot.sunrise
-        ? ConstrainedBox(
-            constraints:
-                BoxConstraints(maxWidth: _kChipWidth * 3 + _kChipGap * 2),
+        ? SizedBox(
+            width: _kChipWidth * k,
             child: Text(
-              'ينتهي وقت الفجر',
+              'لا أذان',
               key: ValueKey<String>('prayer-state-${slot.name}'),
-              textAlign: TextAlign.end,
-              // The same size and line box as the chips it stands in for: the
+              textAlign: TextAlign.center,
+              // The same size and line box as the pill it stands in for: the
               // table is one size in every row, whatever the row says.
-              style: t.labelSmall?.copyWith(fontSize: 10, height: 1.0),
+              style: t.labelSmall?.copyWith(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: p.inkTertiary,
+              ),
             ),
           )
         : onMode == null
-            ? null
-            : Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              for (final (int i, AdhanMode m)
-                  in AdhanMode.values.indexed) ...<Widget>[
-                if (i > 0) const SizedBox(width: _kChipGap),
-                SizedBox(
-                  width: _kChipWidth * k,
-                  // A height of its own, so the three chips are one height in
-                  // every row: two glyph sets that round differently in their
-                  // line boxes were making the middle chip taller.
-                  height: _kChipHeight * k,
-                  child: _ModePill(
-                    label: adhanModeLabel(m),
-                    labelKey: m == mode
-                        ? ValueKey<String>('prayer-state-${slot.name}')
-                        : null,
-                    icon: adhanModeIcon(m),
-                    selected: mode == m,
-                    onTap: () => onMode!(m),
-                    compact: true,
-                    armed: armed,
-                    dimmed: passed,
-                  ),
-                ),
-              ],
-            ],
+        ? null
+        : SizedBox(
+            width: _kChipWidth * k,
+            height: _kChipHeight * k,
+            child: _ModeMenu(
+              label: adhanModeLabel(mode),
+              labelKey: ValueKey<String>('prayer-state-${slot.name}'),
+              icon: adhanModeIcon(mode),
+              current: mode,
+              onPicked: onMode!,
+              armed: armed,
+              dimmed: passed,
+            ),
           );
 
     return Container(
@@ -601,7 +620,7 @@ class _PrayerRow extends StatelessWidget {
           // The bar sits inside the row's own padding, and only on the row it
           // marks, so the time column and the chips keep one x in all six.
           final bool marked = isNext;
-          final double chipsW = 3 * _kChipWidth * k + 2 * _kChipGap;
+          final double chipsW = _kChipWidth * k;
           // The name comes first: its own width, measured, before the chips are
           // given theirs. When both cannot share the line the chips take a line
           // of their own, which is the layout this row already used for large
@@ -692,41 +711,11 @@ class _PrayerRow extends StatelessWidget {
               children: <Widget>[
                 head,
                 const SizedBox(height: 4),
-                // On the stacked layout the chips take their own line, and
-                // الشروق has no chips: its state word takes that line, on the
-                // same side, so the table still reads as six rows.
-                if (slot == PrayerSlot.sunrise)
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: chips!,
-                  )
-                else
-                Row(
-                  children: <Widget>[
-                    for (final (int i, AdhanMode m) in AdhanMode.values.indexed)
-                      Expanded(
-                        child: Padding(
-                          padding: EdgeInsetsDirectional.only(
-                            start: i == 0 ? 0 : _kChipGap,
-                          ),
-                          // No fixed height on this line: the pill's own
-                          // content is taller than _kChipHeight once the text
-                          // scale passes 1.5, and a fixed box clipped it.
-                          child: _ModePill(
-                            label: adhanModeLabel(m),
-                            labelKey: m == mode
-                                ? ValueKey<String>('prayer-state-${slot.name}')
-                                : null,
-                            icon: adhanModeIcon(m),
-                            selected: mode == m,
-                            onTap: () => onMode!(m),
-                            compact: true,
-                            armed: armed,
-                            dimmed: passed,
-                          ),
-                        ),
-                      ),
-                  ],
+                // One pill on its own line, on the same side the other rows
+                // put it, so the table still reads as six rows.
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: chips,
                 ),
               ],
             );
@@ -1419,6 +1408,98 @@ IconData adhanModeIcon(AdhanMode m) => switch (m) {
   AdhanMode.vibrate => Icons.vibration,
   AdhanMode.adhan => Icons.volume_up_outlined,
 };
+
+/// One pill per prayer row: the mode it will use, and a menu of the other two.
+/// The table used to carry three chips per row; the shipped design is one
+/// control that opens the rest, so the row reads as a prayer, a time, a state
+/// and one thing to press.
+class _ModeMenu extends StatelessWidget {
+  const _ModeMenu({
+    required this.label,
+    required this.labelKey,
+    required this.icon,
+    required this.current,
+    required this.onPicked,
+    this.armed = true,
+    this.dimmed = false,
+  });
+  final String label;
+  final Key? labelKey;
+  final IconData icon;
+  final AdhanMode current;
+  final void Function(AdhanMode mode) onPicked;
+  final bool armed;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final Color ink = dimmed
+        ? p.inkTertiary
+        : armed
+        ? p.ink
+        : p.warning;
+    return PopupMenuButton<AdhanMode>(
+      tooltip: 'طريقة الأذان',
+      onSelected: onPicked,
+      itemBuilder: (BuildContext ctx) => <PopupMenuEntry<AdhanMode>>[
+        for (final AdhanMode m in AdhanMode.values)
+          PopupMenuItem<AdhanMode>(
+            value: m,
+            child: Row(
+              children: <Widget>[
+                Icon(adhanModeIcon(m), size: 18),
+                const SizedBox(width: 10),
+                Text(adhanModeLabel(m)),
+                if (m == current) ...<Widget>[
+                  const SizedBox(width: 8),
+                  Icon(Icons.check, size: 16, color: p.prayerNext),
+                ],
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        decoration: BoxDecoration(
+          // No fill: the shipped row is an outline with the mode written in
+          // it, so the table stays quiet and only the next prayer carries
+          // colour. A warning tint is the one exception - a mode that cannot
+          // fire has to look different from one that can.
+          color: armed
+              ? Colors.transparent
+              : p.warning.withValues(alpha: dimmed ? 0.08 : 0.14),
+          borderRadius: BorderRadius.circular(IqraRadius.rSm),
+          border: Border.all(
+            color: dimmed ? p.borderControl.withValues(alpha: 0.55) : p.borderControl,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Icon(Icons.expand_more, size: 14, color: ink),
+            Flexible(
+              child: Text(
+                label,
+                key: labelKey,
+                maxLines: 1,
+                overflow: TextOverflow.clip,
+                softWrap: false,
+                style: t.labelSmall?.copyWith(
+                  fontSize: 10,
+                  color: ink,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Icon(icon, size: 15, color: ink),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class _ModePill extends StatelessWidget {
   const _ModePill({
