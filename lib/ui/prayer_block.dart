@@ -62,11 +62,11 @@ class _PrayerBlockPreviewState extends State<PrayerBlockPreview>
   @override
   Widget build(BuildContext context) {
     final p = context.midad;
-    final Color deep = Theme.of(context).colorScheme.primary;
-    final Color shallow = Color.alphaBlend(
-      Colors.white.withValues(alpha: 0.10),
-      deep,
-    );
+    // The shipped card's own navy, in both themes: the countdown card is a
+    // deep plate with white type on it, and taking the theme's primary made it
+    // a pale lavender with white letters on top (29 December).
+    const Color deep = Color(0xFF2E3A69);
+    const Color shallow = Color(0xFF5A6CA6);
     final List<PrayerSlot> order =
         PrayerSlot.values.where((PrayerSlot s) => s.isPrayer).toList();
 
