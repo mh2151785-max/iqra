@@ -182,8 +182,15 @@ class PrayerService extends ChangeNotifier {
       final at = today[slot];
       if (at != null && at.isAfter(_now)) return (slot: slot, at: at, tomorrow: false);
     }
-    final fajr = tomorrow[PrayerSlot.fajr]!;
-    return (slot: PrayerSlot.fajr, at: fajr, tomorrow: true);
+    final DateTime fajr = tomorrow[PrayerSlot.fajr]!;
+    // After the last prayer the hero counts down to tomorrow's Fajr, and that
+    // stored time can be behind the clock: a phone asleep over midnight, a time
+    // zone that moved, a table computed before either. Handing that to the
+    // screen is the «٠:٠٠ متبقية» he saw with hours still to go, so a Fajr that
+    // has already passed is read as the next day's.
+    final DateTime at =
+        fajr.isAfter(_now) ? fajr : fajr.add(const Duration(days: 1));
+    return (slot: PrayerSlot.fajr, at: at, tomorrow: true);
   }
 
   /// The prayer whose window we are inside, or null before Fajr and again

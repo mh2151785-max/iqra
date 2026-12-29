@@ -1600,9 +1600,14 @@ class _ModeMenu extends StatelessWidget {
           // The frame's chip is a white capsule with a hairline edge and a
           // small pale disc holding the arrow at its far end. The ink is the
           // row's own ink, not the accent: the pill is a control, not a state.
-          color: p.surface,
+          // An ended row greys the control too: the row's text was grey and
+          // the pill stayed bright, which made the row look live at the one
+          // place a person touches.
+          color: dimmed ? p.surfaceSunken : p.surface,
           borderRadius: BorderRadius.circular(IqraRadius.rSm),
-          border: Border.all(color: p.hairline),
+          border: Border.all(
+            color: dimmed ? p.hairline.withValues(alpha: 0.55) : p.hairline,
+          ),
         ),
         // Right to left: the mode's icon, its name, then the chevron that says
         // there is a menu behind it - the order the shipped row uses.
