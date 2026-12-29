@@ -411,7 +411,14 @@ class _PrayerTable extends StatelessWidget {
             nextTomorrow: entries[i].nextTomorrow,
             mode: entries[i].mode,
             armed: armed,
-            passed: currentIndex > 0 && i < currentIndex,
+            // Ended means its own time is behind the clock, not that it sits
+            // above the row of the prayer now in progress: between sunrise and
+            // dhuhr no prayer is "current", and every earlier row went
+            // undimmed while the chip in it was still tappable and its time
+            // already gone.
+            passed: entries[i].at != null &&
+                entries[i].at!.isBefore(PrayerService.instance.now) &&
+                !entries[i].isNext,
             onMode: onMode == null
                 ? null
                 : (AdhanMode m) => onMode!(entries[i].slot, m),
@@ -526,9 +533,25 @@ class _PrayerRow extends StatelessWidget {
     // Three chips of one width, in every row, whether or not the row is the
     // next prayer: the mark at the leading edge must never be paid for by the
     // thing a person taps.
-    final Widget? chips = onMode == null
-        ? null
-        : Row(
+    // الشروق is the end of a window, not a prayer with a mode of its own, so it
+    // has no chips: the slot where the other rows put them says what its time
+    // means, in the same place.
+    final Widget? chips = slot == PrayerSlot.sunrise
+        ? ConstrainedBox(
+            constraints:
+                BoxConstraints(maxWidth: _kChipWidth * 3 + _kChipGap * 2),
+            child: Text(
+              'ينتهي وقت الفجر',
+              key: ValueKey<String>('prayer-state-${slot.name}'),
+              textAlign: TextAlign.end,
+              // The same size and line box as the chips it stands in for: the
+              // table is one size in every row, whatever the row says.
+              style: t.labelSmall?.copyWith(fontSize: 10, height: 1.0),
+            ),
+          )
+        : onMode == null
+            ? null
+            : Row(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               for (final (int i, AdhanMode m)
@@ -558,6 +581,9 @@ class _PrayerRow extends StatelessWidget {
           );
 
     return Container(
+      // The row itself, findable by the prayer it is: a frame test measures
+      // what an ended row does to the control inside it.
+      key: ValueKey<String>('prayer-row-${slot.key}'),
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: p.hairline)),
       ),
@@ -621,23 +647,7 @@ class _PrayerRow extends StatelessWidget {
                         constraints: BoxConstraints(
                           minHeight: nameH + 2 + 11 * 1.1 * k,
                         ),
-                        // The sunrise row is the end of a window, not the
-                        // start of one, and the row said so nowhere: its time
-                        // is when the dawn prayer stops being on time. The
-                        // line under the name says it, and it wraps rather
-                        // than being cut at a large text size.
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            nameText,
-                            const SizedBox(height: 2),
-                            Text(
-                              'ينتهي وقت الفجر',
-                              style: t.labelSmall,
-                            ),
-                          ],
-                        ),
+                        child: nameText,
                       )
                     : nameText,
               ),
@@ -674,6 +684,15 @@ class _PrayerRow extends StatelessWidget {
               children: <Widget>[
                 head,
                 const SizedBox(height: 4),
+                // On the stacked layout the chips take their own line, and
+                // الشروق has no chips: its state word takes that line, on the
+                // same side, so the table still reads as six rows.
+                if (slot == PrayerSlot.sunrise)
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: chips!,
+                  )
+                else
                 Row(
                   children: <Widget>[
                     for (final (int i, AdhanMode m) in AdhanMode.values.indexed)
@@ -687,6 +706,9 @@ class _PrayerRow extends StatelessWidget {
                           // scale passes 1.5, and a fixed box clipped it.
                           child: _ModePill(
                             label: adhanModeLabel(m),
+                            labelKey: m == mode
+                                ? ValueKey<String>('prayer-state-${slot.name}')
+                                : null,
                             icon: adhanModeIcon(m),
                             selected: mode == m,
                             onTap: () => onMode!(m),
