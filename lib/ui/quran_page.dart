@@ -1452,28 +1452,41 @@ class _AyahPanelState extends State<AyahPanel> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // The shipped sheet: a short grey handle centred on its own line,
+            // then the close button on the left and the ayah's name in the
+            // middle. The handle used to share the row, so it sat at the right
+            // edge and pushed the title off centre.
             Padding(
-              padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s3h, IqraSpace.s5, IqraSpace.s0),
+              padding: const EdgeInsets.only(top: IqraSpace.s3h),
+              child: Center(
+                child: Container(
+                  width: 36,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: p.hairline,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s0, IqraSpace.s5, IqraSpace.s0),
               child: Row(
                 children: <Widget>[
-                  Container(
-                    width: 36,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: p.hairline,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${surahNameFor(a.surah)} · ${s.n(a.ayah)}',
-                    style: t.labelLarge?.copyWith(color: p.inkSecondary),
-                  ),
-                  const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close, size: 20),
                   ),
+                  Expanded(
+                    child: Text(
+                      '${surahNameFor(a.surah)} ${s.n(a.ayah)}',
+                      textAlign: TextAlign.center,
+                      style: t.titleMedium?.copyWith(color: p.ink),
+                    ),
+                  ),
+                  // The mirror of the close button, so the title is centred on
+                  // the sheet and not on the space left of the button.
+                  const SizedBox(width: 48),
                 ],
               ),
             ),
@@ -1543,15 +1556,15 @@ class _AyahPanelState extends State<AyahPanel> {
                     children: <Widget>[
                       Expanded(
                         child: _PanelAction(
-                            icon: Icons.edit_note,
-                            label: 'الملاحظة',
-                            onTap: widget.onNote),
-                      ),
-                      Expanded(
-                        child: _PanelAction(
                             icon: Icons.play_circle_outline,
                             label: 'تشغيل من هنا',
                             onTap: widget.onPlay),
+                      ),
+                      Expanded(
+                        child: _PanelAction(
+                            icon: Icons.edit_note,
+                            label: 'الملاحظة',
+                            onTap: widget.onNote),
                       ),
                     ],
                   ),
@@ -1560,7 +1573,7 @@ class _AyahPanelState extends State<AyahPanel> {
                       Expanded(
                         child: _PanelAction(
                             icon: Icons.share_outlined,
-                            label: 'مشاركة',
+                            label: 'المشاركة',
                             onTap: () => shareAyah(a)),
                       ),
                       Expanded(

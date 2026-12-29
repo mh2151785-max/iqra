@@ -77,22 +77,51 @@ class _Rise extends StatelessWidget {
       parent: animation,
       curve: Interval(begin, end, curve: Curves.easeOutCubic),
     );
-    return FadeTransition(
+    // A mask that opens from the right, not a character-by-character fade:
+    // Arabic letters join, and splitting them to fade each one breaks the
+    // joins. The line is laid out once, shaped and joined, and only the window
+    // over it widens - right to left, because that is the direction it is read.
+    // The clipper is rebuilt on every tick: a ClipRect whose clip was read
+    // once at build time would hold its first value and clip the line away
+    // for good.
+    return AnimatedBuilder(
+      animation: slice,
+      builder: (BuildContext c, Widget? child) =>
+          ClipRect(clipper: _RevealClipper(slice.value), child: child),
+      child: FadeTransition(
       opacity: slice,
       child: SlideTransition(
-        // From below AND from the right: Arabic reads right to left, so a
-        // line that only faded in place did not read as writing at all - the
-        // owner's words were «بأنيميشن في الكتابة من الأسفل» and «من اليمين
-        // إلى اليسار», and a 0.16 rise moved the subline six pixels, which is
-        // nothing on a phone.
+        // Measured off the owner's own recording of the shipped walkthrough:
+        // the subline's top travels 12 px at 588 px wide - eight dp - over
+        // about 0.4 s, fast at first and slow at the end. The distance is
+        // small on purpose; what makes it read as writing is the line being
+        // revealed, not the distance it moves.
         position: Tween<Offset>(
-          begin: const Offset(0.10, 0.55),
+          begin: const Offset(0, 0.20),
           end: Offset.zero,
         ).animate(slice),
         child: child,
       ),
+      ),
     );
   }
+}
+
+/// Widens a window over a laid-out line from its right edge leftwards.
+class _RevealClipper extends CustomClipper<Rect> {
+  const _RevealClipper(this.revealed);
+
+  /// 0 = nothing shown, 1 = the whole line.
+  final double revealed;
+
+  @override
+  Rect getClip(Size size) {
+    final double t = revealed.clamp(0.0, 1.0);
+    return Rect.fromLTWH(size.width * (1 - t), 0, size.width * t, size.height);
+  }
+
+  @override
+  bool shouldReclip(_RevealClipper old) => old.revealed != revealed;
 }
 
 /// One page of the walkthrough: a headline and the line under it.
@@ -350,14 +379,14 @@ class _WelcomePageState extends State<WelcomePage>
                 _Rise(
                   animation: _c,
                   begin: 0.0,
-                  end: 0.34,
+                  end: 0.333,
                   child: Icon(s.icon, size: 60, color: gold),
                 ),
                 const SizedBox(height: 36),
                 _Rise(
                   animation: _c,
-                  begin: 0.08,
-                  end: 0.44,
+                  begin: 0.117,
+                  end: 0.450,
                   child: Text(
                     Tr.t(s.headline),
                     textAlign: TextAlign.center,
@@ -394,8 +423,8 @@ class _WelcomePageState extends State<WelcomePage>
                   // shows two.
                   _Rise(
                     animation: _c,
-                    begin: 0.18,
-                    end: 0.56,
+                    begin: 0.233,
+                    end: 0.566,
                     child: Text(
                       Tr.t(s.subline),
                       textAlign: TextAlign.center,
@@ -410,8 +439,8 @@ class _WelcomePageState extends State<WelcomePage>
                   const SizedBox(height: 8),
                   _Rise(
                     animation: _c,
-                    begin: 0.26,
-                    end: 0.66,
+                    begin: 0.350,
+                    end: 0.683,
                     child: Text(
                       Tr.t(s.explanation),
                       textAlign: TextAlign.center,
