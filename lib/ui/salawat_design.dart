@@ -64,7 +64,12 @@ String _clock(Settings s, int minutes) => fmtTime(
 /// switch. Switched on, the inks are full and the state line carries the facts:
 /// how many times, and when the next one is.
 class SalawatCard extends StatelessWidget {
-  const SalawatCard({super.key});
+  const SalawatCard({super.key, this.showPreview = false});
+
+  /// Whether the card carries the recording's own play button. The alerts page
+  /// shows it, because that is where the reminder is switched on and where the
+  /// owner asked to hear the sound; the settings page has its own button.
+  final bool showPreview;
 
   @override
   Widget build(BuildContext context) {
@@ -124,6 +129,7 @@ class SalawatCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (showPreview) const SalawatPreviewButton(),
               Switch.adaptive(
                 value: on,
                 onChanged: (bool v) async {
@@ -167,7 +173,7 @@ class SalawatSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SectionHeader(Tr.t('الصلاة على النبي')),
-          const SalawatCard(),
+          const SalawatCard(showPreview: true),
         ],
       );
 }
@@ -414,6 +420,77 @@ class _SalawatSettingsPageState extends State<SalawatSettingsPage> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// The reminder's recording, heard from the card that switches it on. One
+/// player: a second tap stops it, and a tap while the first is still in flight
+/// does nothing rather than starting a second recording.
+class SalawatPreviewButton extends StatefulWidget {
+  const SalawatPreviewButton({super.key});
+
+  @override
+  State<SalawatPreviewButton> createState() => _SalawatPreviewButtonState();
+}
+
+class _SalawatPreviewButtonState extends State<SalawatPreviewButton> {
+  static const MethodChannel _ch = MethodChannel('app.iqra/notifications');
+  bool _playing = false;
+  bool _starting = false;
+  Timer? _poll;
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _toggle() async {
+    if (_playing) {
+      _poll?.cancel();
+      setState(() => _playing = false);
+      try {
+        await _ch.invokeMethod<void>('stopAdhan');
+      } catch (_) {}
+      return;
+    }
+    if (_starting) return;
+    _starting = true;
+    setState(() => _playing = true);
+    try {
+      await _ch.invokeMethod<void>('previewSalawat');
+    } catch (_) {
+      _starting = false;
+      if (mounted) setState(() => _playing = false);
+      return;
+    }
+    _starting = false;
+    _poll?.cancel();
+    _poll = Timer.periodic(const Duration(milliseconds: 400), (Timer t) async {
+      bool playing = false;
+      try {
+        playing = (await _ch.invokeMethod<bool>('adhanPlaying')) ?? false;
+      } catch (_) {}
+      if (!playing) {
+        t.cancel();
+        if (mounted) setState(() => _playing = false);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final IqraPalette p = context.midad;
+    return IconButton(
+      tooltip: Tr.t(_playing ? 'إيقاف' : 'اسمع'),
+      onPressed: _toggle,
+      iconSize: 28,
+      icon: Icon(
+        _playing ? Icons.stop_circle_outlined : Icons.play_circle_outline,
+        color: _playing ? p.accent : p.inkTertiary,
       ),
     );
   }
