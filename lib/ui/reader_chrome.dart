@@ -225,7 +225,22 @@ class ReaderChromeState extends State<ReaderChrome> {
               mainAxisSize: MainAxisSize.min,
               children: atTop
                   ? <Widget>[
-                      Container(color: widget.barColor, child: child),
+                      // The bar is the page's own paper, and only its shadow
+                      // says where it ends: a colour of its own would be a
+                      // band laid over the words («مع تظليله فقط ليرى بالعين»).
+                      Container(
+                        decoration: BoxDecoration(
+                          color: widget.barColor,
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.10),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: child,
+                      ),
                       if (extra > 0)
                         Container(
                           key: const ValueKey<String>('chrome-top-opaque'),
@@ -240,7 +255,19 @@ class ReaderChromeState extends State<ReaderChrome> {
                           height: extra,
                           color: widget.barColor,
                         ),
-                      Container(color: widget.barColor, child: child),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: widget.barColor,
+                          boxShadow: <BoxShadow>[
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.10),
+                              blurRadius: 12,
+                              offset: const Offset(0, -3),
+                            ),
+                          ],
+                        ),
+                        child: child,
+                      ),
                     ],
             ),
           ),

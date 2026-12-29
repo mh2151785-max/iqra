@@ -421,11 +421,16 @@ class DisplayPage extends StatelessWidget {
                       ),
                       child: Column(
                         children: <Widget>[
+                          // The name is IN the card, on the paper it names.
+                          // Under the card it read as a caption for the row
+                          // («ضع الأسماء بداخل الكارت وليس خارجه», 29
+                          // December), and the shipped screen has it inside.
                           InkWell(
                             onTap: () => s.pageTone = tone[0] as String,
                             borderRadius: BorderRadius.circular(IqraRadius.rSm),
                             child: Container(
                               height: 64,
+                              alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: (tone[2] as IqraPageTone).page,
                                 borderRadius:
@@ -437,15 +442,19 @@ class DisplayPage extends StatelessWidget {
                                   width: s.pageTone == tone[0] ? 2 : 1,
                                 ),
                               ),
-                            ),
-                          ),
-                          const SizedBox(height: IqraSpace.s2),
-                          Text(
-                            tone[1] as String,
-                            style: t.bodySmall?.copyWith(
-                              color: s.pageTone == tone[0]
-                                  ? p.ink
-                                  : p.inkSecondary,
+                              child: Text(
+                                tone[1] as String,
+                                style: t.bodySmall?.copyWith(
+                                  // The ink follows the paper, not the theme:
+                                  // «ليل» is a black page even in light mode.
+                                  color: (tone[2] as IqraPageTone)
+                                              .page
+                                              .computeLuminance() <
+                                          0.4
+                                      ? const Color(0xFFF2EDE4)
+                                      : p.ink,
+                                ),
+                              ),
                             ),
                           ),
                         ],

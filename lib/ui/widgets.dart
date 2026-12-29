@@ -530,13 +530,22 @@ class _TaperRing extends CustomPainter {
     // drawing's own. Scaling the box scales the drawing with it, so a larger
     // ring is the same ring and not a thicker or thinner one.
     final double k = size.width / 84.0;
-    final double r = 27.5 * k;
+    // The circle fills the box it is given. It used to be drawn on the 84 dp
+    // design's own 27.5 dp radius and merely scaled, so a 144 dp box carried a
+    // 94 dp circle and the count sat in a ring that read as a thin badge: «ما
+    // زال المؤشر الذي ينوّر صغيرًا برغم أني قلت لك يكبر ويبقى أوضح» (29
+    // December). The radius now takes the box, and the stroke's own half width
+    // plus a hair of margin keeps the drawing inside it.
+    const double kTail = 1.6;
+    const double kHead = 3.4;
+    final double strokeMax = (kTail + kHead) * k;
+    final double r = size.width / 2 - strokeMax / 2 - 1.0 * k;
     canvas.drawCircle(
       centre,
       r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0 * k
+        ..strokeWidth = 2.6 * k
         ..color = track,
     );
     if (elapsed <= 0) return;
@@ -549,7 +558,8 @@ class _TaperRing extends CustomPainter {
       // The frame's ring is a hair that carries the light: pale along the
       // elapsed span, the accent only at the head. A single saturated stroke
       // the whole way round read as a heavy orange band next to it.
-      final double w = (0.9 + 2.3 * math.pow(f, 0.85).toDouble()) * k;
+      final double w =
+          (kTail + kHead * math.pow(f, 0.85).toDouble()) * k;
       canvas.drawArc(
         Rect.fromCircle(center: centre, radius: r),
         t0,
@@ -570,13 +580,13 @@ class _TaperRing extends CustomPainter {
     // dot at the sweep's angle left it sitting behind the line's end, and at a
     // radius larger than the stroke's half width it stood proud of the ring.
     // Now its centre is the painted tip and its edge is the stroke's edge.
-    final double headW = (0.9 + 2.3) * k; // the last slice's width
+    final double headW = (kTail + kHead) * k; // the last slice's width
     final double overshoot = sweep * 0.4 / slices; // the 1.4-slice window
     final double capAngle = (headW / 2) / r; // the round cap, as an angle
     final double tipA = -math.pi / 2 + sweep + overshoot + capAngle;
     final Offset head =
         centre + Offset(math.cos(tipA) * r, math.sin(tipA) * r);
-    final double dotR = headW / 2;
+    final double dotR = headW * 0.62;
     canvas.drawCircle(
       head,
       dotR * 1.7,

@@ -93,11 +93,20 @@ class _HomePageState extends State<HomePage> {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
-                                Text(
-                                  key: titleKey,
-                                  '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}'
-                                  '${hd.anchored ? '' : Tr.t(' · محسوب')}',
-                                  style: t.bodySmall,
+                                // No «محسوب»: the word is the app talking about
+                                // its own arithmetic, and he read it as noise in
+                                // a header that is only meant to say the day
+                                // («يجب إزالة كلمة محسوب أيضًا، ليس لها معنى
+                                // للمستخدم», 29 December). The distinction still
+                                // lives on the date screen, where it can be read
+                                // in full.
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Text(
+                                    key: titleKey,
+                                    '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
+                                    style: t.bodySmall,
+                                  ),
                                 ),
                               ],
                             );

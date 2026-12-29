@@ -177,7 +177,12 @@ class SalawatSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           SectionHeader(Tr.t('الصلاة على النبي')),
-          const SalawatCard(showPreview: true),
+          // No play button on the card. He circled it on 29 December: «المشغل
+          // يجب أن يكون بداخل إعداد هذه البطاقة كما هو بالداخل وليس بالخارج»
+          // - the control lives inside the card's own settings screen, which
+          // is where the recording is chosen and heard; on the alerts page the
+          // card carries the switch and the door, as the shipped app has it.
+          const SalawatCard(),
         ],
       );
 }

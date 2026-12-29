@@ -1120,12 +1120,20 @@ class _ReaderPageState extends State<ReaderPage> {
     // scale breaks it at the top of the range.
     final double toolbarH = 54.0 - backing;
 
+    // The paper of the page, not the app's background. The bars and the screen
+    // behind the page were painted with the scaffold colour - a light grey that
+    // has nothing to do with the mushaf - so the top and bottom of the reader
+    // read as grey bands over a cream page, and stayed grey when he switched
+    // the page to sand or night. His words, 29 December: «البانر الذي بالأسفل
+    // والأعلى ما زال رماديًا فاتحًا ... ويجب أن يكون عند تغيّر أوضاع المظهر أن
+    // يتماشى مع نفس اللون».
+    final Color paper = context.pageTone.page;
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,      body: ReaderChrome(
+      backgroundColor: paper,      body: ReaderChrome(
         key: _chromeKey,
         // The page's own paper under the bars, so a bar reads as a band of the
         // page rather than a card laid over the words.
-        barColor: Theme.of(context).scaffoldBackgroundColor,
+        barColor: paper,
         // The backing stops at the next line boundary below the bar, and never
         // more than ten points past it: he saw the uncapped version and called
         // it «البانر الي فوق كبير اوي», and chose this one («خلاص زي ما هيا»).
