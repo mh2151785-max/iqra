@@ -57,6 +57,32 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    '{city}، {country}': '{city}, {country}',
+    'المصحف {n} صفحة. اختر بعدد الأيام أو بتاريخ الانتهاء، وسنحسب لك ورد كل يوم.':
+        'The mushaf is {n} pages. Choose a number of days or an end date, and the daily portion is worked out for you.',
+    '{n} يوم': '{n} days',
+    'لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.':
+        'No record yet. Every portion you log here is kept, and stays even if you change the plan.',
+    'لا توجد نسخ بعد.': 'No backups yet.',
+    'بايت': 'bytes',
+    'ك.ب': 'KB',
+    'م.ب': 'MB',
+    'أُنشئت نسخة احتياطية.': 'A backup was created.',
+    'تعذّر إنشاء النسخة. تحقّق من مساحة التخزين.':
+        'The backup could not be created. Check the storage space.',
+    'استعادة النسخة': 'Restore the backup',
+    'إلغاء': 'Cancel',
+    'استعادة': 'Restore',
+    'استُعيدت البيانات.': 'The data was restored.',
+    'تعذّرت الاستعادة.': 'The restore failed.',
+    'جاهزة للمشاركة — أرسلها إلى بريدك أو إلى Drive.':
+        'Ready to share — send it to your mail or to Drive.',
+    'تعذّرت المشاركة على هذا الجهاز.': 'Sharing failed on this device.',
+    'مشاركة النسخة': 'Share the backup',
+    'النسخة تحفظ ما لا يمكن استرجاعه بعد حذف التطبيق: الختمة، والعلامات، والملاحظات، ونطاقات الحفظ، والمسبحة، والإعدادات. التلاوة تُبثّ ولا تُحفظ على الجهاز، فليس منها شيء في النسخة.':
+        'A backup keeps what cannot be recovered after the app is deleted: the khatma, the bookmarks, the notes, the memorisation ranges, the tasbih and the settings. The recitation is streamed and never stored on the device, so none of it is in the backup.',
+    'تبقى النسخة داخل مجلد التطبيق حتى تُشاركها إلى مكان آخر. أندرويد لا يسمح لمدير الملفات بالوصول إلى هذا المجلد، فزر المشاركة هو الطريق الوحيد لإخراجها، وهو أيضًا الطريق لإرجاعها عبر «استعادة من ملف».':
+        'The backup stays inside the app’s own folder until you share it somewhere else. Android does not let a file manager reach that folder, so the share button is the only way out, and the same route brings it back through «Restore from a file».',
     'صفحة المصحف بمقاس الورق الأصلي: نفس عدد السطور ونفس مواضع الآيات.':
         'The mushaf page at the paper’s own size: the same number of lines and the same verse positions.',
     'شاشة تعريف بخمس صفحات عند أول تشغيل.':
@@ -255,7 +281,6 @@ class Tr {
 
     // Words every screen needs.
     'حسنًا': 'OK',
-    'إلغاء': 'Cancel',
     'حفظ': 'Save',
     'حذف': 'Delete',
     'إضافة': 'Add',

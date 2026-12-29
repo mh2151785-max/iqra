@@ -86,7 +86,10 @@ class PrayerPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${s.cityNameLocalized}، ${s.cityCountryLocalized}',
+                        Tr.t('{city}، {country}', <String, String>{
+                          'city': s.cityNameLocalized,
+                          'country': s.cityCountryLocalized,
+                        }),
                         style: t.labelLarge,
                       ),
                       const Icon(Icons.keyboard_arrow_down, size: 18),

@@ -48,7 +48,7 @@ class _BackupPageState extends State<BackupPage> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = 'تعذّر قراءة مجلد النسخ.');
+      setState(() => _error = Tr.t('تعذّر قراءة مجلد النسخ.'));
     }
   }
 
@@ -186,7 +186,7 @@ class _BackupPageState extends State<BackupPage> {
     final TextTheme t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
-      appBar: AppBar(title: const Text('النسخ الاحتياطي والاستعادة')),
+      appBar: AppBar(title: Text(Tr.t('النسخ الاحتياطي والاستعادة'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
         children: <Widget>[
@@ -199,9 +199,9 @@ class _BackupPageState extends State<BackupPage> {
                 const SizedBox(width: IqraSpace.s3),
                 Expanded(
                   child: Text(
-                    'النسخة تحفظ ما لا يمكن استرجاعه بعد حذف التطبيق: '
-                    'الختمة، والعلامات، والملاحظات، ونطاقات الحفظ، والمسبحة، والإعدادات. '
-                    'التلاوة تُبثّ ولا تُحفظ على الجهاز، فليس منها شيء في النسخة.',
+                    Tr.t('النسخة تحفظ ما لا يمكن استرجاعه بعد حذف التطبيق: '
+                        'الختمة، والعلامات، والملاحظات، ونطاقات الحفظ، والمسبحة، والإعدادات. '
+                        'التلاوة تُبثّ ولا تُحفظ على الجهاز، فليس منها شيء في النسخة.'),
                     style: t.bodySmall?.copyWith(height: 1.6),
                   ),
                 ),
@@ -212,16 +212,16 @@ class _BackupPageState extends State<BackupPage> {
           FilledButton.icon(
             onPressed: _busy ? null : _create,
             icon: const Icon(Icons.save_alt, size: 18),
-            label: const Text('إنشاء نسخة الآن'),
+            label: Text(Tr.t('إنشاء نسخة الآن')),
           ),
           const SizedBox(height: IqraSpace.s3),
           OutlinedButton.icon(
             onPressed: _busy ? null : _restoreFromFile,
             icon: const Icon(Icons.folder_open, size: 18),
-            label: const Text('استعادة من ملف'),
+            label: Text(Tr.t('استعادة من ملف')),
           ),
           const SizedBox(height: IqraSpace.s6),
-          Text('النسخ الموجودة', style: t.labelLarge),
+          Text(Tr.t('النسخ الموجودة'), style: t.labelLarge),
           const SizedBox(height: IqraSpace.s2),
           if (_error != null)
             Padding(
@@ -266,9 +266,9 @@ class _BackupPageState extends State<BackupPage> {
             ),
           const SizedBox(height: IqraSpace.s5),
           Text(
-            'تبقى النسخة داخل مجلد التطبيق حتى تُشاركها إلى مكان آخر. أندرويد لا يسمح '
-            'لمدير الملفات بالوصول إلى هذا المجلد، فزر المشاركة هو الطريق الوحيد لإخراجها، '
-            'وهو أيضًا الطريق لإرجاعها عبر «استعادة من ملف».',
+            Tr.t('تبقى النسخة داخل مجلد التطبيق حتى تُشاركها إلى مكان آخر. أندرويد لا يسمح '
+                'لمدير الملفات بالوصول إلى هذا المجلد، فزر المشاركة هو الطريق الوحيد لإخراجها، '
+                'وهو أيضًا الطريق لإرجاعها عبر «استعادة من ملف».'),
             style: t.bodySmall?.copyWith(color: p.inkSecondary, height: 1.6),
           ),
           const SizedBox(height: IqraSpace.s7),

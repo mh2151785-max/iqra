@@ -37,7 +37,7 @@ class KhatmaPage extends StatelessWidget {
               else
                 ..._plan(context, t, p),
               const SizedBox(height: IqraSpace.s5),
-              const SectionHeader('ما قرأته'),
+              SectionHeader(Tr.t('ما قرأته')),
               if (k.days.isEmpty)
                 IqraCard(
                   child: Text(
@@ -126,8 +126,10 @@ class KhatmaPage extends StatelessWidget {
             Text(
               _mushafPages == 0
                   ? 'افتح المصحف مرة واحدة ليُحسب عدد صفحاته، ثم ابدأ الختمة.'
-                  : 'المصحف ${Settings.instance.n(_mushafPages)} صفحة. اختر بعدد الأيام أو بتاريخ الانتهاء، '
-                      'وسنحسب لك ورد كل يوم.',
+                  : Tr.t('المصحف {n} صفحة. اختر بعدد الأيام أو بتاريخ الانتهاء، '
+                      'وسنحسب لك ورد كل يوم.', <String, String>{
+                      'n': Settings.instance.n(_mushafPages),
+                    }),
               style: t.bodySmall?.copyWith(height: 1.6),
             ),
             const SizedBox(height: IqraSpace.s4),
@@ -442,7 +444,7 @@ class _SetupFormState extends State<_SetupForm> {
               <Object>[true, 'بتاريخ الانتهاء'],
             ])
               IqraPill(
-                label: mode[1] as String,
+                label: Tr.t(mode[1] as String),
                 selected: byDate == mode[0],
                 onTap: () => setState(() => byDate = mode[0] as bool),
               ),
@@ -455,7 +457,7 @@ class _SetupFormState extends State<_SetupForm> {
             children: <Widget>[
               for (final d in <int>[30, 60, 90, 180])
                 IqraPill(
-                  label: '${s.n(d)} يوم',
+                  label: Tr.t('{n} يوم', <String, String>{'n': s.n(d)}),
                   selected: days == d,
                   onTap: () => setState(() => days = d),
                 ),
@@ -472,8 +474,8 @@ class _SetupFormState extends State<_SetupForm> {
                   inputFormatters: const <TextInputFormatter>[
                     ArabicDigitInputFormatter(),
                   ],
-                  decoration: const InputDecoration(
-                      labelText: 'أيام', isDense: true),
+                  decoration: InputDecoration(
+                      labelText: Tr.t('أيام'), isDense: true),
                   onChanged: (v) {
                     final n = parseEitherDigits(v);
                     if (n != null && n > 0 && n <= 3650) {
