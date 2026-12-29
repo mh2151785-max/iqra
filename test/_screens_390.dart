@@ -19,7 +19,7 @@ import 'package:iqra/data/bookmarks.dart';
 import 'package:iqra/data/khatma.dart';
 import 'package:iqra/data/notes.dart';
 import 'package:iqra/data/prayer.dart';
-import 'package:iqra/ui/home_page.dart';
+import 'package:iqra/ui/home_page.dart' show HomePage, loadSurahNames;
 import 'package:iqra/ui/shell.dart';
 import 'package:iqra/ui/prayer_page.dart';
 import 'package:iqra/ui/quran_page.dart' show QuranPage, cacheSurahNames;
@@ -65,6 +65,7 @@ void main() {
     await Bookmarks.instance.init();
     await Notes.instance.init();
     await Settings.instance.setReadingPosition(129, 6, 9);
+    await loadSurahNames();
   });
 
   Future<void> shoot(WidgetTester tester, String name, Widget screen,
