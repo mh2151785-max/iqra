@@ -1261,16 +1261,41 @@ class _ReaderPageState extends State<ReaderPage> {
                   // No turn arrows: the owner's decision is that a page turns
                   // by swiping it, and the two buttons only took width from
                   // the recitation banner, which now runs the full strip.
+                  // The bar is always here, playing or not. It used to vanish
+                  // with the recitation, so the reader had to leave the page
+                  // and choose a reciter again every time the voice stopped -
+                  // «الكارت بيفضل ظاهر برضه بأخر قارئ عشان مضطرش كل شوية أخرج
+                  // وأختار قارئ وأرجع» (29 December, with the shipped app's own
+                  // frame). Stopped, it names the reciter he last chose and
+                  // starts him from this page.
                   Expanded(
-                    child: AudioService.instance.recitation == null
-                        ? const SizedBox.shrink()
-                        : MiniPlayer(
-                            onPickReciter: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) => const RecitersPage())),
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) => const PlayerPage()))),
+                    child: Builder(builder: (BuildContext context) {
+                      final AudioService a = AudioService.instance;
+                      if (a.recitation != null) {
+                        return MiniPlayer(
+                          onPickReciter: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                  builder: (_) => const RecitersPage())),
+                          onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                  builder: (_) => const PlayerPage())),
+                        );
+                      }
+                      final Recitation? saved = RecitationCatalogue.instance
+                              .byCode(Settings.instance.reciterCode) ??
+                          (RecitationCatalogue.instance.all.isEmpty
+                              ? null
+                              : RecitationCatalogue.instance.all.first);
+                      return ReciterBar(
+                        name: saved?.name ?? '',
+                        onPick: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => const RecitersPage())),
+                        onPlay: saved == null
+                            ? null
+                            : () => _startSavedReciter(context, saved),
+                      );
+                    }),
                   ),
                 ],
               ),
@@ -1339,14 +1364,40 @@ class _ReaderPageState extends State<ReaderPage> {
           // The strip at the bottom belongs to the recitation; the page's words
           // stop above it while it is there, and use the whole page when it is
           // not. The paper runs to the screen's edge either way.
-          if (AudioService.instance.recitation != null)
-            const SizedBox(height: _kReaderStripHeight),
+          // The strip is always reserved: the bar is always drawn.
+          const SizedBox(height: _kReaderStripHeight),
         ],
       ),
     ),
     );
   }
 
+
+  /// Starts the stored reciter from the page on screen, so a bar that is
+  /// showing a name is also a way to hear it.
+  Future<void> _startSavedReciter(
+      BuildContext context, Recitation rec) async {
+    if (_ayahs.isEmpty) return;
+    final int surahNo = _ayahs.first.surah;
+    final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
+    if (ayahs.isEmpty) return;
+    final Ayah first = ayahs.first;
+    await AudioService.instance.play(
+      rec: rec,
+      surahNo: first.surah,
+      name: _surahNameOf(first.surah),
+      ayahCount: ayahs.length,
+      startAyah: first.ayah,
+    );
+    Settings.instance.reciterCode = rec.code;
+    if (!context.mounted) return;
+    if (AudioService.instance.error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، '
+            'والنص والتفسير والبحث تعمل بدونه.'),
+      ));
+    }
+  }
 
   /// One tap opens the ayah's own panel over the page: its text, its tafsir,
   /// the source, and that ayah's actions. The mushaf stays behind it, so the
