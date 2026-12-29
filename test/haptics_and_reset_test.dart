@@ -76,7 +76,12 @@ void main() {
         reason: 'the reset must not ask for confirmation');
     expect(Settings.instance.tasbihCount, 0,
         reason: 'one tap resets the count');
-    // And the screen agrees with the stored value.
-    expect(find.text('٠'), findsWidgets);
+    // And the screen agrees with the stored value. At zero the disc says what
+    // to do rather than drawing a lone ٠, which in Arabic is a dot and reads as
+    // a rendering fault - so the agreement is: no number left, and the hint back.
+    expect(find.text('اضغط للعدّ'), findsWidgets,
+        reason: 'a reset returns the disc to its hint');
+    expect(find.text('٠'), findsNothing,
+        reason: 'and leaves no stale count behind');
   });
 }

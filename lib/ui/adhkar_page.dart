@@ -1206,7 +1206,9 @@ class _TasbihPageState extends State<TasbihPage> {
                           children: <Widget>[
                             Expanded(
                               child: IqraPill(stretch: true,
-                                label: Tr.t('اهتزاز'),
+                                // «هزاز», the word the prayer rows use: the same
+                                // function carried two names in one build.
+                                label: Tr.t('هزاز'),
                                 selected: s.tasbihHaptic,
                                 onTap: () => s.tasbihHaptic = true,
                               ),
