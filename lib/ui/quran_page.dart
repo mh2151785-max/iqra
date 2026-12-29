@@ -1155,6 +1155,11 @@ class _ReaderPageState extends State<ReaderPage> {
     return Scaffold(
       backgroundColor: paper,      body: ReaderChrome(
         key: _chromeKey,
+        // The bar is the reader's, not a state of one page: it comes up with the
+        // page in every screen of the mushaf. He found page 1 without it while
+        // pages 3 and 582 had it (29 December: «لازم الشريط يبقى واحد في كل
+        // صفحات المصحف»).
+        initiallyVisible: true,
         onVisibilityChanged: (bool v) {
           if (!mounted || v == _barsVisible) return;
           setState(() => _barsVisible = v);
@@ -2745,6 +2750,13 @@ enum ShortPagePlacement {
   /// band's top edge sits at 34.8% of the page height and the block follows it,
   /// so the space above the band is the ornament's - here it is paper.
   printComposition,
+
+  /// The whole page - the surah's head and the words under it - as one block,
+  /// centred in the paper. Page 1 is the print's own composed page, and the
+  /// owner's rule on 29 December is that الفاتحة sits in the middle of the
+  /// sheet («الفاتحة تبدأ من منتصف الصفحة»), with the head kept next to the
+  /// words it names instead of pinned to the top of the screen.
+  centreAll,
 }
 
 /// Which placement the reader uses for pages 1 and 2.
@@ -2999,7 +3011,9 @@ MushafPageLayout mushafPageLayout({
     final double bandH =
         sections.where((MushafSection s) => s.showBand).length * SurahBand.extent;
     final double blockH = (fixed - bandH) + lines * pitch;
-    if (placement == ShortPagePlacement.centreBelowBand) {
+    if (placement == ShortPagePlacement.centreAll) {
+      topGap = math.max(0, (height - (fixed + lines * pitch)) / 2);
+    } else if (placement == ShortPagePlacement.centreBelowBand) {
       topGap = math.max(0, (height - bandH - blockH) / 2);
       gapAfterBand = true;
     } else {
@@ -4003,7 +4017,7 @@ class _PageFrameState extends State<_PageFrame> {
         // other page is anchored to the top line, because a hafiz reads by
         // position.
         final ShortPagePlacement place = widget.page == 1
-            ? ShortPagePlacement.centreBelowBand
+            ? ShortPagePlacement.centreAll
             : ShortPagePlacement.top;
         final MushafPageLayout layout = mushafPageLayout(
           sections: sections,
@@ -4035,7 +4049,14 @@ class _PageFrameState extends State<_PageFrame> {
         }
         final Widget page = ClipRect(
           child: Padding(
-            padding: EdgeInsets.only(top: layout.topPad),
+            // A book's own margins, equal at the head and the foot, and on top
+            // of them the page's own gap. The first line used to sit against
+            // the bar with no paper above it (owner, 29 December: «مفيش هامش
+            // علوي للصفحة ... لازم هامش علوي زي هامش الكتاب»).
+            padding: EdgeInsets.only(
+              top: layout.topPad + IqraSpace.s4,
+              bottom: IqraSpace.s4,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: flow,
