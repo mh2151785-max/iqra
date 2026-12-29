@@ -8,6 +8,7 @@ import 'package:iqra_theme/iqra_theme.dart';
 
 import 'daily_hifz_sheet.dart';
 import '../core/settings.dart';
+import '../core/strings.dart';
 import 'adhkar_page.dart';
 import 'home_page.dart';
 import 'more_page.dart';
@@ -166,7 +167,9 @@ class _RootShellState extends State<RootShell> {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  item[0] as String,
+                                  // The tab's own words, in the chosen language:
+                                  // the list holds the Arabic keys.
+                                  Tr.t(item[0] as String),
                                   style: TextStyle(
                                     fontSize: IqraType.micro.size,
                                     height: 1.35,

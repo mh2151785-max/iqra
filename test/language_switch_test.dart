@@ -99,8 +99,14 @@ void main() {
     expect(find.text('الرئيسية'), findsOneWidget);
     expect(find.text('المزيد'), findsOneWidget);
     expect(find.text('Home'), findsNothing);
-    final Directionality d = tester.widget<Directionality>(
-        find.byType(Directionality).first);
+    // The direction that actually wraps the chrome: `find.byType(...).first`
+    // picked MaterialApp's own Localizations direction, which follows the
+    // device locale and sits above the app's own Directionality - the app was
+    // right and the finder read the wrong widget.
+    final Directionality d = tester.widget<Directionality>(find
+        .ancestor(
+            of: find.byType(RootShell), matching: find.byType(Directionality))
+        .first);
     expect(d.textDirection, TextDirection.rtl);
     await tester.pump(const Duration(seconds: 11));
   });
@@ -116,8 +122,14 @@ void main() {
     expect(find.text('Adhkar'), findsOneWidget);
     expect(find.text('More'), findsOneWidget);
     expect(find.text('الرئيسية'), findsNothing);
-    final Directionality d = tester.widget<Directionality>(
-        find.byType(Directionality).first);
+    // The direction that actually wraps the chrome: `find.byType(...).first`
+    // picked MaterialApp's own Localizations direction, which follows the
+    // device locale and sits above the app's own Directionality - the app was
+    // right and the finder read the wrong widget.
+    final Directionality d = tester.widget<Directionality>(find
+        .ancestor(
+            of: find.byType(RootShell), matching: find.byType(Directionality))
+        .first);
     expect(d.textDirection, TextDirection.ltr,
         reason: 'English chrome must run left to right');
     await tester.pump(const Duration(seconds: 11));
@@ -162,8 +174,14 @@ void main() {
         find.descendant(
             of: find.byType(MorePage), matching: find.text('المزيد')),
         findsNothing);
-    final Directionality d = tester.widget<Directionality>(
-        find.byType(Directionality).first);
+    // The direction that actually wraps the chrome: `find.byType(...).first`
+    // picked MaterialApp's own Localizations direction, which follows the
+    // device locale and sits above the app's own Directionality - the app was
+    // right and the finder read the wrong widget.
+    final Directionality d = tester.widget<Directionality>(find
+        .ancestor(
+            of: find.byType(RootShell), matching: find.byType(Directionality))
+        .first);
     expect(d.textDirection, TextDirection.ltr);
     Settings.instance.language = 'ar';
     // Unmount before the frame's timers are checked: the page keeps a
