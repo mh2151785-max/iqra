@@ -1103,19 +1103,10 @@ class _TasbihPageState extends State<TasbihPage> {
                   ),
                 ),
                 const SizedBox(height: IqraSpace.s4),
-                // What the counter is counting, on the screen and not only in
-                // the picker: a number under a circle with no words is a
-                // counter that has forgotten its own dhikr.
-                if (s.tasbihDhikr.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: IqraSpace.s5),
-                    child: Text(
-                      s.tasbihDhikr,
-                      textAlign: TextAlign.center,
-                      style: t.titleMedium,
-                    ),
-                  ),
+                // The dhikr is named once, above the circle, in the scripture
+                // face - the way the original build shows it. It used to be
+                // repeated here in the interface face, and two spellings of one
+                // dhikr on one screen read as two different things.
                 const SizedBox(height: IqraSpace.s2),
                 Text(
                   s.tasbihTarget == 0
