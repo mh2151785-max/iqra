@@ -21,7 +21,10 @@ String firedLabel(Map<String, dynamic> e) {
     return fmtClockSeconds(t, latin: s.latinDigits);
   }
 
-  final int secs = (late.abs() / 1000).round();
+  // Whole seconds, truncated: the log prints the fire at second precision, so
+  // a 1.5 s delay shown between «٥:١٦:٠٠» and «٥:١٦:٠١» read as 2 and
+  // contradicted the two times on the same line.
+  final int secs = late.abs() ~/ 1000;
   final String verdict = armed <= 0
       ? ''
       : late == 0

@@ -122,14 +122,23 @@ void main() {
     await k.init();
     await k.clear();
     await k.start(fromPage: 1, toPage: 604, days: 30);
+    // Read on the days before, not today: the card prints the range for what
+    // is still on him today, so a scenario that reads forty pages this morning
+    // finishes today's portion and has no range left to print.
+    k.clock = () => DateTime(2026, 12, 24, 9);
     for (int p = 1; p <= 40; p++) {
       await k.recordPage(p);
     }
+    k.clock = () => DateTime(2026, 12, 25, 9);
+    await k.init();
     expect(k.pagesRead, 40);
     await show(tester);
     final List<int> range = _rangeOnScreen(tester);
     expect(range[0], 41, reason: 'he stands on 41, so the range begins there');
-    expect(range[1] - range[0] + 1, k.todayRequired,
+    // The number above the range is what is still on him today, so the range
+    // has to be that long: it used to be the day's whole portion, and a card
+    // that said «عليك اليوم ١٠» printed a 46-page range under it.
+    expect(range[1] - range[0] + 1, k.todayRemaining,
         reason: 'the range is exactly as long as the number above it');
     expect(range[1], lessThanOrEqualTo(k.plan!.toPage));
   });
@@ -146,8 +155,10 @@ void main() {
       await k.recordPage(p);
     }
     await show(tester);
-    final List<int> range = _rangeOnScreen(tester);
-    expect(range[0], 601);
-    expect(range[1], 604, reason: 'the mushaf ends at 604');
+    // Everything the plan asked for today is read, so there is no portion left
+    // to print: the card says so instead of drawing a range for pages that
+    // belong to tomorrow.
+    expect(k.todayRemaining, 0);
+    expect(find.text('لا ورد اليوم'), findsOneWidget);
   });
 }

@@ -144,8 +144,13 @@ class KhatmaPage extends StatelessWidget {
     final k = Khatma.instance;
     final plan = k.plan!;
     final s = Settings.instance;
+    // The range is what is still on him today, the same number the card leads
+    // with: it used the day's whole portion, so a card that said «عليك اليوم
+    // ١٠» printed «من صفحة ١٠ إلى صفحة ٥٥» under it - two answers to one
+    // question on one card.
     final int from = plan.fromPage + k.pagesRead;
-    final int to = (from + k.todayRequired - 1).clamp(from, plan.toPage);
+    final int need = k.todayRemaining;
+    final int to = need == 0 ? from - 1 : (from + need - 1).clamp(from, plan.toPage);
     return <Widget>[
       IqraCard(
         child: Column(
@@ -171,7 +176,7 @@ class KhatmaPage extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              k.todayRequired == 0
+              need == 0
                   ? 'لا ورد اليوم'
                   : 'من صفحة ${s.n(from)} إلى صفحة ${s.n(to)}',
               style: t.titleLarge?.copyWith(color: p.ink),
