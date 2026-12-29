@@ -1756,7 +1756,11 @@ class _ModePanel extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 2, bottom: 6),
-      padding: const EdgeInsets.all(6),
+      // The shipped panel is tighter than mine was: its three items sit on a
+      // 40 dp pitch inside 4 dp of padding, measured off the owner's own
+      // screenshot at 1.513 px/dp (the item box is 90 px tall, the next item's
+      // word 90 px below it). Mine was 46 dp a row in 6 dp.
+      padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
         color: p.surfaceSunken,
         borderRadius: BorderRadius.circular(IqraRadius.rMd),
@@ -1765,12 +1769,12 @@ class _ModePanel extends StatelessWidget {
         children: <Widget>[
           for (final AdhanMode m in AdhanMode.values)
             Padding(
-              padding: const EdgeInsets.only(bottom: 2),
+              padding: const EdgeInsets.only(bottom: 0),
               child: InkWell(
                 borderRadius: BorderRadius.circular(IqraRadius.rSm),
                 onTap: () => onPicked(m),
                 child: Container(
-                  height: 44,
+                  height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
                     color: m == current ? p.surface : Colors.transparent,
