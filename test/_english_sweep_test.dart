@@ -105,17 +105,24 @@ void main() {
     }
     final RegExp arabic = RegExp(r'[\u0600-\u06FF]');
     final Set<String> found = <String>{};
+    final Set<String> digits = <String>{};
     for (final Element e in find.byType(Text).evaluate()) {
       final Text t = e.widget as Text;
       final String? s = t.data ?? t.textSpan?.toPlainText();
       if (s == null) continue;
       final String v = s.trim();
       if (v.isEmpty) continue;
-      if (!arabic.hasMatch(v)) continue;
-      found.add(v.length > 60 ? v.substring(0, 60) : v);
+      if (arabic.hasMatch(v)) found.add(v.length > 60 ? v.substring(0, 60) : v);
+      if (RegExp(r'[\u0660-\u0669\u06F0-\u06F9]').hasMatch(v)) {
+        digits.add(v.length > 60 ? v.substring(0, 60) : v);
+      }
     }
     // ignore: avoid_print
-    print('EN $name arabicStrings=${found.length}');
+    print('EN $name arabicStrings=${found.length} arabicDigits=${digits.length}');
+    for (final String d in digits.take(6)) {
+      // ignore: avoid_print
+      print('   DIG[$name] $d');
+    }
     for (final String f in found.take(60)) {
       // ignore: avoid_print
       print('   EN[$name] $f');

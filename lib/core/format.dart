@@ -17,7 +17,11 @@ import 'package:flutter/services.dart';
 const _arDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 
 String ar(String input, {bool latin = false}) {
-  if (latin) return input;
+  // English never prints Arabic-Indic digits, whatever the digit preference
+  // says: the numerals belong to the language the chrome is in, and a date or
+  // a page number in the other script is what makes an English screen look
+  // half-converted.
+  if (latin || Tr.isEnglish) return input;
   final sb = StringBuffer();
   for (final rune in input.runes) {
     final ch = String.fromCharCode(rune);
