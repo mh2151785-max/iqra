@@ -1,0 +1,30 @@
+# IQRA rebuild — state
+
+Tree: /workspace/iqra-src  ·  version 1.3.22+35  ·  toolchain: `source /tmp/tc/env.sh`
+Repo has **no git remote** (blocked from the shell). Work with local commits; hand files to main as attachments.
+
+## Done (committed)
+- **Mushaf page (item 1) — accepted by the user.** Glyph `_kPageGlyphShare = 0.0550` of width, line pitch `_kPageLinePitchShare = 0.1213`, `kMushafMaxPitchRatio = 2.21`, medallion `1.15x` the glyph. Page 129 at 540x1172 = 15 lines, ending on the video's own words. The fetched print line division (`assets/params/iqra-page-lines.json`, `lib/data/page_lines.dart`) stays but the reader passes `print: null`: the shipped app wraps. 391 of 604 pages need >15 lines at that size; the shipped app scrolls them.
+- **Home:** countdown ring redrawn (thin pale arc, accent only at the head, small dot, starts 12 o'clock clockwise); verse card type +12%; reading card reordered to the frame (surah name above «توقفت عند الآية ٩», «١٢٩» chip on the right).
+- **More (`lib/ui/more_page.dart`):** guide row in its own `IqraCard`; title `headlineLarge`; sections = دليل المستخدم / التنبيهات والصلاة / القراءة / بياناتك / عن التطبيق; «مكتبي» removed; «عن iqra» in Latin; open-source licences row added; «عن التطبيق» rows reordered to the frame (المصادر والتراخيص → تراخيص البرمجيات المفتوحة → الخصوصية → التحديثات → شارك التطبيق → تابعنا على تيك توك → المساعدة والأسئلة الشائعة → عن iqra); section headers `labelLarge` in `inkTertiary`, gaps tightened.
+
+## Not started
+- «آيه الجديد»: the page was drafted and **deleted** — it failed analyze on the wrong import paths for `Tr` and `IqraSpace` (find them with `grep -rn "class IqraSpace" lib`, and `Tr` is imported by `more_page.dart`). The row is still missing. Next agent: write the page with the real imports, add it as the FIRST row of «عن التطبيق» (icon `auto_awesome_outlined`), screenshot it.
+
+## Remaining, in the parent's order
+1. «آيه الجديد» row wired + verified; «المساعدة والأسئلة الشائعة» stays last until the rest of the frame is seen (parent's decision).
+2. Visual system, remaining screens: **prayer / quran / adhkar / tasbih** comparisons at the video's own size (bg, card colour, radius, shadow, inner padding, card gap, type sizes) → fix → **one batch** to main, not screen by screen.
+3. Intro: 5-screen walkthrough, «آية الأمس» sheet, «أحسنت بارك الله فيك» sheet.
+4. Screen order / navigation.
+
+## Evidence
+- Video frames: `/downloads/frames/f001..f054.jpg` (sheet `/downloads/frames/sheet1.png`), `/downloads/frames2/f001..f055.jpg`. Home f002/f003 (date line + moon chip, card at y=128), f004/f005 scrolled; Quran tab f016/f017; mushaf f023; More f031 (reference) to f035; adhkar list f036.
+- Our renders: harness `test/_screens_390.dart` → `/downloads/d390/{prayer,quran,home,shell,adhkar,tasbih,more}.png` at 390x844 dp, pixelRatio 3, seeds clock 7:18 and reading position (129, 6, 9), loads surah names, debug banner off.
+- Comparisons: `/downloads/cmp_home5.png`, `shell390.png`, `cmp_more3.png`, `cmp_prayer.png`, `cmp_home3.png`, `cmp_ring.png`.
+- Measurement scripts (in /workspace): `ui_table.py`, `ui_blocks.py`, `ui_radius.py`, `ui_ayah.py`, `measure_page.py`. Probes: `test/_line_fit_probe.dart`, `test/_face_probe.dart`, `test/_page_fit_probe.dart`.
+
+## Rules from the parent (verbatim, still binding)
+- No single-screen screenshots: send one batch with a full comparison table, same screen + same scroll + same render size, sides labelled.
+- No build reaches the user except through main; no public release without the user's word, and never ask the user directly.
+- «الاختبار مش متعارض — متشيلهوش»: `_reader_four_frames` must keep passing; fix the page, not the test.
+- Don't say «مطابق» until the numbers match; if no setting matches every line, say so at once with the numbers.

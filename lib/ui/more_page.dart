@@ -91,47 +91,7 @@ class MorePage extends StatelessWidget {
               ),
             ),
           ]),
-          _group(context, Tr.t('عن التطبيق'), <Widget>[            _row(
-              context,
-              Icons.share_outlined,
-              Tr.t('شارك التطبيق'),
-              () async {
-                final bool shared = await shareApp();
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      shared
-                          ? 'الرابط جاهز للمشاركة'
-                          : 'تعذّرت المشاركة على هذا الجهاز',
-                    ),
-                  ),
-                );
-              },
-            ),
-            // The account the app posts from: the row says where it goes, and
-            // the browser opens it - nothing is loaded inside the app.
-            _row(
-              context,
-              Icons.music_note_outlined,
-              Tr.t('تابعنا على تيك توك'),
-              () => openLink('https://www.tiktok.com/@iqraappofficial'),
-            ),
-          
-            _row(
-              context,
-              Icons.help_outline,
-              Tr.t('المساعدة والأسئلة الشائعة'),
-              () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute<void>(builder: (_) => const HelpPage())),
-            ),
-            _row(
-              context,
-              Icons.info_outline,
-              Tr.t('عن iqra'),
-              () => _push(context, const AboutPage()),
-            ),
+          _group(context, Tr.t('عن التطبيق'), <Widget>[
             _row(
               context,
               Icons.description_outlined,
@@ -192,6 +152,49 @@ class MorePage extends StatelessWidget {
                 );
               },
             ),
+            // The frame files the share and the account after the app's own
+            // pages, not before them.
+            _row(
+              context,
+              Icons.share_outlined,
+              Tr.t('شارك التطبيق'),
+              () async {
+                final bool shared = await shareApp();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      shared
+                          ? 'الرابط جاهز للمشاركة'
+                          : 'تعذّرت المشاركة على هذا الجهاز',
+                    ),
+                  ),
+                );
+              },
+            ),
+            // The account the app posts from: the row says where it goes, and
+            // the browser opens it - nothing is loaded inside the app.
+            _row(
+              context,
+              Icons.music_note_outlined,
+              Tr.t('تابعنا على تيك توك'),
+              () => openLink('https://www.tiktok.com/@iqraappofficial'),
+            ),
+          
+            _row(
+              context,
+              Icons.help_outline,
+              Tr.t('المساعدة والأسئلة الشائعة'),
+              () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute<void>(builder: (_) => const HelpPage())),
+            ),
+            _row(
+              context,
+              Icons.info_outline,
+              Tr.t('عن iqra'),
+              () => _push(context, const AboutPage()),
+            ),
           ]),
           const Padding(
             padding: EdgeInsets.symmetric(vertical: IqraSpace.s5),
@@ -220,10 +223,11 @@ class MorePage extends StatelessWidget {
       children: <Widget>[
         Padding(
           padding: const EdgeInsets.only(
-            top: IqraSpace.s4,
-            bottom: IqraSpace.s2,
+            top: IqraSpace.s3,
+            bottom: 4,
           ),
-          child: Text(Tr.t(title), style: t.labelLarge),
+          child: Text(Tr.t(title),
+              style: t.labelLarge?.copyWith(color: context.midad.inkTertiary)),
         ),
         IqraCard(
           padding: EdgeInsets.zero,
