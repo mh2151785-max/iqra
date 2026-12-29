@@ -68,8 +68,47 @@ class AdhkarPage extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
             children: <Widget>[
-              const SizedBox(height: IqraSpace.s2),
-              Text(Tr.t('الأذكار'), style: t.displaySmall),
+              // The shipped tab opens on a band, not on bare ground: a pale
+              // lavender header that carries the page's name, the word «اذكر»
+              // under it, and a shadow that lifts the list off it. The back
+              // chevron the shipped header shows belongs to the pushed pages
+              // (a category, a chapter), where there is something to go back
+              // to; the tab root has none, so it has no chevron.
+              Container(
+                // A Container refuses a negative margin, and this band sits
+                // inside the list's own horizontal padding: it is drawn as the
+                // page's header block, inset like everything else on the page.
+                clipBehavior: Clip.antiAlias,
+                padding: const EdgeInsetsDirectional.fromSTEB(
+                  IqraSpace.s6,
+                  IqraSpace.s4,
+                  IqraSpace.s6,
+                  IqraSpace.s3,
+                ),
+                decoration: BoxDecoration(
+                  color: p.surfaceSunken,
+                  borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                  border: Border(bottom: BorderSide(color: p.hairline)),
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: p.ink.withAlpha(10),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(Tr.t('الأذكار'), style: t.displaySmall),
+                    const SizedBox(height: 2),
+                    Text(
+                      Tr.t('اذكر'),
+                      style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: IqraSpace.s4),
               if (snap.connectionState != ConnectionState.done)
                 const Padding(

@@ -39,23 +39,6 @@ class PrayerPage extends StatelessWidget {
 
   /// One line under the table that says what the alerts are actually doing:
   /// allowed or not, how many the system holds, and when the next one fires.
-  static String _alertsSummary() {
-    final n = PrayerNotifications.instance;
-    if (!n.notificationsAllowed) {
-      return 'الإشعارات غير مسموحة — افتح الصفحة للسماح';
-    }
-    if (n.storedCount == 0) return 'التنبيهات غير مضبوطة بعد';
-    if (n.registeredCount < n.storedCount) {
-      return 'التنبيهات لم تُثبَّت كلها — افتح الصفحة';
-    }
-    final String when = n.nextFire == null
-        ? ''
-        : ' · التالي ${_fireLabel(n.nextFire!)}';
-    final String late = n.exactAllowed
-        ? ''
-        : ' · قد يتأخر قليلًا (بلا إذن التنبيه المضبوط)';
-    return 'التنبيهات مضبوطة$when$late';
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -184,21 +167,9 @@ class PrayerPage extends StatelessWidget {
               // AlertsPage, and AlertsPage already carries the full chooser
               // with the four recordings and the preview. Nothing was reachable
               // only from here.
-              // The frame puts one ayah under the table, named for the prayer
-              // it belongs to, before the tools below it.
-              // The frame puts one ayah under the table, named for the prayer
-              // it belongs to, before the tools below it. It is the same card
-              // home carries, from the same source: the verse is read out of
-              // the mushaf by reference, never typed here. It used to be a
-              // literal - the frame's own verse, pasted in to match the
-              // recording - which made the screen agree with one day of one
-              // video and with nothing else.
-              SectionHeader(
-                Tr.t('آية صلاة {slot}', <String, String>{
-                  'slot': Tr.t(slotTitle(slotFor(pr.now, pr.today))),
-                }),
-              ),
-              HomeAyahSection(now: pr.now),
+              // The prayer's own ayah card is gone from this page: it is the
+              // same card the home screen carries, from the same source, and
+              // the owner read the second copy as a duplicate. Home owns it.
               const SizedBox(height: IqraSpace.s2),
               IqraCard(
                 onTap: () => _push(context, const QiblaPage()),
@@ -264,59 +235,6 @@ class PrayerPage extends StatelessWidget {
                   ],
                 ),
               ),
-              // The honest alerts page had no door: it existed, and the only
-              // row in the menu led to a retired page that still said
-              // notifications were not connected. One page, one door, on the
-              // tab the alerts belong to.
-              IqraCard(
-                onTap: () async {
-                  final n = PrayerNotifications.instance;
-                  // When the card is already saying the notifications are off,
-                  // the tap goes straight to the system page that can turn them
-                  // on. Opening a page that also cannot grant them is a dead
-                  // end, and a silent adhan is the complaint this card exists
-                  // for.
-                  if (!n.notificationsAllowed) {
-                    await n.openNotificationSettings();
-                    await n.refreshPermissions();
-                    await n.refreshArmed();
-                    return;
-                  }
-                  // Otherwise he walks this path: tap the card, grant in the
-                  // page, come back. The row must say the new truth without him
-                  // leaving the tab, so the state is re-read on the way back.
-                  await _push(context, const AlertsPage());
-                  await n.refreshPermissions();
-                  await n.refreshArmed();
-                },
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      PrayerNotifications.instance.notificationsAllowed
-                          ? Icons.notifications_active_outlined
-                          : Icons.notifications_off_outlined,
-                      size: 20,
-                      color: PrayerNotifications.instance.notificationsAllowed
-                          ? p.prayerNext
-                          : p.warning,
-                    ),
-                    const SizedBox(width: IqraSpace.s3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text('التنبيهات والأذان', style: t.bodyLarge),
-                          Text(
-                            _alertsSummary(),
-                            style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    chevronForward(context, size: 18),
-                  ],
-                ),
-              ),
               const SizedBox(height: IqraSpace.s2),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
@@ -340,32 +258,11 @@ class PrayerPage extends StatelessWidget {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  IqraSpace.s2,
-                  IqraSpace.s3,
-                  IqraSpace.s2,
-                  IqraSpace.s6,
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Icon(
-                      Icons.notifications_none,
-                      size: 18,
-                      color: p.inkTertiary,
-                    ),
-                    const SizedBox(width: IqraSpace.s3),
-                    Expanded(
-                      child: Text(
-                        'التنبيهات تُثبَّت في النظام لكل صلاة مفعّلة، وتُعاد جدولتها عند كل فتح '
-                        'للتطبيق من نفس الأوقات.',
-                        style: t.bodySmall?.copyWith(height: 1.6),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              // The alerts card and its footnote are gone from this page: the
+              // owner's ruling is that those settings live in «المزيد» alone,
+              // and a second door to the same settings is a duplicate he has to
+              // read past every time he opens the prayer tab.
+              const SizedBox(height: IqraSpace.s6),
             ],
           ),
         );
