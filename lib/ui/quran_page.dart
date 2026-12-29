@@ -239,7 +239,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
             ),
             if (AudioService.instance.recitation != null) ...<Widget>[
               const SizedBox(height: IqraSpace.s3),
-              MiniPlayer(onTap: () => _push(context, const PlayerPage())),
+              MiniPlayer(
+                onTap: () => _push(context, const PlayerPage()),
+                onPickReciter: () => _push(context, const RecitersPage()),
+              ),
             ],
             SectionHeader('الختمة'),
             IqraCard(
@@ -1247,6 +1250,9 @@ class _ReaderPageState extends State<ReaderPage> {
                     child: AudioService.instance.recitation == null
                         ? const SizedBox.shrink()
                         : MiniPlayer(
+                            onPickReciter: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const RecitersPage())),
                             onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                     builder: (_) => const PlayerPage()))),

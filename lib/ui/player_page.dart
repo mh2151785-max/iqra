@@ -58,6 +58,15 @@ class ReciterBar extends StatelessWidget {
               color: p.surfaceRaised,
               borderRadius: BorderRadius.circular(IqraRadius.rMd),
               border: Border.all(color: p.hairline),
+              // The bar floats over the page, so it carries a shadow: without
+              // one the bar and the paper read as a single surface.
+              boxShadow: <BoxShadow>[
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.10),
+                  blurRadius: 14,
+                  offset: const Offset(0, -3),
+                ),
+              ],
             ),
             child: Row(
               children: <Widget>[
@@ -109,8 +118,13 @@ class ReciterBar extends StatelessWidget {
 }
 
 class MiniPlayer extends StatelessWidget {
-  const MiniPlayer({super.key, required this.onTap});
+  const MiniPlayer({super.key, required this.onTap, this.onPickReciter});
   final VoidCallback onTap;
+
+  /// Opens the reciter list. The shipped bar carries a chevron at its far end
+  /// for exactly this: the reader is already showing the voice he chose, and
+  /// the way to change it sits beside it rather than behind a menu.
+  final VoidCallback? onPickReciter;
 
   @override
   Widget build(BuildContext context) {
@@ -235,6 +249,14 @@ class MiniPlayer extends StatelessWidget {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     ),
+                  ),
+                if (onPickReciter != null)
+                  IconButton(
+                    tooltip: Tr.t('اختر القارئ'),
+                    visualDensity: VisualDensity.compact,
+                    iconSize: 22,
+                    onPressed: onPickReciter,
+                    icon: Icon(Icons.chevron_left, color: p.inkTertiary),
                   ),
               ],
                 ),
