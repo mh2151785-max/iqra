@@ -61,8 +61,11 @@ void main() {
 
   const ValueKey<String> rule = ValueKey<String>('hub-rule');
 
+  // skipOffstage: false because the third case asks what the rule is doing
+  // while a pushed route covers the hub - the widget is still in the tree, it
+  // is only offstage, and the default finder refused to see it at all.
   double drawn(WidgetTester tester) => tester
-      .widget<FractionallySizedBox>(find.byKey(rule))
+      .widget<FractionallySizedBox>(find.byKey(rule, skipOffstage: false))
       .widthFactor!;
 
   Future<void> pumpHub(WidgetTester tester) async {
