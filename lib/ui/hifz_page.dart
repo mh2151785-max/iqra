@@ -242,12 +242,11 @@ class _ItemCardState extends State<_ItemCard> {
           Wrap(
             spacing: 8,
             children: <Widget>[
-              if (item.state == HifzState.learning)
-                FilledButton.tonal(
-                  onPressed: () => Hifz.instance.markMemorised(item.id),
-                  child: const Text('أتممت حفظه'),
-                )
-              else ...<Widget>[
+              // A range still being learnt shows the two ways out of the card -
+              // open it in the mushaf, or drop it - and nothing else: the
+              // review buttons belong to the question, which is asked when the
+              // range comes due, not while it is being learnt.
+              if (!gold) ...<Widget>[
                 FilledButton.tonal(
                   onPressed: () => Hifz.instance.reviewed(item.id),
                   child: const Text('راجعته'),
