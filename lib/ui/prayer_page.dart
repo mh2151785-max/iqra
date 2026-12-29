@@ -1220,7 +1220,10 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                           : Tr.t('التنبيهات مضبوطة'),
                       style: t.bodySmall?.copyWith(color: p.inkSecondary),
                     ),
-                  if (n.nextFire != null)
+                  // Only when something is actually scheduled: a next fire left
+                  // over from an earlier schedule sat under «التنبيهات غير
+                  // مضبوطة بعد» and contradicted it on the same card.
+                  if (n.nextFire != null && n.storedCount > 0)
                     Text(
                       'التنبيه القادم: ${_fireLabel(n.nextFire!)}',
                       style: t.bodySmall?.copyWith(color: p.inkSecondary),
@@ -1261,6 +1264,21 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                             }
                           },
                           child: const Text('السماح بالإشعارات'),
+                        ),
+                      // The card told him to press «أعِد الجدولة» and there was
+                      // no such button: the advice named a control that did not
+                      // exist. It exists now, and only when something is really
+                      // missing from the system's schedule.
+                      if (n.notificationsAllowed &&
+                          n.storedCount > 0 &&
+                          n.registeredCount < n.storedCount)
+                        TextButton(
+                          onPressed: () async {
+                            final n = PrayerNotifications.instance;
+                            await n.reschedule();
+                            await n.refreshArmed();
+                          },
+                          child: const Text('أعِد الجدولة'),
                         ),
                       TextButton(
                         onPressed: PrayerNotifications
