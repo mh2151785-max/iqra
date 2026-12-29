@@ -57,6 +57,23 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    'فجر الغد': "Tomorrow's Fajr",
+    'ينتهي وقت الفجر': 'Fajr time ends',
+    'الآن': 'Now',
+    'لاحقًا —': 'Later —',
+    'إشعارات التطبيق مسموحة': 'App notifications are allowed',
+    'إشعارات التطبيق غير مسموحة — لن يصلك تنبيه':
+        'App notifications are not allowed — no alert will arrive',
+    'التنبيه المضبوط مسموح — يصل في وقته':
+        'Exact alarms are allowed — the alert arrives on time',
+    'الإشعارات مغلقة، ولذلك لا شيء مجدول. اسمح بها من الزر أدناه وسيُجدول التنبيه فورًا.':
+        'Notifications are off, so nothing is scheduled. Allow them from the button below and the alert is scheduled at once.',
+    'صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. أذان: يُسمع الأذان عند دخول الوقت.':
+        'Silent: a notification with no sound and no vibration. Vibrate: vibration without sound. Adhan: the call is heard when the time arrives.',
+    'الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى تسمح بها من البطاقة أعلاه.':
+        'Notifications are off: what you choose here is saved, and nothing arrives until you allow them from the card above.',
+    'تعذّر قراءة حالة تحسين البطارية — يعني مش مضمون إن التنبيه يوصل في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».':
+        'Battery optimisation could not be read — the alert is not guaranteed on time. Exclude the app by hand from «Battery settings».',
     // The screen chrome the English sweep found still Arabic on 29 December:
     // the More page's groups, the alerts page's own headings and the prayer
     // page's names. Content is not here - the mushaf, the surah names, the

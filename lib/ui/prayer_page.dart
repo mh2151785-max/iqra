@@ -96,8 +96,8 @@ class PrayerPage extends StatelessWidget {
               ),
               const SizedBox(height: IqraSpace.s3),
               PrayerHero(
-                label: next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة',
-                name: next?.slot.ar ?? '',
+                label: Tr.t(next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة'),
+                name: next == null ? '' : Tr.t(next.slot.ar),
                 timeText: next == null
                     ? ''
                     : fmtTimeZoned(next.at, latin: latin),
@@ -474,14 +474,14 @@ class _PrayerRow extends StatelessWidget {
     // answers to one question. The order is the clock's: the window that is
     // open, then the one that is over, then the one still ahead.
     final String statusWord = slot == PrayerSlot.sunrise
-        ? (passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
+        ? Tr.t(passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
         : inRedBand && !beforeAdhan
-        ? 'الآن'
+        ? Tr.t('الآن')
         : beforeAdhan
-        ? 'لاحقًا —'
+        ? Tr.t('لاحقًا —')
         : ended
-        ? 'انتهى'
-        : 'لاحقًا';
+        ? Tr.t('انتهى')
+        : Tr.t('لاحقًا');
 
     final Widget nameLine = Row(
       children: <Widget>[
@@ -559,7 +559,7 @@ class _PrayerRow extends StatelessWidget {
         ? SizedBox(
             width: _kChipWidth * k,
             child: Text(
-              'لا أذان',
+              Tr.t('لا أذان'),
               key: ValueKey<String>('prayer-state-${slot.name}'),
               textAlign: TextAlign.center,
               // The same size and line box as the pill it stands in for: the
@@ -1121,10 +1121,10 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                       Expanded(
                         child: Text(
                           !n.permissionKnown
-                              ? 'لم يستجب النظام للسؤال — أعد الفحص'
+                              ? Tr.t('لم يستجب النظام للسؤال — أعد الفحص')
                               : n.notificationsAllowed
-                              ? 'إشعارات التطبيق مسموحة'
-                              : 'إشعارات التطبيق غير مسموحة — لن يصلك تنبيه',
+                              ? Tr.t('إشعارات التطبيق مسموحة')
+                              : Tr.t('إشعارات التطبيق غير مسموحة — لن يصلك تنبيه'),
                           style: t.bodySmall,
                         ),
                       ),
@@ -1159,8 +1159,8 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                       Expanded(
                         child: Text(
                           n.exactAllowed
-                              ? 'التنبيه المضبوط مسموح — يصل في وقته'
-                              : 'التنبيه المضبوط غير مسموح — قد يتأخر الوقت قليلًا',
+                              ? Tr.t('التنبيه المضبوط مسموح — يصل في وقته')
+                              : Tr.t('التنبيه المضبوط غير مسموح — قد يتأخر الوقت قليلًا'),
                           style: t.bodySmall,
                         ),
                       ),
@@ -1190,8 +1190,8 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                   if (!n.notificationsAllowed) ...<Widget>[
                     const SizedBox(height: 8),
                     Text(
-                      'الإشعارات مغلقة، ولذلك لا شيء مجدول. اسمح بها من الزر أدناه '
-                      'وسيُجدول التنبيه فورًا.',
+                      Tr.t('الإشعارات مغلقة، ولذلك لا شيء مجدول. اسمح بها من الزر '
+                          'أدناه وسيُجدول التنبيه فورًا.'),
                       style: t.bodySmall?.copyWith(
                         color: p.warning,
                         height: 1.6,
@@ -1268,8 +1268,8 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                   Text(Tr.t('تنبيه كل صلاة'), style: t.titleLarge),
                   const SizedBox(height: 4),
                   Text(
-                    'صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. '
-                    'أذان: يُسمع الأذان عند دخول الوقت.',
+                    Tr.t('صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. '
+                        'أذان: يُسمع الأذان عند دخول الوقت.'),
                     style: t.bodySmall?.copyWith(height: 1.6),
                   ),
                   // The choice below is not in force while notifications are
@@ -1283,8 +1283,8 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                     // panel and a second button would be the same sentence
                     // twice and two ways to do one thing.
                     Text(
-                      'الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى '
-                      'تسمح بها من البطاقة أعلاه.',
+                      Tr.t('الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى '
+                          'تسمح بها من البطاقة أعلاه.'),
                       style: t.bodySmall?.copyWith(
                         color: p.warning,
                         height: 1.6,
@@ -1453,7 +1453,7 @@ class _BulkModesStrip extends StatelessWidget {
           Padding(
             padding: const EdgeInsetsDirectional.only(start: 10, end: 6),
             child: Text(
-              'لكل الصلوات',
+              Tr.t('لكل الصلوات'),
               style: t.bodySmall?.copyWith(color: p.inkSecondary),
             ),
           ),

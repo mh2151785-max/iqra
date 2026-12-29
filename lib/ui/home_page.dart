@@ -319,7 +319,7 @@ class _HomePageState extends State<HomePage> {
                             style: t.titleLarge,
                           ),
                           const SizedBox(height: 2),
-                          Text('متابعة أذكار اليوم', style: t.bodySmall),
+                          Text(Tr.t('متابعة أذكار اليوم'), style: t.bodySmall),
                         ],
                       ),
                     ),
@@ -354,7 +354,7 @@ class _HomePageState extends State<HomePage> {
                           // under it made a two-line card of a one-line idea,
                           // and the count already says «٠/٠» when there is no
                           // goal to reach.
-                          Text('المسبحة', style: t.titleLarge),
+                          Text(Tr.t('المسبحة'), style: t.titleLarge),
                         ],
                       ),
                     ),
