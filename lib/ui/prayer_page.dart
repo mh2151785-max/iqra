@@ -480,6 +480,7 @@ class _PrayerRow extends StatelessWidget {
       children: <Widget>[
         Flexible(
           child: Text(
+      key: ValueKey<String>('prayer-name-${slot.name}'),
       slot.ar,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
@@ -541,6 +542,9 @@ class _PrayerRow extends StatelessWidget {
                   height: _kChipHeight * k,
                   child: _ModePill(
                     label: adhanModeLabel(m),
+                    labelKey: m == mode
+                        ? ValueKey<String>('prayer-state-${slot.name}')
+                        : null,
                     icon: adhanModeIcon(m),
                     selected: mode == m,
                     onTap: () => onMode!(m),
@@ -617,7 +621,23 @@ class _PrayerRow extends StatelessWidget {
                         constraints: BoxConstraints(
                           minHeight: nameH + 2 + 11 * 1.1 * k,
                         ),
-                        child: nameText,
+                        // The sunrise row is the end of a window, not the
+                        // start of one, and the row said so nowhere: its time
+                        // is when the dawn prayer stops being on time. The
+                        // line under the name says it, and it wraps rather
+                        // than being cut at a large text size.
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            nameText,
+                            const SizedBox(height: 2),
+                            Text(
+                              'ينتهي وقت الفجر',
+                              style: t.labelSmall,
+                            ),
+                          ],
+                        ),
                       )
                     : nameText,
               ),
@@ -1487,6 +1507,7 @@ class _ModePill extends StatelessWidget {
   const _ModePill({
     required this.label,
     required this.icon,
+    this.labelKey,
     required this.selected,
     required this.onTap,
     this.compact = false,
@@ -1494,6 +1515,9 @@ class _ModePill extends StatelessWidget {
     this.dimmed = false,
   });
   final String label;
+
+  /// Set on the pill that is the row's own choice: it is the row's state word.
+  final Key? labelKey;
   final IconData icon;
   final bool selected;
   final VoidCallback onTap;
@@ -1574,6 +1598,7 @@ class _ModePill extends StatelessWidget {
               SizedBox(height: compact ? 1 : 3),
               Text(
                 label,
+                key: labelKey,
                 maxLines: 1,
                 style: t.labelSmall?.copyWith(
                   fontSize: compact ? 10 : 11,

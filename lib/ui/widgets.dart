@@ -738,9 +738,14 @@ class IqraPill extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.stretch = false,
+    this.labelKey,
   });
 
   final String label;
+
+  /// A key on the label itself, for a frame test that measures this pill's
+  /// own text among the row's other numbers.
+  final Key? labelKey;
   final bool selected;
   final VoidCallback onTap;
 
@@ -787,6 +792,7 @@ class IqraPill extends StatelessWidget {
           ),
           child: Text(
             label,
+            key: labelKey,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: t.labelLarge?.copyWith(
