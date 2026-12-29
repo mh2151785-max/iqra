@@ -954,8 +954,12 @@ class CalculationPage extends StatelessWidget {
                         s.method == key
                             ? Icons.radio_button_checked
                             : Icons.radio_button_off,
-                        size: 20,
-                        color: s.method == key ? p.prayerNext : p.inkTertiary,
+                        size: 22,
+                        // The chosen one is gold and unmistakable: he could not
+                        // tell the blue ring from the rest and asked for gold.
+                        color: s.method == key
+                            ? IqraPageColors.goldLight
+                            : p.inkTertiary,
                       ),
                       const SizedBox(width: IqraSpace.s3),
                       Expanded(child: Text(Tr.t(kMethods[key]!), style: t.bodyLarge)),
