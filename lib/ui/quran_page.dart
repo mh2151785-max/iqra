@@ -342,14 +342,27 @@ Future<void> openReader(BuildContext context,
       builder: (_) => ReaderPage(page: page, surah: surah, ayah: ayah)));
 }
 
-/// The page's own side margin, measured off the printed page: the words keep
-/// a margin from the screen's edge while the paper itself runs edge to edge.
-const double _kPageSideMargin = 24;
+/// The height the recitation strip takes at the foot of the reader. The page's
+/// text stops here; the paper does not.
+const double _kReaderStripHeight = 64;
+
+/// The printed page's own side margin, as a share of the screen's width. The
+/// owner measured it on the video: the text runs from x=23 to x=517 of a 540 px
+/// frame, so 4.2% a side - the paper itself is edge to edge.
+const double _kPageSideMarginShare = 0.042;
+
+/// The body of a letter as a share of the screen's width, measured on the
+/// video: 31 px of 540.
+const double _kPageGlyphShare = 0.0574;
+
+/// The pitch between the start of one line and the start of the next, again
+/// measured on the video: 62 px of 540, so 11.5% of the width.
+const double _kPageLinePitchShare = 0.115;
 
 /// The smallest page box the reader can draw a page in: the card margins and
 /// the page's own padding come off the box before any text is laid out.
 bool _boxTooSmall(BoxConstraints box) =>
-    (box.maxWidth - 2 * _kPageSideMargin) <= 0 ||
+    box.maxWidth * (1 - 2 * _kPageSideMarginShare) <= 0 ||
     (box.maxHeight - 2 * IqraSpace.s5) <= 0;
 
 /// Shown instead of the page when the box cannot hold one. It names the cause
@@ -709,7 +722,7 @@ class _ReaderPageState extends State<ReaderPage> {
   /// index is a lookup in the database and page one costs page one's work.
   Future<void> _layOut(BoxConstraints box) async {
     if (_ready) return;
-    final double width = box.maxWidth - 2 * _kPageSideMargin;
+    final double width = box.maxWidth * (1 - 2 * _kPageSideMarginShare);
     final double height = box.maxHeight - 2 * IqraSpace.s5;
     // The builder renders the "box too small" state for this, so returning here
     // is a no-op rather than the first step of a loop.
@@ -1212,6 +1225,11 @@ class _ReaderPageState extends State<ReaderPage> {
         ]);
         }),
           ),
+          // The strip at the bottom is the recitation's; the page's words stop
+          // above it. The paper itself still runs to the screen's edge, which
+          // is what the owner's video shows: a full-bleed page with nothing
+          // printed under the player.
+          const SizedBox(height: _kReaderStripHeight),
         ],
       ),
     ),
@@ -3374,15 +3392,32 @@ class _PageFrameState extends State<_PageFrame> {
       // The paper is the screen; the words keep the printed page's margin. The
       // margin is on the text, not on a card around it - that distinction is
       // the whole difference between this and the version he rejected.
-      padding: const EdgeInsets.symmetric(
+      padding: EdgeInsets.symmetric(
         vertical: IqraSpace.s5,
-        horizontal: _kPageSideMargin,
+        horizontal: MediaQuery.sizeOf(context).width * _kPageSideMarginShare,
       ),
       child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
         // The glyph size comes from the width this page actually got, measured
         // here rather than assumed from a device name.
-        final TextStyle base = IqraMushafText.fittedFor(c.maxWidth,
-            step: Settings.instance.mushafStep, color: tone.ink);
+        // The size is the printed page's, measured on the video: the body of a
+        // letter is 5.74% of the screen's width, so the face is set from the
+        // width rather than from a table of phone names. The owner's numbers,
+        // not an impression: 31 px of 540.
+        final double faceSize =
+            MediaQuery.sizeOf(context).width * _kPageGlyphShare;
+        final TextStyle fitted = IqraMushafText
+            .fittedFor(c.maxWidth,
+                step: Settings.instance.mushafStep, color: tone.ink)
+            .copyWith(fontSize: faceSize);
+        // The line pitch is the video's, not the font's default: 11.5% of the
+        // width between one line's start and the next. Derived here so every
+        // screen gets the same rhythm the printed page has.
+        final double pitch = MediaQuery.sizeOf(context).width * _kPageLinePitchShare;
+        final TextStyle base = fitted.copyWith(
+          height: (fitted.fontSize == null || fitted.fontSize == 0)
+              ? fitted.height
+              : pitch / fitted.fontSize!,
+        );
         final List<MushafSection> sections = _sections(context, tone, base);
         // A page whose surah ends on it can be short, and page 1 is the one
         // page the print gives its own composition to: the band sits low and
