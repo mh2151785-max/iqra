@@ -32,6 +32,12 @@ import androidx.core.app.NotificationManagerCompat
 class AdhanService : Service() {
     companion object {
         const val EXTRA_INDEX = "index"
+        /** The reminder's own run: its sound, the notification it belongs to,
+         *  and the two lines that notification shows. */
+        const val EXTRA_SALAWAT = "salawat"
+        const val EXTRA_NOTIF_ID = "notifId"
+        const val EXTRA_TITLE = "title"
+        const val EXTRA_BODY = "body"
         const val CHANNEL = "app.iqra.adhan.playback"
         const val NOTIFICATION_ID = 4100
         const val ACTION_STOP = "app.iqra.adhan.STOP"
@@ -460,7 +466,7 @@ class AdhanService : Service() {
 
     /** The reminder's sound, once, from the bundled recording. */
     private fun playSalawat() {
-        requestFocus(false)
+        requestFocus()
         try {
             val id = resources.getIdentifier("salawat", "raw", packageName)
             if (id == 0) {
@@ -469,7 +475,7 @@ class AdhanService : Service() {
             }
             releasePlayer()
             val mp = MediaPlayer()
-            mp.setAudioAttributes(attrs(false))
+            mp.setAudioAttributes(attrs())
             resources.openRawResourceFd(id).use { afd ->
                 mp.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
             }

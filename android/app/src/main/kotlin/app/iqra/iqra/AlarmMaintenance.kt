@@ -25,7 +25,7 @@ import android.content.Context
 class AlarmMaintenance : JobService() {
     override fun onStartJob(params: JobParameters?): Boolean {
         try {
-            PrayerAlarms.armWindow(this)
+            PrayerAlarms.rearmFromNow(this)
         } catch (_: Throwable) {
         }
         jobFinished(params, false)
