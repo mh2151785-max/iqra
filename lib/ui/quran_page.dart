@@ -4054,8 +4054,8 @@ class _PageFrameState extends State<_PageFrame> {
             // the bar with no paper above it (owner, 29 December: «مفيش هامش
             // علوي للصفحة ... لازم هامش علوي زي هامش الكتاب»).
             padding: EdgeInsets.only(
-              top: layout.topPad + IqraSpace.s4,
-              bottom: IqraSpace.s4,
+              top: layout.topPad + IqraSpace.s6,
+              bottom: IqraSpace.s6,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
