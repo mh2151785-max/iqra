@@ -14,6 +14,11 @@ analyzer:
     - build/**
     - android/**
     - linux/**
+    # Development scratch: the frame and probe scripts the old build used to
+    # render assets and look at single states. They are not tests (flutter test
+    # does not run a file that does not end in _test.dart) and they were left
+    # against an earlier API. Kept on disk, out of the analysis.
+    - test/_*.dart
 
 linter:
   # The lint rules applied to this project can be customized in the
