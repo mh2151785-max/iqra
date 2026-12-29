@@ -115,6 +115,21 @@ void main() {
     await shoot(tester, 'tasbih', const TasbihPage());
     await shoot(tester, 'more', const MorePage());
     await shoot(tester, 'whatsnew', const WhatsNewPage());
+    // Every screen as the app shows it, inside the shell, so the bottom bar is
+    // in frame the way it is in the recording.
+    for (final (int i, String n) in <(int, String)>[
+      (0, 'shell_home'),
+      (1, 'shell_prayer'),
+      (2, 'shell_quran'),
+      (3, 'shell_adhkar'),
+      (4, 'shell_more'),
+    ]) {
+      RootShell.tab.value = i;
+      await shoot(tester, n, const RootShell(), scaffold: false);
+    }
+    // The shell arms a periodic tick; let one cycle fire so the test does not
+    // end with a timer pending.
+    await tester.pump(const Duration(seconds: 61));
     addTearDown(tester.view.reset);
   });
 }

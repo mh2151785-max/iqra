@@ -75,6 +75,14 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
               children: <Widget>[
                 Text('القرآن', style: t.displaySmall),
                 const Spacer(),
+                // The frame puts the search beside the title rather than in
+                // the tile grid: it is a way into the book, not one of the
+                // four things the grid lists.
+                IconButton(
+                  tooltip: 'البحث',
+                  onPressed: () => _push(context, const SearchPage()),
+                  icon: const Icon(Icons.search, size: 24),
+                ),
               ],
             ),
             // The frame's card is a piece of the mushaf, not a row about it:

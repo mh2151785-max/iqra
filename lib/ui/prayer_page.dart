@@ -551,11 +551,7 @@ class _PrayerRow extends StatelessWidget {
             // the prayer that is coming, beside its blue name. An ended row is
             // grey, and a window that is actually open says «الآن» in the same
             // red because that is the same sentence, sooner.
-            color: (isNext || isCurrent)
-                ? p.currentMark
-                : passed
-                ? p.inkTertiary
-                : p.inkSecondary,
+            color: p.inkTertiary,
             fontWeight: (isNext || isCurrent) ? FontWeight.w600 : null,
           ),
         ),
@@ -621,7 +617,9 @@ class _PrayerRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: p.hairline)),
       ),
-      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s1),
+      // The frame's rows are 148px at this width; at 4dp of padding they
+      // stood 158px, so the table read as looser than the recording.
+      padding: const EdgeInsets.symmetric(vertical: 2.5),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // The bar sits inside the row's own padding, and only on the row it
@@ -1571,18 +1569,20 @@ class _ModeMenu extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          // The frame's chip is a flat grey pill with no edge at all. The
-          // border went with the white face: an outlined control beside an
-          // outlined row read as two boxes where the frame draws one.
-          color: p.surfaceSunken,
+          // The frame's chip is a white capsule with a hairline edge and a
+          // small pale disc holding the arrow at its far end. The ink is the
+          // row's own ink, not the accent: the pill is a control, not a state.
+          color: p.surface,
           borderRadius: BorderRadius.circular(IqraRadius.rSm),
+          border: Border.all(color: p.hairline),
         ),
         // Right to left: the mode's icon, its name, then the chevron that says
         // there is a menu behind it - the order the shipped row uses.
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Icon(icon, size: 15, color: ink),
+            Icon(icon, size: 15, color: p.inkSecondary),
+            const SizedBox(width: 4),
             Flexible(
               child: Text(
                 label,
@@ -1597,7 +1597,16 @@ class _ModeMenu extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(Icons.expand_more, size: 14, color: ink),
+            const SizedBox(width: 4),
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: p.surfaceSunken,
+              ),
+              child: Icon(Icons.expand_more, size: 14, color: p.inkSecondary),
+            ),
           ],
         ),
       ),

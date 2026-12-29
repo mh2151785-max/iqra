@@ -1073,9 +1073,11 @@ class _TasbihPageState extends State<TasbihPage> {
                             ),
                           Container(
                             width: 202,
-                            height: 196,
+                            height: 202,
                             decoration: BoxDecoration(
-                              color: p.prayerNext,
+                              // The frame's disc is its own navy, a shade
+                              // deeper than the hero card's.
+                              color: const Color(0xFF2B3276),
                               shape: BoxShape.circle,
                               // Shape 1 is the same disc with a light on it:
                               // a gradient down the face and a shadow under
@@ -1323,13 +1325,18 @@ class _CategoryCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(category.shownTitle, style: t.titleLarge),
+                        // The frame's card is a 16 title over an 11 line: the
+                        // pair rule that used to make these equal was
+                        // withdrawn on 29 December, and the recording is the
+                        // reference now.
+                        Text(category.shownTitle, style: t.titleMedium),
                         const SizedBox(height: 2),
                         Text(
                           items == null
                               ? '…'
                               : '${s.n(category.itemCount)} ذكرًا · ${done == 0 ? 'لم يبدأ' : '${s.n(done)} مكتمل'}',
-                          style: t.bodySmall,
+                          style: t.labelSmall
+                              ?.copyWith(color: context.midad.inkTertiary),
                         ),
                       ],
                     ),
