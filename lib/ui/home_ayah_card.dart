@@ -72,7 +72,13 @@ class HomeAyahCard extends StatelessWidget {
                     text,
                     textAlign: TextAlign.center,
                     textDirection: TextDirection.rtl,
-                    style: IqraMushafText.m.copyWith(color: p.ink),
+                    // The frame's verse is set about a twelfth larger than the
+                    // m step: measured on the home frame, a letter's body is
+                    // 32 px of 590 where ours drew 28. The card's own height
+                    // follows the verse, so this is the one number that moves.
+                    style: IqraMushafText.m.copyWith(
+                        fontSize: (IqraMushafText.m.fontSize ?? 22) * 1.12,
+                        color: p.ink),
                   ),
                 ),
               ),

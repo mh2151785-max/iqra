@@ -20,6 +20,7 @@ import 'package:iqra/data/khatma.dart';
 import 'package:iqra/data/notes.dart';
 import 'package:iqra/data/prayer.dart';
 import 'package:iqra/ui/home_page.dart';
+import 'package:iqra/ui/shell.dart';
 import 'package:iqra/ui/prayer_page.dart';
 import 'package:iqra/ui/quran_page.dart' show QuranPage, cacheSurahNames;
 
@@ -57,15 +58,17 @@ void main() {
     await Settings.instance.init();
     await Content.instance.init();
     await cacheSurahNames();
-    PrayerService.clock = () => DateTime(2026, 12, 29, 9, 30);
-    PrayerService.instance.debugSetNow(DateTime(2026, 12, 29, 9, 30));
+    PrayerService.clock = () => DateTime(2026, 12, 29, 7, 18);
+    PrayerService.instance.debugSetNow(DateTime(2026, 12, 29, 7, 18));
     PrayerService.instance.compute();
     await Khatma.instance.init();
     await Bookmarks.instance.init();
     await Notes.instance.init();
+    await Settings.instance.setReadingPosition(129, 6, 9);
   });
 
-  Future<void> shoot(WidgetTester tester, String name, Widget screen) async {
+  Future<void> shoot(WidgetTester tester, String name, Widget screen,
+      {bool scaffold = true}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = FakeViewPadding.zero;
@@ -79,7 +82,7 @@ void main() {
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
         ),
-        home: Scaffold(body: screen),
+        home: scaffold ? Scaffold(body: screen) : screen,
       ),
     ));
     await tester.runAsync(
@@ -103,6 +106,7 @@ void main() {
     await shoot(tester, 'prayer', const PrayerPage());
     await shoot(tester, 'quran', const QuranPage());
     await shoot(tester, 'home', const HomePage());
+    await shoot(tester, 'shell', const RootShell(), scaffold: false);
     addTearDown(tester.view.reset);
   });
 }
