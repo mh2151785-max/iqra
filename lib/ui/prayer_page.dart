@@ -15,7 +15,9 @@ import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/notifications.dart';
 import '../data/params_doc.dart';
+import '../data/daily_message.dart' show slotFor, slotTitle;
 import '../data/prayer.dart';
+import 'home_ayah_card.dart';
 import 'salawat_design.dart';
 import 'widgets.dart';
 import 'direction.dart';
@@ -184,49 +186,19 @@ class PrayerPage extends StatelessWidget {
               // only from here.
               // The frame puts one ayah under the table, named for the prayer
               // it belongs to, before the tools below it.
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  // The frame names the ayah for the prayer that has just gone,
-              // not the one ahead: at 7:18 it says الفجر while الظهر is next.
-              Text('آية صلاة ${pr.current()?.ar ?? 'الفجر'}',
-                  style: t.titleLarge),
-                  const SizedBox(height: 6),
-                  Container(
-                    width: 34,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      color: p.accent,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ],
+              // The frame puts one ayah under the table, named for the prayer
+              // it belongs to, before the tools below it. It is the same card
+              // home carries, from the same source: the verse is read out of
+              // the mushaf by reference, never typed here. It used to be a
+              // literal - the frame's own verse, pasted in to match the
+              // recording - which made the screen agree with one day of one
+              // video and with nothing else.
+              SectionHeader(
+                Tr.t('آية صلاة {slot}', <String, String>{
+                  'slot': Tr.t(slotTitle(slotFor(pr.now, pr.today))),
+                }),
               ),
-              const SizedBox(height: IqraSpace.s2),
-              IqraCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Text(
-                      'وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ ۚ إِنَّ الَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِي سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ',
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: IqraFonts.mushaf,
-                        fontSize: 22,
-                        height: 1.9,
-                        color: p.ink,
-                      ),
-                    ),
-                    const SizedBox(height: IqraSpace.s3),
-                    Text(
-                      'غافر · الآية ٦٠',
-                      textAlign: TextAlign.center,
-                      style: t.labelSmall?.copyWith(color: p.inkTertiary),
-                    ),
-                  ],
-                ),
-              ),
+              HomeAyahSection(now: pr.now),
               const SizedBox(height: IqraSpace.s2),
               IqraCard(
                 onTap: () => _push(context, const QiblaPage()),

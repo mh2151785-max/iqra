@@ -11,6 +11,7 @@ import '../core/format.dart';
 import '../data/content.dart';
 import '../data/daily_message.dart';
 import '../data/home_ayah.dart';
+import '../data/prayer.dart';
 import 'quran_page.dart' show openReader;
 import 'widgets.dart';
 
@@ -132,6 +133,20 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
   AyahRef? _ref;
   Ayah? _ayah;
   String _surahName = '';
+  String _caption = '';
+
+  /// The window of the day the card is showing, and the verse it carries.
+  ///
+  /// The card follows the prayers, not the calendar: a new verse opens ten
+  /// minutes after each adhan, five a day, and the line above the reference
+  /// names the window it belongs to - «الفجر», «الظهر» - the way the recording
+  /// does. One verse per day was the earlier shape and it left the card still
+  /// while everything around it moved.
+  DailyMessage _message() => messageFor(
+        now: widget.now,
+        today: PrayerService.instance.today,
+        ayahCount: homeAyahRefs.length,
+      );
 
   @override
   void initState() {
@@ -142,6 +157,7 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
     if (held != null) {
       _ayah = held.ayah;
       _surahName = held.surahName;
+      _caption = slotTitle(held.message.slot);
       return;
     }
     _load();
@@ -150,15 +166,17 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
   @override
   void didUpdateWidget(HomeAyahSection old) {
     super.didUpdateWidget(old);
-    final AyahRef next = homeAyahForDay(widget.now);
+    final AyahRef next = _message().ayah;
     if (_ref == null || next.surah != _ref!.surah || next.ayah != _ref!.ayah) {
       _load();
     }
   }
 
   Future<void> _load() async {
-    final AyahRef ref = homeAyahForDay(widget.now);
+    final DailyMessage message = _message();
+    final AyahRef ref = message.ayah;
     _ref = ref;
+    _caption = slotTitle(message.slot);
     final Ayah? a = await Content.instance.ayahAt(ref.surah, ref.ayah);
     if (!mounted) return;
     // From the cache the content fills when it opens, not a second query: the
@@ -181,6 +199,7 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
       text: a.text,
       surahName: _surahName,
       ayahNumber: a.ayah,
+      caption: _caption,
       onTap: () => openReader(context, page: a.page, surah: a.surah, ayah: a.ayah),
     );
   }
