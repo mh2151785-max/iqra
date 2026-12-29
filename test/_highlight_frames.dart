@@ -61,7 +61,11 @@ void main() {
     await cacheSurahNames();
   });
 
-  testWidgets('the mark moves from ayah to ayah as the position advances',
+  for (final (int surah, String name) in <(int, String)>[
+    (112, 'الإخلاص'),
+    (108, 'الكوثر'),
+  ])
+  testWidgets('the mark moves from ayah to ayah: $name',
       (WidgetTester tester) async {
     const Recitation rec = Recitation(
       id: 4,
@@ -73,20 +77,14 @@ void main() {
     // The map that ships in the app, read the way play() reads it.
     late SurahSource source;
     await tester.runAsync(() async {
-      source = await TimingRepository.instance.sourceFor(rec, 1);
+      source = await TimingRepository.instance.sourceFor(rec, surah);
     });
     final List<AyahTiming> map = source.timings!;
-    expect(map, isNotEmpty, reason: 'the bundled map for al-Fatiha must load');
-    // Seven ayahs of al-Fatiha, no basmalah row: the map's own numbers.
-    expect(map.where((AyahTiming t) => t.ayah >= 1 && t.ayah <= 7).length, 7);
+    expect(map, isNotEmpty, reason: 'the bundled map for $name must load');
+    final int lastAyah = map.last.ayah;
 
     final AudioService a = AudioService.instance;
-    a.debugInstallTimings(
-      rec: rec,
-      surahNo: 1,
-      name: 'الفاتحة',
-      parsed: map,
-    );
+    a.debugInstallTimings(rec: rec, surahNo: surah, name: name, parsed: map);
     a.debugSetPlaying(true);
 
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
@@ -104,7 +102,7 @@ void main() {
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
         ),
-        home: const ReaderPage(page: 1),
+        home: ReaderPage(surah: surah),
       ),
     ));
     Future<void> settle([int ms = 600]) async {
@@ -132,7 +130,7 @@ void main() {
     }
 
     final List<String> rows = <String>[];
-    for (final AyahTiming t in map.where((AyahTiming e) => e.ayah >= 1 && e.ayah <= 7)) {
+    for (final AyahTiming t in map.where((AyahTiming e) => e.ayah >= 1 && e.ayah <= lastAyah)) {
       final int mid = (t.startMs + t.endMs) ~/ 2;
       a.debugPosition(Duration(milliseconds: mid));
       await tester.pump();
@@ -161,7 +159,7 @@ void main() {
           'mark y ${at.dy.toStringAsFixed(1)}..${bottom.toStringAsFixed(1)}  '
           'w ${rects.first.width.toStringAsFixed(1)}');
 
-      await shoot('/downloads/hl/f${t.ayah.toString().padLeft(2, '0')}.png');
+      await shoot('/downloads/hl/s${surah}_a${t.ayah.toString().padLeft(3, '0')}.png');
     }
     // ignore: avoid_print
     print('HIGHLIGHT ${rows.join(' | ')}');

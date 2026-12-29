@@ -3245,6 +3245,26 @@ class AyahHighlightPainter extends CustomPainter {
     tp.setPlaceholderDimensions(placeholders);
     tp.layout(maxWidth: size.width);
 
+    // The lines the paragraph actually drew. Boxes are grouped by the line they
+    // sit on, not by their own top edge: the medallion is drawn in the same
+    // face at a smaller size, so its box differs from the words beside it by
+    // fractions of a dp - keyed on the box's top it became a shape of its own,
+    // an 11 dp bar standing beside the band, which is the «شريط رأسي» he
+    // circled on 29 December, and the gap between the last word and the
+    // rosette stayed dry.
+    final List<LineMetrics> lineList = tp.computeLineMetrics();
+    int bandOf(Rect r) {
+      final double mid = r.center.dy;
+      for (int i = 0; i < lineList.length; i++) {
+        final LineMetrics lm = lineList[i];
+        if (mid >= lm.baseline - lm.ascent && mid <= lm.baseline + lm.descent) {
+          return i;
+        }
+      }
+      if (lineList.isEmpty) return 0;
+      return mid < lineList.first.baseline ? 0 : lineList.length - 1;
+    }
+
     // The boxes of a wrapped ayah are merged by line before anything is drawn,
     // so one line never gets two overlapping shapes.
     final Map<int, Rect> perLine = <int, Rect>{};
@@ -3252,8 +3272,8 @@ class AyahHighlightPainter extends CustomPainter {
       TextSelection(baseOffset: start, extentOffset: end),
       boxHeightStyle: ui.BoxHeightStyle.tight,
     )) {
-      final int key = (box.top * 2).round();
       final Rect r = Rect.fromLTRB(box.left, box.top, box.right, box.bottom);
+      final int key = bandOf(r);
       final Rect? prev = perLine[key];
       perLine[key] = prev == null ? r : prev.expandToInclude(r);
     }
