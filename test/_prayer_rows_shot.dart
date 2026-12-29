@@ -50,10 +50,14 @@ void main() {
   });
 
   testWidgets('prayer rows', (WidgetTester tester) async {
+    // Real shadows, not the flat black outlines the test framework draws by
+    // default: this render is going to sit beside the shipped frame.
+    debugDisableShadows = false;
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
     tester.view.padding = const FakeViewPadding(top: 24 * 2, bottom: 0);
     addTearDown(tester.view.reset);
+    addTearDown(() => debugDisableShadows = true);
 
     final GlobalKey key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
@@ -105,6 +109,25 @@ void main() {
       });
     }
 
+    // What colour each pill's edge actually is, per row.
+    for (final Element e in find
+        .byWidgetPredicate((Widget w) => w.runtimeType.toString() == '_ModeMenu')
+        .evaluate()) {
+      Color? edge;
+      void walk(Element el) {
+        el.visitChildren(walk);
+        final Widget w = el.widget;
+        if (w is Container) {
+          final BoxDecoration? d = w.decoration as BoxDecoration?;
+          if (d?.border != null && d!.border is Border) {
+            edge = (d.border! as Border).top.color;
+          }
+        }
+      }
+      walk(e);
+      // ignore: avoid_print
+      print('EDGE ${e.widget.runtimeType} $edge');
+    }
     await shoot('closed');
 
     // The open state: tap the first pill and capture the panel it opens.
@@ -112,12 +135,22 @@ void main() {
         (Widget w) => w.runtimeType.toString() == '_ModeMenu');
     await tester.tap(pills.at(1), warnIfMissed: false);
     await tester.pumpAndSettle(const Duration(milliseconds: 400));
+    final Finder panel = find.byWidgetPredicate(
+        (Widget w) => w.runtimeType.toString() == '_ModePanel');
     // ignore: avoid_print
-    print('MENU OPEN items ${find.byType(PopupMenuItem<AdhanMode>).evaluate().length}');
-    for (final Element e in find.byType(PopupMenuItem<AdhanMode>).evaluate()) {
-      final Rect r = tester.getRect(find.byElementPredicate((Element x) => x == e));
+    print('PANEL ${panel.evaluate().length}');
+    if (panel.evaluate().isNotEmpty) {
+      final Rect r = tester.getRect(panel.first);
       // ignore: avoid_print
-      print('ITEM y ${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)} h ${r.height.toStringAsFixed(1)}');
+      print('PANEL rect x ${r.left.toStringAsFixed(1)}..${r.right.toStringAsFixed(1)} '
+          'y ${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)}');
+    }
+    for (final PrayerSlot slot in PrayerSlot.values) {
+      final Finder row = find.byKey(ValueKey<String>('prayer-row-${slot.key}'));
+      if (row.evaluate().isEmpty) continue;
+      final Rect r = tester.getRect(row);
+      // ignore: avoid_print
+      print('ROW-OPEN ${slot.name} y ${r.top.toStringAsFixed(1)}..${r.bottom.toStringAsFixed(1)}');
     }
     await shoot('open');
   });

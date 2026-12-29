@@ -363,9 +363,14 @@ class _PrayerTable extends StatelessWidget {
       if (i + 1 < entries.length) return entries[i + 1].at;
       return null;
     }
-    return Column(
+    return ValueListenableBuilder<PrayerSlot?>(
+      valueListenable: _openModeRow,
+      builder: (BuildContext context, PrayerSlot? openSlot, Widget? _) =>
+          Column(
       children: <Widget>[
         for (int i = 0; i < entries.length; i++)
+          Column(
+            children: <Widget>[
           _PrayerRow(
             slot: entries[i].slot,
             at: entries[i].at,
@@ -385,11 +390,39 @@ class _PrayerTable extends StatelessWidget {
             onMode: onMode == null
                 ? null
                 : (AdhanMode m) => onMode!(entries[i].slot, m),
+            open: openSlot == entries[i].slot,
+            onToggle: onMode == null
+                ? null
+                : () => _openModeRow.value =
+                    openSlot == entries[i].slot ? null : entries[i].slot,
+          ),
+          // The panel belongs to the card, not to a layer over it: full width,
+          // under the row it came from, and everything below moves down.
+          if (openSlot == entries[i].slot && onMode != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: _ModePanel(
+                current: entries[i].mode,
+                onPicked: (AdhanMode m) {
+                  onMode!(entries[i].slot, m);
+                  _openModeRow.value = null;
+                },
+                armed: armed,
+                dimmed: false,
+              ),
+            ),
+            ],
           ),
       ],
+          ),
     );
   }
 }
+
+/// Which row's mode panel is open. One at a time: opening another closes the
+/// first, and the table keeps its height to one panel.
+final ValueNotifier<PrayerSlot?> _openModeRow =
+    ValueNotifier<PrayerSlot?>(null);
 
 class _PrayerRow extends StatelessWidget {
   const _PrayerRow({
@@ -401,6 +434,8 @@ class _PrayerRow extends StatelessWidget {
     required this.nextTomorrow,
     required this.mode,
     this.onMode,
+    this.open = false,
+    this.onToggle,
     this.armed = true,
     this.passed = false,
   });
@@ -422,6 +457,10 @@ class _PrayerRow extends StatelessWidget {
   final bool nextTomorrow;
   final AdhanMode mode;
   final ValueChanged<AdhanMode>? onMode;
+
+  /// Whether this row's mode panel is the one open under it.
+  final bool open;
+  final VoidCallback? onToggle;
 
   /// Whether the chosen mode can fire tonight; false while notifications are
   /// not allowed, when every alarm on this screen is dropped by the system.
@@ -596,6 +635,8 @@ class _PrayerRow extends StatelessWidget {
               icon: adhanModeIcon(mode),
               current: mode,
               onPicked: onMode!,
+              open: open,
+              onToggle: onToggle ?? () {},
               armed: armed,
               dimmed: passed,
             ),
@@ -1548,12 +1589,105 @@ class _ModeMenu extends StatelessWidget {
     required this.icon,
     required this.current,
     required this.onPicked,
+    required this.open,
+    required this.onToggle,
     this.armed = true,
     this.dimmed = false,
   });
   final String label;
   final Key? labelKey;
   final IconData icon;
+  final AdhanMode current;
+  final void Function(AdhanMode mode) onPicked;
+
+  /// Whether this row's panel is the one showing under it.
+  final bool open;
+  final VoidCallback onToggle;
+  final bool armed;
+  final bool dimmed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    // One ink for the word, whatever the row's state: the owner saw the same
+    // pill gold on two rows and dark on the rest on 29 December («في القديم
+    // كلهم لون واحد غامق»). The arming state stays on the pill's edge, where
+    // it does not turn a word into a second colour.
+    final Color ink = dimmed ? p.inkTertiary : p.ink;
+    return Semantics(
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onToggle,
+        borderRadius: BorderRadius.circular(_kChipHeight / 2),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: BoxDecoration(
+            color: dimmed ? p.surfaceSunken : p.surface,
+            // A capsule: half the height, so the ends are true semicircles.
+            borderRadius: BorderRadius.circular(_kChipHeight / 2),
+            // One edge colour in every row, as the shipped table has it. The
+            // unarmed state used to tint this edge amber, which left two rows
+            // ringed in gold and three grey; the permission itself is said on
+            // the alerts screen and in the line under the table.
+            border: Border.all(
+              color: dimmed
+                  ? p.hairline.withValues(alpha: 0.55)
+                  : p.hairline,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: <Widget>[
+              Icon(icon, size: 15, color: p.inkSecondary),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  key: labelKey,
+                  maxLines: 1,
+                  overflow: TextOverflow.clip,
+                  softWrap: false,
+                  style: t.labelSmall?.copyWith(
+                    fontSize: 10,
+                    color: ink,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 4),
+              Container(
+                width: 20,
+                height: 20,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: p.surfaceSunken,
+                  border: Border.all(color: p.hairline),
+                ),
+                child: Icon(open ? Icons.expand_less : Icons.expand_more,
+                    size: 15, color: p.inkSecondary),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The three modes, in the row's own card, full width, pushing the prayers
+/// under it down - the way the shipped table opens them. It used to be a popup
+/// floating over the content and hanging off the card's edge, which the owner
+/// called out on 29 December: «القائمة طالعة عائمة فوق المحتوى وبره حدود
+/// الكارت».
+class _ModePanel extends StatelessWidget {
+  const _ModePanel({
+    required this.current,
+    required this.onPicked,
+    required this.armed,
+    required this.dimmed,
+  });
   final AdhanMode current;
   final void Function(AdhanMode mode) onPicked;
   final bool armed;
@@ -1563,83 +1697,51 @@ class _ModeMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.midad;
     final t = Theme.of(context).textTheme;
-    final Color ink = dimmed
-        ? p.inkTertiary
-        : armed
-        ? p.ink
-        : p.warning;
-    return PopupMenuButton<AdhanMode>(
-      tooltip: 'طريقة الأذان',
-      onSelected: onPicked,
-      itemBuilder: (BuildContext ctx) => <PopupMenuEntry<AdhanMode>>[
-        for (final AdhanMode m in AdhanMode.values)
-          PopupMenuItem<AdhanMode>(
-            value: m,
-            // The tick sits at the row's far end, not beside the word: the
-            // owner's note on 29 December was that its place has to be the
-            // shipped one, and there it is the last thing on the line.
-            child: Row(
-              children: <Widget>[
-                Icon(adhanModeIcon(m), size: 18),
-                const SizedBox(width: 10),
-                Text(adhanModeLabel(m)),
-                const Spacer(),
-                if (m == current)
-                  Icon(Icons.check, size: 18, color: p.prayerNext),
-              ],
-            ),
-          ),
-      ],
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        decoration: BoxDecoration(
-          // The frame's chip is a white capsule with a hairline edge and a
-          // small pale disc holding the arrow at its far end. The ink is the
-          // row's own ink, not the accent: the pill is a control, not a state.
-          // An ended row greys the control too: the row's text was grey and
-          // the pill stayed bright, which made the row look live at the one
-          // place a person touches.
-          color: dimmed ? p.surfaceSunken : p.surface,
-          // A capsule: half the height, so the ends are true semicircles.
-          borderRadius: BorderRadius.circular(_kChipHeight / 2),
-          border: Border.all(
-            color: dimmed ? p.hairline.withValues(alpha: 0.55) : p.hairline,
-          ),
-        ),
-        // Right to left: the mode's icon, its name, then the chevron that says
-        // there is a menu behind it - the order the shipped row uses.
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: <Widget>[
-            Icon(icon, size: 15, color: p.inkSecondary),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                label,
-                key: labelKey,
-                maxLines: 1,
-                overflow: TextOverflow.clip,
-                softWrap: false,
-                style: t.labelSmall?.copyWith(
-                  fontSize: 10,
-                  color: ink,
-                  fontWeight: FontWeight.w600,
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 2, bottom: 6),
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: p.surfaceSunken,
+        borderRadius: BorderRadius.circular(IqraRadius.rMd),
+      ),
+      child: Column(
+        children: <Widget>[
+          for (final AdhanMode m in AdhanMode.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 2),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                onTap: () => onPicked(m),
+                child: Container(
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: m == current ? p.surface : Colors.transparent,
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    border: Border.all(
+                      color: m == current ? p.hairline : Colors.transparent,
+                    ),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Icon(adhanModeIcon(m), size: 18, color: p.inkSecondary),
+                      const SizedBox(width: 10),
+                      Text(
+                        adhanModeLabel(m),
+                        style: t.bodyMedium?.copyWith(
+                          color: dimmed ? p.inkTertiary : p.ink,
+                        ),
+                      ),
+                      const Spacer(),
+                      if (m == current)
+                        Icon(Icons.check, size: 18, color: p.prayerNext),
+                    ],
+                  ),
                 ),
               ),
             ),
-            const SizedBox(width: 4),
-            Container(
-              width: 20,
-              height: 20,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: p.surfaceSunken,
-                border: Border.all(color: p.hairline),
-              ),
-              child: Icon(Icons.expand_more, size: 15, color: p.inkSecondary),
-            ),
-          ],
-        ),
+        ],
       ),
     );
   }
