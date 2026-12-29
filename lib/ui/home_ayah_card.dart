@@ -93,21 +93,31 @@ class HomeAyahCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: IqraSpace.s1),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
-                  Container(width: 18, height: 1, color: p.hairline),
-                  const SizedBox(width: IqraSpace.s2),
-                  Text(
-                    // The reference line belongs to the page, not to the
-                    // chrome: the ayah number keeps the digits the mushaf
-                    // draws, in English too.
-                    '$surahName · الآية ${ar('$ayahNumber', latin: false)}',
-                    style: t.labelSmall?.copyWith(color: p.inkTertiary),
-                  ),
-                  const SizedBox(width: IqraSpace.s2),
-                  Container(width: 18, height: 1, color: p.hairline),
-                ],
+              // The reference line is the card's widest row and the only one
+              // whose width the day changes: the surah name and the ayah number
+              // both move. Measured on this tree it already fits - down to a
+              // 240 dp phone with «البقرة · الآية ٢٨٦» it stays inside the card -
+              // so this guard never draws smaller today. It is here so that a
+              // longer name, a bigger number or a wider face cannot clip the
+              // line instead of shrinking it.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: <Widget>[
+                    Container(width: 18, height: 1, color: p.hairline),
+                    const SizedBox(width: IqraSpace.s2),
+                    Text(
+                      // The reference line belongs to the page, not to the
+                      // chrome: the ayah number keeps the digits the mushaf
+                      // draws, in English too.
+                      '$surahName · الآية ${ar('$ayahNumber', latin: false)}',
+                      style: t.labelSmall?.copyWith(color: p.inkTertiary),
+                    ),
+                    const SizedBox(width: IqraSpace.s2),
+                    Container(width: 18, height: 1, color: p.hairline),
+                  ],
+                ),
               ),
             ],
           ),

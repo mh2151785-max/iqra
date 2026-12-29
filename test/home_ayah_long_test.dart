@@ -40,8 +40,9 @@ void main() {
   });
 
   Future<Size> render(
-      WidgetTester tester, String text, String surah, int n) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      WidgetTester tester, String text, String surah, int n,
+      {double width = 390}) async {
+    tester.view.physicalSize = Size(width * 3, 844 * 3);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = FakeViewPadding.zero;
     addTearDown(tester.view.reset);
@@ -84,5 +85,21 @@ void main() {
         await tester.runAsync<Ayah?>(() => Content.instance.ayahAt(13, 28));
     final Size s = await render(tester, a!.text, 'الرعد', 28);
     expect(s.height, kHomeAyahHeight);
+  });
+
+  // The reference line - surah, then the ayah number - is the card's widest
+  // row and the only one whose width the day changes. This holds the row inside
+  // the card on a narrow phone; the card scales the row down rather than
+  // clipping it, and this is what says the guard stays in place.
+  testWidgets('the reference line stays inside the card on a narrow phone',
+      (WidgetTester tester) async {
+    final Ayah? a =
+        await tester.runAsync<Ayah?>(() => Content.instance.ayahAt(2, 286));
+    expect(a, isNotNull);
+    await render(tester, a!.text, 'البقرة', 286, width: 240);
+    final Rect card = tester.getRect(find.byType(HomeAyahCard));
+    final Rect ref = tester.getRect(find.text('البقرة · الآية ٢٨٦'));
+    expect(ref.left, greaterThanOrEqualTo(card.left));
+    expect(ref.right, lessThanOrEqualTo(card.right));
   });
 }
