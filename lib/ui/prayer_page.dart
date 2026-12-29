@@ -400,6 +400,16 @@ class _PrayerTable extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final int currentIndex = entries.indexWhere((_PrayerEntry e) => e.isCurrent);
+
+    /// When this row's own window closes: the next slot's time, because a
+    /// prayer's window ends where the following one begins. الشروق is the end
+    /// of the dawn window itself, so its own time closes it.
+    DateTime? closes(int i) {
+      final _PrayerEntry e = entries[i];
+      if (e.slot == PrayerSlot.sunrise) return e.at;
+      if (i + 1 < entries.length) return entries[i + 1].at;
+      return null;
+    }
     return Column(
       children: <Widget>[
         for (int i = 0; i < entries.length; i++)
@@ -411,13 +421,12 @@ class _PrayerTable extends StatelessWidget {
             nextTomorrow: entries[i].nextTomorrow,
             mode: entries[i].mode,
             armed: armed,
-            // Ended means its own time is behind the clock, not that it sits
-            // above the row of the prayer now in progress: between sunrise and
-            // dhuhr no prayer is "current", and every earlier row went
-            // undimmed while the chip in it was still tappable and its time
-            // already gone.
-            passed: entries[i].at != null &&
-                entries[i].at!.isBefore(PrayerService.instance.now) &&
+            // Ended means its window is behind the clock, not that its adhan
+            // time is: at 12:30 the dhuhr row is the live one even though its
+            // adhan was at 11:50, because its window runs until asr. Deciding
+            // on the adhan time dimmed the prayer in progress.
+            passed: closes(i) != null &&
+                closes(i)!.isBefore(PrayerService.instance.now) &&
                 !entries[i].isNext,
             onMode: onMode == null
                 ? null
