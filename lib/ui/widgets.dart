@@ -680,20 +680,22 @@ class PrayerStrip extends StatelessWidget {
           // Colour is not the only cue, because at 11 sp a colour difference is
           // the first thing to go: the current column carries a dot beside its
           // name, the same mark the table puts on the row it calls «الآن».
-          final Color color = isCurrent
-              ? p.currentMark
-              : isNext
-                  ? p.nextMark
-                  : ended
-                      ? p.prayerPast
-                      : p.ink;
-          final Color nameColor = isCurrent
-              ? p.currentMark
-              : isNext
-                  ? p.nextMark
-                  : ended
-                      ? p.prayerPast
-                      : p.inkTertiary;
+          // One column is marked, and it is the one the hero card names: the
+          // next prayer. The strip used to paint the open window in a second
+          // colour as well, so at 7:18 with «القادمة الظهر» on the card the
+          // strip lit «الفجر» and the two disagreed on one screen (owner,
+          // 29 December). The window that is open is still said - by the dot
+          // beside its name - but not by a colour of its own.
+          final Color color = isNext
+              ? p.nextMark
+              : ended
+                  ? p.prayerPast
+                  : p.ink;
+          final Color nameColor = isNext
+              ? p.nextMark
+              : ended
+                  ? p.prayerPast
+                  : p.inkTertiary;
           return Expanded(
             child: Column(
               children: <Widget>[
