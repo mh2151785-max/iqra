@@ -50,6 +50,17 @@ Repo has **no git remote** (blocked from the shell). Work with local commits; ha
 - 3-7px residuals on tiles, adhkar cards and prayer rows.
 - Then item 3 (intro, «آية الأمس», «أحسنت بارك الله فيك») and item 4 (screen order).
 
+
+## Measurement rule (settled 29 Dec)
+Compare in **dp**: scale each side by its own width (frame 590px = 390dp, our render 1170px = 390dp), then measure card boundaries as rows that are not the background. The earlier "144 vs 141" was a resized-pixel comparison and was wrong; the frame's adhkar row is 83dp and ours was 48dp.
+
+## Assets (29 Dec, commit ade49e9)
+`ASSETS.md` in the repo root. Every database (quran 6236 ayahs / 604 pages, adhkar 271, tafsir, search), `recitations.json` (5 reciters), the 15 timing files, the brand images, the licences and all six theme fonts in our build are **byte-identical** to the published 1.3.22 APK. The only extra file is our unused `params/iqra-page-lines.json`.
+
+## Intro deck (in progress, commit 82a325d)
+`lib/ui/welcome_page.dart` now draws the frame's layout: one `#131629` field across the top 50% with «تخطي» inside it in white, a gold mark and white headline centred on it, the caption on the page ground beneath, the navy «التالي» button always visible, dots at the foot. Shot: `/downloads/d390/welcome.png` (harness), comparison `/downloads/cmp_intro3.png`.
+**Open decision (asked):** the frame has 5 dots and starts with «ختمة القرآن في مدة تحددها» (calendar); ours has 4 slides starting with a welcome page (book). Waiting on 4-vs-5. The frame also shows the adhkar page twice (f004, f005).
+
 ## Evidence
 - Video frames: `/downloads/frames/f001..f054.jpg` (sheet `/downloads/frames/sheet1.png`), `/downloads/frames2/f001..f055.jpg`. Home f002/f003 (date line + moon chip, card at y=128), f004/f005 scrolled; Quran tab f016/f017; mushaf f023; More f031 (reference) to f035; adhkar list f036.
 - Our renders: harness `test/_screens_390.dart` → `/downloads/d390/{prayer,quran,home,shell,adhkar,tasbih,more}.png` at 390x844 dp, pixelRatio 3, seeds clock 7:18 and reading position (129, 6, 9), loads surah names, debug banner off.
