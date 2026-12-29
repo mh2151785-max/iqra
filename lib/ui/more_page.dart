@@ -1395,7 +1395,7 @@ class _AboutPageState extends State<AboutPage> {
                     ),
                   ),
                   icon: const Icon(Icons.code_outlined, size: 18),
-                  label: const Text('تراخيص البرمجيات المفتوحة'),
+                  label: Text(Tr.t('التراخيص')),
                 ),
               ),
               SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),

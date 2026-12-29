@@ -545,6 +545,7 @@ class Tr {
     'بيانات الأذكار غير متاحة': 'The adhkar data is not available',
     'تحميل': 'Download',
     'تراخيص البرمجيات المفتوحة': 'Open-source licences',
+    'التراخيص': 'Licences',
     'تشخيص التنبيهات': 'Notification diagnostics',
     'تشغيل': 'Play',
     'تعذّر حساب المواقيت': 'The prayer times could not be calculated',
