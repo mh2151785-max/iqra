@@ -1,15 +1,15 @@
-// The app's name is one word in two scripts, and the copyright is one line in
+// The app's name is one word in one script, and the copyright is one line in
 // three places. This holds both to a single spelling, so a revert is a red test
 // rather than a typo somebody notices on a phone months later.
 //
-// The Arabic name is «اقرأ», with a plain alif - the spelling the mushaf itself
-// carries in 96:1 (ٱقْرَأْ), and the one the owner chose. The Latin name is
-// `iqra`, all lowercase: it is how the launcher label and the wordmark have
-// always read, and he confirmed it.
+// The name is `iqra`, all lowercase, in Arabic and in Latin alike. On 27
+// December at 16:28 the owner ended the two-script spelling in one line -
+// «سيبك من العربي هنوحد iqra في كل حاجه» - so the Arabic «اقرأ» is no longer a
+// second name for the app; it survives only as the Quran's verb, in sentences
+// where it means "read".
 //
-// The verb «اقرأ» is not the name: «اقرأ بالوضع الذي يريحك» and the Read button
-// say the word too. Those are listed below as the only exceptions, so adding
-// one has to be a deliberate act.
+// The verb is listed below as the only exception, so adding one has to be a
+// deliberate act.
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,13 +32,42 @@ const Set<String> _verbUses = <String>{
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the name is «اقرأ» in Arabic and iqra in Latin', () {
+  test('the name is iqra everywhere, in one script', () {
     expect(SplashStyle.name, 'iqra',
         reason: 'the wordmark is the lowercase word, and only that');
-    expect(WelcomeCopy.headline.startsWith('اقرأ.'), isTrue,
+    expect(WelcomeCopy.headline.startsWith('iqra.'), isTrue,
         reason: 'page one opens on the name: ${WelcomeCopy.headline}');
-    expect(appShareText.contains('تطبيق اقرأ'), isTrue,
+    expect(appShareText.contains('تطبيق iqra'), isTrue,
         reason: 'the share message names the app the same way');
+    final String more = File('lib/ui/more_page.dart').readAsStringSync();
+    expect(more.contains("Text('iqra', style: t.headlineSmall)"), isTrue,
+        reason: 'the About page prints the name the same way');
+    expect(more.contains("Text('عن iqra')"), isTrue,
+        reason: 'and so does its title bar');
+  });
+
+  test('no brand «اقرأ» is left in the app', () {
+    // The nine places the parent counted on 29 December: every one of them
+    // named the app in Arabic. The verb forms are not in this list.
+    const List<String> gone = <String>[
+      'تطبيق اقرأ',
+      'عن اقرأ',
+      'اقرأ · تطبيق القرآن',
+      'اقرأ. القرآن',
+      "writeln('اقرأ",
+    ];
+    final List<String> found = <String>[];
+    for (final FileSystemEntity f
+        in Directory('lib').listSync(recursive: true)) {
+      if (f is! File || !f.path.endsWith('.dart')) continue;
+      if (f.path.endsWith('core/strings.dart')) continue;
+      final String src = f.readAsStringSync();
+      for (final String g in gone) {
+        if (src.contains(g)) found.add('${f.path}  $g');
+      }
+    }
+    expect(found, isEmpty,
+        reason: 'the Arabic name came back: ${found.join(', ')}');
   });
 
   test('no user-facing source carries the old spellings', () {

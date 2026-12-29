@@ -9,7 +9,7 @@ import 'package:flutter/services.dart';
 const String appPublicLink = 'https://mh2151785-max.github.io/iqra/';
 
 const String _shareMessage =
-    'تطبيق اقرأ — قرآن كريم وتلاوة وتفسير ومواقيت الصلاة والأذكار، يعمل دون اتصال';
+    'تطبيق iqra — قرآن كريم وتلاوة وتفسير ومواقيت الصلاة والأذكار، يعمل دون اتصال';
 
 String get appShareText =>
     appPublicLink.isEmpty ? _shareMessage : '$_shareMessage\n$appPublicLink';

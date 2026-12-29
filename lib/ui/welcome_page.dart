@@ -77,7 +77,7 @@ class WelcomeCopy {
   const WelcomeCopy._();
 
   /// Page one's two strings, named so the common case reads plainly.
-  static const String headline = 'اقرأ. القرآن كامل على هاتفك.';
+  static const String headline = 'iqra. القرآن كامل على هاتفك.';
   static const String subline = 'مجانًا، وبدون إنترنت.';
 
   static const String next = 'التالي';

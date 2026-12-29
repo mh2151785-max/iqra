@@ -35,7 +35,7 @@ class TypeStep {
 
 /// Light-scheme colours. Every value is audited in tokens/contrast.md.
 abstract final class IqraLightColors {
-  static const Color bg = Color(0xFFF2F3F8);
+  static const Color bg = Color(0xFFF3F2F7);
   static const Color bgElevated = Color(0xFFFFFFFF);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color surfaceSunken = Color(0xFFE8EAF1);

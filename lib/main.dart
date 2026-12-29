@@ -200,7 +200,7 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
       animation: settings,
       builder: (context, _) {
         return MaterialApp(
-          title: Tr.t('اقرأ'),
+          title: Tr.t('iqra'),
           debugShowCheckedModeBanner: false,
           theme: IqraTheme.light(tone: IqraPageTone.byName(settings.pageTone)),
           darkTheme: IqraTheme.dark(

@@ -1074,7 +1074,7 @@ class _AboutPageState extends State<AboutPage> {
       Tr.t('ولا تنسَني من دعوةٍ صادقة؛ فربَّ دعوةٍ بظهر الغيب تُغيّر كل شيء.'),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('عن اقرأ')),
+      appBar: AppBar(title: const Text('عن iqra')),
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // One screen, no scrolling. The dedication is the centre of this
@@ -1108,7 +1108,7 @@ class _AboutPageState extends State<AboutPage> {
                       filterQuality: FilterQuality.high,
                     ),
                     SizedBox(height: roomy ? 4 : 2),
-                    Text('اقرأ', style: t.headlineSmall),
+                    Text('iqra', style: t.headlineSmall),
                     Text(_version ?? ' ', style: t.bodySmall),
                   ],
                 ),
@@ -1308,7 +1308,7 @@ class _VersionFooterState extends State<_VersionFooter> {
       // No version yet is said by leaving it out, never by inventing one.
       version.isEmpty
           ? kCopyright
-          : 'اقرأ ${ar(version, latin: true)} · $kCopyright',
+          : 'iqra ${ar(version, latin: true)} · $kCopyright',
       style: t.bodySmall?.copyWith(color: p.inkTertiary),
       textAlign: TextAlign.center,
       maxLines: 1,
