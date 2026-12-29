@@ -2585,6 +2585,11 @@ MushafPageLayout mushafPageLayout({
   required double height,
   required TextScaler scaler,
   ShortPagePlacement placement = ShortPagePlacement.top,
+  /// The print's own line count for this page, when the page is drawn from the
+  /// print's division. With it the pitch stops being derived from the content:
+  /// it is the box over the number of lines, one number for every page, and
+  /// the glyph is sized to fit inside it rather than the pitch to the glyph.
+  int? printLines,
 }) {
   final double size = base.fontSize ?? IqraMushafType.mushafFit.size;
   final double nominal = size * (base.height ?? 1.9);
@@ -2648,7 +2653,46 @@ MushafPageLayout mushafPageLayout({
   // mushaf does and what the owner asked for - «يملي الصفحه مفيش حته فاضيه».
   // Each line's box also rounds up in layout by up to a pixel and a half, and
   // that rounding is per line, so it is reserved before the division.
-  final double usable = math.max(1, height - fixed - lines * 1.5);
+  final double usable =
+      math.max(1, height - fixed - (printLines ?? lines) * 1.5);
+  if (printLines != null) {
+    // One pitch for the whole mushaf: the page's own box over the print's own
+    // fifteen lines. Nothing here is measured from the words, so two pages of
+    // the same book cannot disagree about their leading.
+    // A hair of paper under the last line: the print leaves one, and a line
+    // whose descenders sit on the edge reads as cut even when it is whole.
+    final double printPitch = (usable - 6) / printLines;
+    // The glyph fits the line, not the other way round. 1.35 is the print's
+    // own floor of leading over glyph size; a face that would cross it is
+    // brought down until it does not.
+    double size =
+        math.min(base.fontSize ?? printPitch / 1.9, printPitch / 1.35);
+    // If the print's fifteen lines do not fit the width at this face, they wrap
+    // into more than fifteen, and the page no longer ends where the print ends.
+    // The face comes down until the page's own lines are the print's lines.
+    if (lines > printLines) {
+      // The face comes down until the page's own lines are the print's lines.
+      // Half this correction was tried and the widest pages still overflowed;
+      // a full one leaves the block a line short on the pages that were only
+      // just over, which is the paper still showing at the foot.
+      size = size * (printLines / lines);
+    }
+    final TextStyle printStyle = base.copyWith(
+      fontSize: size,
+      height: size <= 0 ? 1.9 : printPitch / size,
+    );
+    return MushafPageLayout(
+      printStyle,
+      0,
+      overflow: false,
+      overflowBy: 0,
+      fill: ((fixed + printLines * printPitch) / height).clamp(0.0, 1.0),
+      topGap: 0,
+      gapAfterBand: false,
+      lines: printLines.toDouble(),
+      capacity: printLines,
+    );
+  }
   // Two bounds, both from the print. The upper bound is what keeps a short page
   // short, as the print's own page 2 is: a page with few lines is not stretched
   // until its words float apart, it simply ends early. The lower bound is the
@@ -3773,6 +3817,9 @@ class _PageFrameState extends State<_PageFrame> {
           height: c.maxHeight,
           scaler: MediaQuery.textScalerOf(context),
           placement: place,
+          // The print's page is fifteen lines: the pitch is the box over
+          // fifteen, for every page, at every size.
+          printLines: PageLines.instance.of(widget.page) == null ? null : 15,
         );
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {

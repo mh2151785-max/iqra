@@ -151,6 +151,9 @@ void main() {
     // The worst page of the whole mushaf: twenty-one wrapped lines where the
     // print sets fifteen.
     await shoot(tester, 'mushaf565', const ReaderPage(page: 565));
+    await shoot(tester, 'mushaf10', const ReaderPage(page: 10));
+    await shoot(tester, 'mushaf300', const ReaderPage(page: 300));
+    await shoot(tester, 'mushaf604', const ReaderPage(page: 604));
     await shoot(tester, 'mushaf_fatiha', const ReaderPage(surah: 1));
     await shoot(tester, 'mushaf352', const ReaderPage(page: 352));
     // The same page with its chrome showing: the header names the surah, its
