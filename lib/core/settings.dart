@@ -206,6 +206,94 @@ class Settings extends ChangeNotifier {
   // ---- location & prayer
   String get cityName => _p.getString('city') ?? 'القاهرة';
   String get cityCountry => _p.getString('country') ?? 'مصر';
+
+  /// The place, named in the language the app is in. The city list is Arabic
+  /// because the shipped app's is; a person reading English should not have to
+  /// read «القاهرة، مصر» to know where the times are for. A city with no entry
+  /// keeps its own name, which is better than a wrong one.
+  static const Map<String, String> kCitiesEn = <String, String>{
+    'القاهرة': 'Cairo',
+    'الإسكندرية': 'Alexandria',
+    'الجيزة': 'Giza',
+    'شبرا الخيمة': 'Shubra El Kheima',
+    'بورسعيد': 'Port Said',
+    'السويس': 'Suez',
+    'المنصورة': 'Mansoura',
+    'طنطا': 'Tanta',
+    'أسيوط': 'Asyut',
+    'الفيوم': 'Fayoum',
+    'الزقازيق': 'Zagazig',
+    'الإسماعيلية': 'Ismailia',
+    'أسوان': 'Aswan',
+    'دمياط': 'Damietta',
+    'الأقصر': 'Luxor',
+    'المنيا': 'Minya',
+    'سوهاج': 'Sohag',
+    'بني سويف': 'Beni Suef',
+    'قنا': 'Qena',
+    'شرم الشيخ': 'Sharm El Sheikh',
+    'الغردقة': 'Hurghada',
+    'مرسى مطروح': 'Marsa Matruh',
+    'مكة المكرمة': 'Makkah',
+    'المدينة المنورة': 'Madinah',
+    'الرياض': 'Riyadh',
+    'جدة': 'Jeddah',
+    'دبي': 'Dubai',
+    'أبو ظبي': 'Abu Dhabi',
+    'الدوحة': 'Doha',
+    'الكويت': 'Kuwait City',
+    'المنامة': 'Manama',
+    'مسقط': 'Muscat',
+    'عمّان': 'Amman',
+    'بيروت': 'Beirut',
+    'بغداد': 'Baghdad',
+    'الخرطوم': 'Khartoum',
+    'تونس': 'Tunis',
+    'الجزائر': 'Algiers',
+    'الرباط': 'Rabat',
+    'طرابلس': 'Tripoli',
+    'إستانبول': 'Istanbul',
+    'لندن': 'London',
+    'باريس': 'Paris',
+    'برلين': 'Berlin',
+    'نيويورك': 'New York',
+    'تورونتو': 'Toronto',
+  };
+
+  static const Map<String, String> kCountriesEn = <String, String>{
+    'مصر': 'Egypt',
+    'السعودية': 'Saudi Arabia',
+    'الإمارات': 'United Arab Emirates',
+    'قطر': 'Qatar',
+    'الكويت': 'Kuwait',
+    'البحرين': 'Bahrain',
+    'عمان': 'Oman',
+    'الأردن': 'Jordan',
+    'لبنان': 'Lebanon',
+    'العراق': 'Iraq',
+    'السودان': 'Sudan',
+    'تونس': 'Tunisia',
+    'الجزائر': 'Algeria',
+    'المغرب': 'Morocco',
+    'ليبيا': 'Libya',
+    'تركيا': 'Turkey',
+    'المملكة المتحدة': 'United Kingdom',
+    'فرنسا': 'France',
+    'ألمانيا': 'Germany',
+    'الولايات المتحدة': 'United States',
+    'كندا': 'Canada',
+  };
+
+  /// The city in the app's language.
+  String get cityNameLocalized {
+    if (!Tr.isEnglish) return cityName;
+    return kCitiesEn[cityName] ?? cityName;
+  }
+
+  String get cityCountryLocalized {
+    if (!Tr.isEnglish) return cityCountry;
+    return kCountriesEn[cityCountry] ?? cityCountry;
+  }
   double get lat => _p.getDouble('lat') ?? 30.0444;
   double get lng => _p.getDouble('lng') ?? 31.2357;
   String get method => _p.getString('method') ?? 'egyptian';

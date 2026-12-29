@@ -86,7 +86,7 @@ class PrayerPage extends StatelessWidget {
                       ),
                       const SizedBox(width: 5),
                       Text(
-                        '${s.cityName}، ${s.cityCountry}',
+                        '${s.cityNameLocalized}، ${s.cityCountryLocalized}',
                         style: t.labelLarge,
                       ),
                       const Icon(Icons.keyboard_arrow_down, size: 18),
@@ -194,7 +194,11 @@ class PrayerPage extends StatelessWidget {
                         children: <Widget>[
                           Text(Tr.t('القبلة'), style: t.titleLarge),
                           Text(
-                            '${degrees(qiblaBearing(s.lat, s.lng).round(), latin: s.latinDigits)} من الشمال · ${s.cityName}',
+                            Tr.t('{d} من الشمال · {c}', <String, String>{
+                              'd': degrees(qiblaBearing(s.lat, s.lng).round(),
+                                  latin: s.latinDigits),
+                              'c': s.cityNameLocalized,
+                            }),
                             style: t.bodySmall,
                           ),
                         ],
@@ -250,8 +254,11 @@ class PrayerPage extends StatelessWidget {
                     const SizedBox(width: IqraSpace.s3),
                     Expanded(
                       child: Text(
-                        'المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، '
-                        'بزوايا ${_anglesLabel()}، لموقع المدينة المختارة.',
+                        Tr.t(
+                          'المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، '
+                          'بزوايا {a}، لموقع المدينة المختارة.',
+                          <String, String>{'a': _anglesLabel()},
+                        ),
                         style: t.bodySmall?.copyWith(height: 1.6),
                       ),
                     ),

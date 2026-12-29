@@ -57,6 +57,9 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    '{d} من الشمال · {c}': '{d} from north · {c}',
+    'المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، بزوايا {a}، لموقع المدينة المختارة.':
+        'The times are calculated by the Egyptian General Authority of Survey, with angles {a}, for the chosen city.',
     'فجر الغد': "Tomorrow's Fajr",
     'ينتهي وقت الفجر': 'Fajr time ends',
     'الآن': 'Now',
@@ -271,7 +274,7 @@ class Tr {
     '{s} · {b} علامة · {n} ملاحظة · {h} نطاق': '{s} · {b} bookmarks · {n} notes · {h} ranges',
     'آخر ما وصل': 'Last reached',
     'آية الأمس': 'Yesterday\'s verse',
-    'آية صلاة {slot}': 'Prayer verse {slot}',
+    'آية صلاة {slot}': '{slot} verse',
     'أبلغ عن ملاحظة على التفسير': 'Report a problem with the tafsir',
     'أثناء أي مكالمة لا صوت، بل اهتزاز وإشعار.': 'During a call: no sound, only a vibration and a notification.',
     'أحسنت بارك الله فيك': 'Well done, may Allah bless you',
@@ -369,7 +372,7 @@ class Tr {
     'تعذّر قراءة حالة تحسين البطارية على هذا الجهاز.': 'The battery-optimisation state could not be read on this device.',
     'تلاوة': 'Recitation',
     'تم ضبط البوصلة.': 'The compass is calibrated.',
-    'توقفت عند الآية {a} · صفحة {p}': 'You stopped at verse {a} · page {p}',
+    'توقفت عند الآية {a} · صفحة {p}': 'Verse {a} · page {p}',
     'حجم خط المصحف': 'Mushaf text size',
     'حدِّد موعدًا': 'Set an appointment',
     'حرّك الهاتف على شكل رقم ٨ حتى يستقر السهم.': 'Move the phone in a figure of eight until the arrow settles.',
