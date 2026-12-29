@@ -36,7 +36,14 @@ class ReaderChrome extends StatefulWidget {
     this.scrimBottom,
     this.topBackingExtra = 0,
     this.bottomBackingExtra = 0,
+    this.onVisibilityChanged,
   });
+
+  /// Told whenever the bars come up or go away. The page needs it: while the
+  /// top bar is on screen the page must start under it, or the surah's own head
+  /// is drawn behind the bar and cut in half (owner, 29 December: «رأس السورة
+  /// مقصوص»); with the bars away the page takes the whole screen.
+  final ValueChanged<bool>? onVisibilityChanged;
 
   /// The strip between the top bar and the page: the bar's colour fading out,
   /// so the bar has no hard edge over the text it covers.
@@ -116,6 +123,7 @@ class ReaderChromeState extends State<ReaderChrome> {
   void toggle() {
     if (!mounted) return;
     setState(() => _visible = !_visible);
+    widget.onVisibilityChanged?.call(_visible);
   }
 
   /// Brings the bars back without toggling: the recitation flow ends on the
@@ -124,12 +132,17 @@ class ReaderChromeState extends State<ReaderChrome> {
   void show() {
     if (!mounted || _visible) return;
     setState(() => _visible = true);
+    widget.onVisibilityChanged?.call(_visible);
   }
 
   @override
   void initState() {
     super.initState();
     _visible = widget.initiallyVisible;
+    if (_visible) {
+      WidgetsBinding.instance.addPostFrameCallback(
+          (_) => widget.onVisibilityChanged?.call(_visible));
+    }
   }
 
   @override

@@ -703,6 +703,12 @@ class _ReaderPageState extends State<ReaderPage> {
   /// height follows the title and the meta line, which wrap.
   double _topBarBottom = 0;
 
+  /// Whether the bars are on screen. The page starts under the top bar while
+  /// they are: a page drawn from the very top of the screen puts the surah's
+  /// own head behind the bar, and the head came out cut (owner, 29 December).
+  /// With the bars away the page takes the whole screen.
+  bool _barsVisible = false;
+
   final GlobalKey _topBarKey = GlobalKey();
   final GlobalKey<ReaderChromeState> _chromeKey = GlobalKey<ReaderChromeState>();
 
@@ -1149,6 +1155,10 @@ class _ReaderPageState extends State<ReaderPage> {
     return Scaffold(
       backgroundColor: paper,      body: ReaderChrome(
         key: _chromeKey,
+        onVisibilityChanged: (bool v) {
+          if (!mounted || v == _barsVisible) return;
+          setState(() => _barsVisible = v);
+        },
         // The page's own paper under the bars, so a bar reads as a band of the
         // page rather than a card laid over the words.
         barColor: paper,
@@ -1315,10 +1325,22 @@ class _ReaderPageState extends State<ReaderPage> {
         child: Column(
           children: <Widget>[
           Expanded(
-            // The page box is measured here, in the slot the page really has,
-            // so the pagination and the drawing can never disagree about how
-            // much room there is.
-            child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
+            // The page's box starts under the top bar while the bars are up, so
+            // nothing of the page is drawn behind the bar (the surah's own head
+            // came out cut that way). With the bars away the reservation goes
+            // and the page fills the screen.
+            child: Padding(
+              padding: EdgeInsets.only(
+                top: _barsVisible
+                    ? (_topBarBottom > 0
+                        ? _topBarBottom
+                        : MediaQuery.paddingOf(context).top + toolbarH)
+                    : 0,
+              ),
+              // The page box is measured here, in the slot the page really has,
+              // so the pagination and the drawing can never disagree about how
+              // much room there is.
+              child: LayoutBuilder(builder: (BuildContext context, BoxConstraints box) {
         // A page box too small to hold a page is a state, not a retry. It used
         // to re-arm a post-frame callback every frame: the layout returned
         // early, the callback reset _laying, setState rebuilt, and the app spun
@@ -1371,6 +1393,7 @@ class _ReaderPageState extends State<ReaderPage> {
             ),
         ]);
         }),
+            ),
           ),
           // The strip at the bottom belongs to the recitation; the page's words
           // stop above it while it is there, and use the whole page when it is
@@ -2679,6 +2702,12 @@ const double kMushafMinPitchRatio = 1.5;
 /// is not filled, it is inflated - the print leaves a short page short instead
 /// of spreading its words down the paper, and page 2 of the Madinah mushaf ends
 /// at 48.6% of the page for exactly that reason.
+/// The tightest leading a short page may be set at while it is grown to fill
+/// the paper. Below this the words stop reading as a mushaf page and start
+/// reading as a packed column, so the search takes the largest face that still
+/// keeps this much air between the lines.
+const double kShortPageMinLeading = 2.0;
+
 const double kMushafMaxFaceGrowth = 1.35;
 const double kMushafMaxPitchRatio = 2.21;
 
@@ -2743,10 +2772,61 @@ MushafPageLayout mushafPageLayout({
   /// The pitch the page is set at when it is wrapped rather than laid on a
   /// division: the shipped app's own leading, 2.58 faces.
   double? fixedPitch,
+  /// The page's sections rebuilt at a candidate face. A short page is fitted by
+  /// trying faces, and the words carry the face in their own spans, so the
+  /// caller has to be able to set them again at the size being tried.
+  List<MushafSection> Function(TextStyle style)? sectionsAt,
 }) {
   final double size = base.fontSize ?? IqraMushafType.mushafFit.size;
   final double nominal = size * (base.height ?? 1.9);
   // Everything that is not running text: headers and basmala lines.
+  // The two measures below are closures because a short page is set by trying
+  // faces: the page has to reach the foot of the paper, and how many lines a
+  // face wraps into is only knowable by laying the words out at that face. A
+  // page of seven verses at the printed size can hold its seven lines at a
+  // much larger face than the printed one, and only measurement says how much
+  // larger before the verses start wrapping and the page needs more lines.
+  double measureFixed(List<MushafSection> secs, TextStyle st) {
+    final double stSize = st.fontSize ?? size;
+    double out = 0;
+    for (final MushafSection sec in secs) {
+      if (sec.showBand) out += SurahBand.extent + 2;
+      if (sec.bismillah != null) {
+        final TextStyle bis = st.copyWith(fontSize: stSize - 1);
+        final TextPainter bp = TextPainter(
+          text: TextSpan(text: sec.bismillah, style: bis),
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.rtl,
+          textScaler: scaler,
+          strutStyle: mushafStrut(bis),
+          textHeightBehavior: const TextHeightBehavior(),
+        )..layout(maxWidth: width);
+        out += 12 + bp.height;
+        bp.dispose();
+      }
+    }
+    return out;
+  }
+
+  double measureText(List<MushafSection> secs, TextStyle st) {
+    double out = 0;
+    for (final MushafSection sec in secs) {
+      final TextPainter tp = TextPainter(
+        text: TextSpan(children: sec.spans, style: st),
+        textAlign: TextAlign.justify,
+        textDirection: TextDirection.rtl,
+        textScaler: scaler,
+        strutStyle: mushafStrut(st),
+        textHeightBehavior: const TextHeightBehavior(),
+      );
+      tp.setPlaceholderDimensions(sec.placeholders);
+      tp.layout(maxWidth: width);
+      out += tp.height;
+      tp.dispose();
+    }
+    return out;
+  }
+
   double fixed = 0;
   double textNominal = 0;
   for (final MushafSection sec in sections) {
@@ -2858,37 +2938,63 @@ MushafPageLayout mushafPageLayout({
   // Below the floor the page cannot be set legibly at this size; above the
   // ceiling it would be inflated rather than filled. Between the two it fills.
   final bool cramped = natural < kMushafMinPitchRatio * size;
-  // A full page fills the paper; a short page keeps its own length.
-  // The leading ceiling is measured against the face this page is actually set
-  // in (faceSize, below), not the base size: a short page grows its face to
-  // reach the foot, and a ceiling still tied to the base size clamped that
-  // grown face back down, which is why page 1 kept stopping half way up the
-  // paper after the frame came off.
-  double faceSize0 = size;
-  if (fixedPitch == null && lines < 15 && lines > 0) {
-    final double room0 = usable / (lines * kMushafFillPitchRatio);
-    faceSize0 = math.max(size, math.min(room0, size * kMushafMaxFaceGrowth));
+  // A full page fills the paper at the print's own leading. A short page is
+  // fitted instead: the owner's decision on 29 December is that the page fills
+  // the screen - «النص يبدأ من أعلى هامش الصفحة ويتمدد لآخرها ... بمقاس يملأ
+  // المساحة» - with the growth in the face and the leading kept at a sane
+  // ratio of it, not huge gaps standing in for a bigger glyph.
+  double pitch = fixedPitch ??
+      (cramped
+          ? kMushafMinPitchRatio * size
+          : math.min(
+              natural,
+              (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) *
+                  size));
+  double faceSize = size;
+  double pageLines = lines;
+  if (fixedPitch == null && printLines == null && lines < 15 && lines > 0) {
+    // The largest face at which the page's own words still reach the foot of
+    // the paper with a leading of at least kShortPageMinLeading faces. Larger
+    // faces wrap the verses into more lines, which tightens the leading again,
+    // so the search walks up and keeps the last face that held the ratio.
+    double bestFace = size;
+    double bestPitch = usable / lines;
+    double bestLines = lines;
+    bool found = false;
+    for (int i = 0; i <= 28; i++) {
+      final double k = 1 + i * 0.05;
+      final TextStyle cand = base.copyWith(fontSize: size * k);
+      final List<MushafSection> secs =
+          sectionsAt == null ? sections : sectionsAt(cand);
+      final double candFixed = sectionsAt == null ? fixed : measureFixed(secs, cand);
+      final double candText = sectionsAt == null
+          ? textNominal * k
+          : measureText(secs, cand);
+      final double candNominal = size * k * (base.height ?? 1.9);
+      final double candLines = math.max(1, (candText / candNominal).ceilToDouble());
+      final double candUsable =
+          math.max(1, height - candFixed - candLines * 1.5);
+      final double candPitch = candUsable / candLines;
+      final double candRatio = candPitch / (size * k);
+      if (candRatio < kShortPageMinLeading) continue;
+      bestFace = size * k;
+      bestPitch = candPitch;
+      bestLines = candLines;
+      found = true;
+    }
+    if (found) {
+      faceSize = bestFace;
+      pitch = bestPitch;
+      pageLines = bestLines;
+    }
   }
-  final double ceiling =
-      (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) * faceSize0;
-  final double pitch = fixedPitch ??
-      (cramped ? kMushafMinPitchRatio * size : math.min(natural, ceiling));
-  final double ratio = size <= 0 ? 0 : pitch / size;
-  // A short page fills its paper with a bigger face, not only with looser
-  // leading: page 1 draws seven short verses, and at the print's face it sat
-  // in the upper third with a dead band under it (owner, 29 December: «الصفحة
-  // لازم تاخد الشاشة كلها وتملاها»). The face grows until the page's own lines
-  // reach the foot at the print's own leading, and stops at a third larger -
-  // a page of four lines set at twice the size stops being a mushaf page.
-  // Pages that already fill their box (fifteen lines or more) are untouched.
-  final double faceSize = faceSize0;
-  final TextStyle style =
-      base.copyWith(fontSize: faceSize, height: ratio);
+  final double ratio = faceSize <= 0 ? 0 : pitch / faceSize;
+  final TextStyle style = base.copyWith(fontSize: faceSize, height: ratio);
   final int capacity = pitch <= 0 ? 0 : ((height - fixed) / pitch).floor();
   // A page is legible while its leading stays at or above the floor the owner
   // set: a pitch under 1.5 x the glyph is cramped, and a page that cannot reach
   // it at this size is the page that decides the size for the whole mushaf.
-  final double used = fixed + lines * pitch;
+  final double used = fixed + pageLines * pitch;
   final bool overflow = fixedPitch != null ? used > height : cramped;
   // How far the page overruns the box when it is held at the legibility floor.
   // The old expression read 0 for every cramped page - it compared the natural
@@ -2897,8 +3003,8 @@ MushafPageLayout mushafPageLayout({
   // below the floor instead. Page 591 is that page: 16 lines where 15 fit at
   // the floor.
   final double overBy = fixedPitch != null
-      ? math.max(0, (fixed + lines * pitch) - height)
-      : (cramped ? (fixed + lines * pitch) - height : 0);
+      ? math.max(0, (fixed + pageLines * pitch) - height)
+      : (cramped ? (fixed + pageLines * pitch) - height : 0);
   // A short page's block does not start at the top line. The print puts the
   // band at 34.8% of the page and lets the block follow it, because the space
   // above the band carries its ornament; with our frame that space is paper.
@@ -2924,7 +3030,7 @@ MushafPageLayout mushafPageLayout({
       fill: (used / height).clamp(0.0, 1.0),
       topGap: topGap,
       gapAfterBand: gapAfterBand,
-      lines: lines,
+      lines: pageLines,
       capacity: capacity);
 }
 
@@ -3900,7 +4006,12 @@ class _PageFrameState extends State<_PageFrame> {
           // by the lines the page actually draws, so the face grows to the
           // page. Every page that fills its box is unaffected - there the
           // division lands on the print's own pitch anyway.
-          fixedPitch: widget.page == 1 ? null : pitch,
+          // Page 1 and page 2 are the two pages the print leaves short; both
+          // are fitted to the paper instead of being set at the shipped
+          // pitch. Every other page keeps that pitch, so the body of the book
+          // has one rhythm.
+          fixedPitch: widget.page <= 2 ? null : pitch,
+          sectionsAt: (TextStyle st) => _sections(context, tone, st),
         );
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
