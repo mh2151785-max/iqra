@@ -59,7 +59,10 @@ Compare in **dp**: scale each side by its own width (frame 590px = 390dp, our re
 
 ## Intro deck (in progress, commit 82a325d)
 `lib/ui/welcome_page.dart` now draws the frame's layout: one `#131629` field across the top 50% with «تخطي» inside it in white, a gold mark and white headline centred on it, the caption on the page ground beneath, the navy «التالي» button always visible, dots at the foot. Shot: `/downloads/d390/welcome.png` (harness), comparison `/downloads/cmp_intro3.png`.
-**Open decision (asked):** the frame has 5 dots and starts with «ختمة القرآن في مدة تحددها» (calendar); ours has 4 slides starting with a welcome page (book). Waiting on 4-vs-5. The frame also shows the adhkar page twice (f004, f005).
+**Decided by the parent:** four pages. The recording starts on page 2 of 4, so page 1 is the welcome (book), page 2 is «ختمة القرآن في مدة تحددها» (calendar), then the prayer times and the adhkar; the last page's button is «ابدأ». Sizes follow the frame: gold mark 76 in the night gold `#C7A44D`, headline 24, dots 10 with a 28 capsule.
+
+## Sheets
+Both live in `lib/ui/daily_hifz_sheet.dart` («آية الأمس» title at line 119, «أحسنت بارك الله فيك» at 184) and are opened from `shell.dart:61` through `maybeShowDailyHifz`. **Not yet compared with the video's sheets** — that is the next piece of work, and the harness cannot shoot them yet because `_HifzSheet` is private.
 
 ## Evidence
 - Video frames: `/downloads/frames/f001..f054.jpg` (sheet `/downloads/frames/sheet1.png`), `/downloads/frames2/f001..f055.jpg`. Home f002/f003 (date line + moon chip, card at y=128), f004/f005 scrolled; Quran tab f016/f017; mushaf f023; More f031 (reference) to f035; adhkar list f036.
