@@ -342,10 +342,15 @@ Future<void> openReader(BuildContext context,
       builder: (_) => ReaderPage(page: page, surah: surah, ayah: ayah)));
 }
 
+/// The page's own side margin, measured off the printed page: the words keep
+/// a margin from the screen's edge while the paper itself runs edge to edge.
+const double _kPageSideMargin = 24;
+
 /// The smallest page box the reader can draw a page in: the card margins and
 /// the page's own padding come off the box before any text is laid out.
 bool _boxTooSmall(BoxConstraints box) =>
-    box.maxWidth <= 0 || (box.maxHeight - 2 * IqraSpace.s5) <= 0;
+    (box.maxWidth - 2 * _kPageSideMargin) <= 0 ||
+    (box.maxHeight - 2 * IqraSpace.s5) <= 0;
 
 /// Shown instead of the page when the box cannot hold one. It names the cause
 /// and offers the cure, because a reader whose system font is too large cannot
@@ -704,7 +709,7 @@ class _ReaderPageState extends State<ReaderPage> {
   /// index is a lookup in the database and page one costs page one's work.
   Future<void> _layOut(BoxConstraints box) async {
     if (_ready) return;
-    final double width = box.maxWidth;
+    final double width = box.maxWidth - 2 * _kPageSideMargin;
     final double height = box.maxHeight - 2 * IqraSpace.s5;
     // The builder renders the "box too small" state for this, so returning here
     // is a no-op rather than the first step of a loop.
@@ -1132,15 +1137,9 @@ class _ReaderPageState extends State<ReaderPage> {
               padding: const EdgeInsets.fromLTRB(IqraSpace.s1, IqraSpace.s0, IqraSpace.s1, IqraSpace.s2h),
               child: Row(
                 children: <Widget>[
-                  // 40 wide, 44 tall: the glyph is small, the touch target is
-                  // not, and the strip gives the reciter's name the width.
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
-                    tooltip: 'الصفحة السابقة',
-                    onPressed: _page > 1 ? () => _turnBy(-1) : null,
-                    icon: chevronBackward(context),
-                  ),
+                  // No turn arrows: the owner's decision is that a page turns
+                  // by swiping it, and the two buttons only took width from
+                  // the recitation banner, which now runs the full strip.
                   Expanded(
                     child: AudioService.instance.recitation == null
                         ? const SizedBox.shrink()
@@ -1148,15 +1147,6 @@ class _ReaderPageState extends State<ReaderPage> {
                             onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute<void>(
                                     builder: (_) => const PlayerPage()))),
-                  ),
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
-                    tooltip: 'الصفحة التالية',
-                    onPressed: _page < MushafLayout.instance.count
-                        ? () => _turnBy(1)
-                        : null,
-                    icon: chevronForward(context),
                   ),
                 ],
               ),
@@ -3381,10 +3371,13 @@ class _PageFrameState extends State<_PageFrame> {
   /// whole mushaf - the base step is measured so that every page fits at it.
   Widget _body(BuildContext context, IqraPageTone tone) {
     return Padding(
-      // No side padding: the page is the screen. With s5 on each side the
-      // paper stopped short of both edges and the reader showed two dark bands,
-      // which read as a page that failed to fill rather than as a margin.
-      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s5),
+      // The paper is the screen; the words keep the printed page's margin. The
+      // margin is on the text, not on a card around it - that distinction is
+      // the whole difference between this and the version he rejected.
+      padding: const EdgeInsets.symmetric(
+        vertical: IqraSpace.s5,
+        horizontal: _kPageSideMargin,
+      ),
       child: LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
         // The glyph size comes from the width this page actually got, measured
         // here rather than assumed from a device name.
