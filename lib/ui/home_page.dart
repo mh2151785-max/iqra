@@ -195,20 +195,22 @@ class _HomePageState extends State<HomePage> {
                             : Tr.t('لم يُحدَّد الموقع'))
                       : null,
                   onEmptyAction: () => RootShellJump.toPrayer(context),
+                  // The five prayers live inside the card, under a hairline,
+                  // instead of a separate strip below it (owner's pick of
+                  // design 1, 30 December). The ring is untouched.
+                  footer: pr.today.isEmpty
+                      ? null
+                      : PrayerTimesRow(
+                          times: {
+                            for (final e in pr.today.entries) e.key.key: e.value,
+                          },
+                          next: next?.slot.key ?? '',
+                          nextAt: next?.at,
+                          now: now,
+                          latin: latin,
+                        ),
                 ),
               const SizedBox(height: IqraSpace.s3),
-              if (pr.today.isNotEmpty)
-                PrayerStrip(
-                  times: {for (final e in pr.today.entries) e.key.key: e.value},
-                  current: current?.key,
-                  next: next?.slot.key ?? '',
-                  // The card counts down to tomorrow's Fajr after Isha, and the
-                  // strip showed today's Fajr under the same name: one screen
-                  // said ٥:١٨ and the other ٥:١٧ for the same prayer (owner, 29
-                  // December). Both now read the same instant.
-                  nextAt: next?.at,
-                  now: now,
-                ),
               const SizedBox(height: IqraSpace.s1),
               // The verse of the day sits under the times and above the
               // reading card: it is on the first screen without scrolling,

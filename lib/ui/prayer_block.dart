@@ -13,9 +13,11 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
+import '../core/clock.dart';
 import '../core/format.dart';
 import '../core/settings.dart';
 import '../data/prayer.dart';
+import 'widgets.dart';
 
 /// The shipped card's own navy, in both themes: the countdown card is a deep
 /// plate with white type on it.
@@ -168,86 +170,24 @@ class _PrayerBlockPreviewState extends State<PrayerBlockPreview>
       );
     }
 
-    final Widget card;
-    switch (widget.variant) {
-      case 4:
-        card = Container(
-          decoration: _decoration(_deep),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                    IqraSpace.s4, IqraSpace.s4h, IqraSpace.s4, IqraSpace.s3h),
-                child: head,
-              ),
-              Container(
-                height: 1,
-                color: Colors.white.withValues(alpha: 0.14),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(IqraSpace.s2, IqraSpace.s3h,
-                    IqraSpace.s2, IqraSpace.s3h),
-                child: Row(
-                  children: <Widget>[
-                    for (final PrayerSlot s in order)
-                      Expanded(child: column(s, _Mark.pill)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      case 5:
-        card = ClipRRect(
-          borderRadius: BorderRadius.circular(IqraRadius.rLg),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                color: _deep,
-                padding: const EdgeInsets.fromLTRB(
-                    IqraSpace.s4, IqraSpace.s4h, IqraSpace.s4, IqraSpace.s4),
-                child: head,
-              ),
-              // One shade lighter, and the next one's pill crosses the edge
-              // between the two tones.
-              Container(
-                color: _band,
-                padding: const EdgeInsets.fromLTRB(IqraSpace.s2, IqraSpace.s3h,
-                    IqraSpace.s2, IqraSpace.s3h),
-                child: Row(
-                  children: <Widget>[
-                    for (final PrayerSlot s in order)
-                      Expanded(child: column(s, _Mark.overlap)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-        break;
-      default:
-        card = Container(
-          decoration: _decoration(_deep),
-          padding: const EdgeInsets.fromLTRB(
-              IqraSpace.s3, IqraSpace.s4h, IqraSpace.s3, IqraSpace.s3h),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              head,
-              const SizedBox(height: IqraSpace.s3h),
-              Row(
-                children: <Widget>[
-                  for (final PrayerSlot s in order)
-                    Expanded(child: column(s, _Mark.chip)),
-                ],
-              ),
-            ],
-          ),
-        );
-    }
+    final Widget card = PrayerHero(
+      label: widget.nextLabel,
+      name: widget.nextName,
+      timeText: widget.nextAt == null
+          ? ''
+          : fmtTimeZoned(widget.nextAt!, latin: latin),
+      progress: widget.progress,
+      ringText: widget.ringText,
+      footer: widget.times.isEmpty
+          ? null
+          : PrayerTimesRow(
+              times: widget.times,
+              next: widget.nextKey,
+              nextAt: widget.nextAt,
+              now: appNow(),
+              latin: latin,
+            ),
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),

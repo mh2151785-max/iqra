@@ -296,11 +296,16 @@ class PrayerHero extends StatelessWidget {
     this.onErrorAction,
     this.metrics = RingMetrics.current,
     this.flush = false,
+    this.footer,
   });
 
   /// The frame draws this card edge to edge under the status bar on the prayer
   /// tab: no side margin, no top corners. On the home tab it keeps its card.
   final bool flush;
+
+  /// The five prayers, inside the same card under a hairline (owner's pick,
+  /// 30 December: the strip moves into the card instead of sitting below it).
+  final Widget? footer;
   final String label;
   /// The ring's own measures: diameter, count size, unit size.
   final RingMetrics metrics;
@@ -351,7 +356,10 @@ class PrayerHero extends StatelessWidget {
               : BorderRadius.circular(IqraRadius.rLg),
           splashColor: Colors.transparent,
           highlightColor: Colors.white.withAlpha(18),
-          child: Padding(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Padding(
             padding: const EdgeInsets.symmetric(
               horizontal: 18,
               vertical: IqraSpace.s5,
@@ -424,8 +432,144 @@ class PrayerHero extends StatelessWidget {
               ],
             ),
           ),
+              if (footer != null) ...<Widget>[
+                Container(
+                  height: 1,
+                  color: p.heroInk.withValues(alpha: 0.14),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                  child: footer,
+                ),
+              ],
+            ],
+          ),
         ),
       ),
+    );
+  }
+}
+
+/// The five prayers as one row inside the hero card: name over time, the next
+/// one in a soft filled pill. Same marks as the strip it replaces - the next
+/// prayer is the one the card names above it.
+class PrayerTimesRow extends StatefulWidget {
+  const PrayerTimesRow({
+    super.key,
+    required this.times,
+    required this.next,
+    required this.nextAt,
+    required this.now,
+    this.latin = false,
+  });
+
+  final Map<String, DateTime> times;
+  final String next;
+  final DateTime? nextAt;
+  final DateTime now;
+  final bool latin;
+
+  @override
+  State<PrayerTimesRow> createState() => _PrayerTimesRowState();
+}
+
+class _PrayerTimesRowState extends State<PrayerTimesRow>
+    with SingleTickerProviderStateMixin {
+  // The next prayer's pill breathes: 1.4 s each way, no flash.
+  late final AnimationController _breath = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _breath.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, DateTime> times = widget.times;
+    final String next = widget.next;
+    final DateTime? nextAt = widget.nextAt;
+    final bool latin = widget.latin;
+    final IqraPalette p = context.midad;
+    final TextTheme t = Theme.of(context).textTheme;
+    final List<PrayerSlot> order =
+        PrayerSlot.values.where((PrayerSlot s) => s.isPrayer).toList();
+    return Row(
+      children: <Widget>[
+        for (final PrayerSlot slot in order)
+          Expanded(
+            child: Builder(
+              builder: (BuildContext context) {
+                final bool isNext = next == slot.key;
+                final DateTime? at =
+                    isNext && nextAt != null ? nextAt : times[slot.key];
+                final Color ink = isNext
+                    ? p.heroInk
+                    : p.heroInk.withValues(alpha: 0.66);
+                final Widget pill = Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 6, horizontal: 1),
+                  decoration: BoxDecoration(
+                    color: isNext
+                        ? p.heroInk.withValues(alpha: 0.13)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Text(
+                        slot.ar,
+                        maxLines: 1,
+                        overflow: TextOverflow.clip,
+                        style: t.labelSmall?.copyWith(
+                          fontSize: 11.5,
+                          color: ink,
+                          fontWeight:
+                              isNext ? FontWeight.w700 : FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        at == null ? '—' : fmtTimeZoned(at, latin: latin),
+                        maxLines: 1,
+                        style: tabular(
+                          t.titleSmall!.copyWith(
+                            fontSize: 13.5,
+                            color: ink,
+                            fontWeight:
+                                isNext ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+                if (!isNext) return pill;
+                return AnimatedBuilder(
+                  animation: _breath,
+                  builder: (BuildContext context, Widget? child) => Transform.scale(
+                    scale: 1 + 0.035 * _breath.value,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: p.heroInk.withValues(
+                          alpha: 0.10 + 0.16 * _breath.value,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: child,
+                    ),
+                  ),
+                  child: pill,
+                );
+              },
+            ),
+          ),
+      ],
     );
   }
 }
