@@ -20,7 +20,9 @@ import 'package:iqra/data/daily_hifz.dart';
 import 'package:iqra/data/khatma.dart';
 import 'package:iqra/data/notes.dart';
 import 'package:iqra/data/prayer.dart';
+import 'package:iqra/ui/home_ayah_card.dart' show HomeAyahCard;
 import 'package:iqra/ui/home_page.dart' show HomePage, loadSurahNames;
+import 'package:iqra/ui/widgets.dart' show IqraCard, PrayerHero, PrayerStrip, SectionHeader;
 import 'package:iqra/ui/shell.dart';
 import 'package:iqra/ui/adhkar_page.dart' show AdhkarPage, TasbihPage;
 import 'package:iqra/ui/more_page.dart' show MorePage;
@@ -127,6 +129,21 @@ void main() {
     await shoot(tester, 'prayer', const PrayerPage());
     await shoot(tester, 'quran', const QuranPage());
     await shoot(tester, 'home', const HomePage());
+    // The home screen's vertical map, in dp, printed so the spacing can be
+    // compared with the recording's own numbers instead of read off a picture.
+    for (final (String label, Finder f) in <(String, Finder)>[
+      ('hero', find.byType(PrayerHero)),
+      ('strip', find.byType(PrayerStrip)),
+      ('header', find.byType(SectionHeader)),
+      ('ayah', find.byType(HomeAyahCard)),
+      ('card', find.byType(IqraCard)),
+    ]) {
+      for (int i = 0; i < f.evaluate().length; i++) {
+        final Rect r = tester.getRect(f.at(i));
+        // ignore: avoid_print
+        print('M $label#$i top=${r.top.toStringAsFixed(1)} h=${r.height.toStringAsFixed(1)} bottom=${r.bottom.toStringAsFixed(1)}');
+      }
+    }
     await shoot(tester, 'shell', const RootShell(), scaffold: false);
     await shoot(tester, 'adhkar', const AdhkarPage());
     await shoot(tester, 'tasbih', const TasbihPage());
