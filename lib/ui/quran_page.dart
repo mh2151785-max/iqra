@@ -27,6 +27,7 @@ import 'hifz_page.dart';
 import 'khatma_page.dart';
 import 'mushaf_pagination.dart';
 import 'player_page.dart';
+import 'entries.dart';
 import 'widgets.dart';
 import 'direction.dart';
 
@@ -36,7 +37,27 @@ class QuranPage extends StatefulWidget {
   State<QuranPage> createState() => _QuranPageState();
 }
 
-class _QuranPageState extends State<QuranPage> {
+class _QuranPageState extends State<QuranPage> with RouteAware {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic>) {
+      QuranEntry.routes.subscribe(this, route);
+    }
+  }
+
+  @override
+  void dispose() {
+    QuranEntry.routes.unsubscribe(this);
+    super.dispose();
+  }
+
+  /// A screen pushed over the list was popped back to it: that is an entry,
+  /// the second of the two the owner's rule counts.
+  @override
+  void didPopNext() => QuranEntry.entered();
+
   @override
   Widget build(BuildContext context) {
     final p = context.midad;
@@ -92,6 +113,11 @@ class _QuranPageState extends State<QuranPage> {
                               : 'صفحة ${s.n(s.lastPage)} · الآية ${s.n(s.lastAyah ?? 1)}',
                           style: t.bodySmall,
                         ),
+                        const SizedBox(height: IqraSpace.s2),
+                        // The card's own line: it draws itself every time he
+                        // arrives at the list, and never while he is looking
+                        // at it.
+                        const _HubRule(),
                       ],
                     ),
                   ),
@@ -1455,6 +1481,60 @@ final Map<int, String> _names = <int, String>{};
 
 /// The surah's name as the mushaf prints it, for screens outside this file.
 String surahNameFor(int surah) => _names[surah] ?? '';
+/// The hub card's rule, drawn from the surah end each time the list is
+/// entered.
+///
+/// It listens to [QuranEntry.count] and nothing else, so a rebuild, a scroll or
+/// a settings change leaves the line where it is; only the two real entries -
+/// the tab, and a return from a screen pushed over the list - restart it.
+class _HubRule extends StatefulWidget {
+  const _HubRule();
+
+  @override
+  State<_HubRule> createState() => _HubRuleState();
+}
+
+class _HubRuleState extends State<_HubRule>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _clock = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  )..forward();
+
+  @override
+  void initState() {
+    super.initState();
+    QuranEntry.count.addListener(_restart);
+  }
+
+  @override
+  void dispose() {
+    QuranEntry.count.removeListener(_restart);
+    _clock.dispose();
+    super.dispose();
+  }
+
+  void _restart() {
+    if (!mounted) return;
+    _clock.forward(from: 0);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color gold = IqraPageColors.gold(
+        Theme.of(context).brightness == Brightness.dark);
+    return AnimatedBuilder(
+      animation: _clock,
+      builder: (BuildContext context, Widget? _) => FractionallySizedBox(
+        key: const ValueKey<String>('hub-rule'),
+        alignment: AlignmentDirectional.centerEnd,
+        widthFactor: _clock.value,
+        child: Container(height: 1, color: gold.withAlpha(140)),
+      ),
+    );
+  }
+}
+
 /// The surahs, read once at startup: names for the band and for the hub, and
 /// the revelation place and ayah count for the band's metadata line.
 final Map<int, Surah> _surahRows = <int, Surah>{};
