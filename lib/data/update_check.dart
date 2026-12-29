@@ -31,38 +31,35 @@ class UpdateCheck extends ChangeNotifier {
       'https://github.com/mh2151785-max/iqra/releases/latest/download/iqra.apk';
 
   static const String _kChecked = 'updateCheckedAt';
-  static const String _kSnoozedVersion = 'updateSnoozedVersion';
-  static const String _kSnoozedUntil = 'updateSnoozedUntil';
+  /// The last time the network was tried at all, whether or not it answered.
+  /// It is what stops a broken connection from becoming a request a second.
+  static const String _kAttempt = 'updateAttemptAt';
+  /// The version the person said no to. Kept as a version, not a flag: saying
+  /// no to 1.3.6 must not hide 1.4.0.
+  static const String _kDismissed = 'updateDismissed';
 
   /// How long a check is good for.
   static const Duration _period = Duration(hours: 24);
+
+  /// How long a failed attempt keeps the next one away.
+  static const Duration _retryPeriod = Duration(hours: 1);
 
   /// The newer version published upstream, or null when there is nothing to
   /// say. Never set to a version that is not newer than this build.
   String? available;
 
-  /// The version the person put off, and the moment the card is allowed back.
-  /// «لاحقًا» means later, not never: on a build distributed outside any store,
-  /// a card that can be dismissed for good lets a person sit on an old version
-  /// until they forget the app exists, which is the whole reason this notice
-  /// exists. The version is kept only as a tie-break, so putting off one
-  /// release does not silence a different, newer one.
+  /// The version the person dismissed. The line stays away for that version
+  /// and comes back for a newer one, which is what «إخفاء» means: the notice is
+  /// information about a release, not about the app in general.
   String? snoozedVersion;
+
+  /// When it was dismissed. Nothing decides on it - a newer release is what
+  /// brings the line back - it is kept so the row can say how long ago.
   DateTime? snoozedUntil;
 
-  /// How long «لاحقًا» lasts.
-  static const Duration snoozeFor = Duration(days: 3);
-
-  /// The clock, so a test can let three days pass without waiting for them.
+  /// The clock, so a test can move a day without waiting for one.
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
-
-  bool _snoozed(String version) {
-    if (snoozedVersion != version) return false;
-    final DateTime? until = snoozedUntil;
-    if (until == null) return false;
-    return clock().isBefore(until);
-  }
 
   /// What the last check actually established. The row in More reads this and
   /// nothing else, so it can never claim to be current when the check failed.
@@ -89,27 +86,27 @@ class UpdateCheck extends ChangeNotifier {
   /// Whether the line belongs on screen right now.
   bool get showing {
     final String? v = available;
-    return v != null && !_snoozed(v);
+    return v != null && v != snoozedVersion;
   }
 
   /// Reads what was already dismissed. Cheap, and safe to call on every start.
   Future<void> init() async {
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
-      _readSnooze(p);
+      _readDismissed(p);
     } catch (_) {
       snoozedVersion = null;
-      snoozedUntil = null;
     }
     notifyListeners();
   }
 
-  /// At most one request a day, and none at all on the first day.
+  /// At most one successful check a day, and at most one attempt an hour.
   ///
-  /// A fresh install has no stored timestamp, so this writes today's and
-  /// returns without asking: a new user is not greeted with an update notice
-  /// before they have read a page. Every outcome - including a failure - writes
-  /// the timestamp, so a broken network cannot turn into a retry loop.
+  /// A fresh install asks on its first launch: the card blocks nothing, so
+  /// there is no reason to keep the truth from a new user. A failed attempt is
+  /// NOT recorded as a check - a dropped request must not buy a day of silence -
+  /// but it does stamp the attempt, so an offline phone is not asked again
+  /// inside the same hour.
   Future<void> maybeCheck({http.Client? client}) async {
     SharedPreferences p;
     try {
@@ -117,16 +114,19 @@ class UpdateCheck extends ChangeNotifier {
     } catch (_) {
       return;
     }
-    _readSnooze(p);
+    _readDismissed(p);
     final DateTime now = clock();
     final int last = p.getInt(_kChecked) ?? 0;
-    if (last == 0) {
-      await p.setInt(_kChecked, now.millisecondsSinceEpoch);
-      notifyListeners();
-      return;
+    if (last != 0) {
+      final DateTime lastAt = DateTime.fromMillisecondsSinceEpoch(last);
+      if (now.difference(lastAt) < _period) return;
     }
-    final DateTime lastAt = DateTime.fromMillisecondsSinceEpoch(last);
-    if (now.difference(lastAt) < _period) return;
+    final int attempt = p.getInt(_kAttempt) ?? 0;
+    if (attempt != 0) {
+      final DateTime attemptAt = DateTime.fromMillisecondsSinceEpoch(attempt);
+      if (now.difference(attemptAt) < _retryPeriod) return;
+    }
+    await p.setInt(_kAttempt, now.millisecondsSinceEpoch);
 
     String? tag;
     try {
@@ -145,7 +145,9 @@ class UpdateCheck extends ChangeNotifier {
       // Offline, rate-limited, malformed, a timeout: all the same answer.
       tag = null;
     }
-    await p.setInt(_kChecked, now.millisecondsSinceEpoch);
+    // Only an answer that came back is a check. A failure leaves the day's
+    // stamp alone and is throttled by the attempt stamp instead.
+    if (tag != null) await p.setInt(_kChecked, now.millisecondsSinceEpoch);
     final String installed = AppVersion.name;
     available = (tag != null && installed.isNotEmpty && isNewer(tag, installed))
         ? _clean(tag)
@@ -163,7 +165,7 @@ class UpdateCheck extends ChangeNotifier {
     } catch (_) {
       return;
     }
-    _readSnooze(p);
+    _readDismissed(p);
     String? tag;
     try {
       final http.Response res = await (client ?? http.Client())
@@ -192,28 +194,23 @@ class UpdateCheck extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Puts the line off for three days. It comes back on its own if the app is
-  /// still on an older version by then.
+  /// Takes the line off for this version. A newer release brings it back.
   Future<void> dismiss() async {
     final String? v = available;
     if (v == null) return;
     snoozedVersion = v;
-    snoozedUntil = clock().add(snoozeFor);
+    snoozedUntil = clock();
     notifyListeners();
     try {
       final SharedPreferences p = await SharedPreferences.getInstance();
-      await p.setString(_kSnoozedVersion, v);
-      await p.setInt(_kSnoozedUntil, snoozedUntil!.millisecondsSinceEpoch);
+      await p.setString(_kDismissed, v);
     } catch (_) {
-      // The snooze still holds for this session.
+      // The dismissal still holds for this session.
     }
   }
 
-  void _readSnooze(SharedPreferences p) {
-    snoozedVersion = p.getString(_kSnoozedVersion);
-    final int until = p.getInt(_kSnoozedUntil) ?? 0;
-    snoozedUntil =
-        until == 0 ? null : DateTime.fromMillisecondsSinceEpoch(until);
+  void _readDismissed(SharedPreferences p) {
+    snoozedVersion = p.getString(_kDismissed);
   }
 
   /// A leading «v» and a build suffix are both dropped, so a tag, a tag
