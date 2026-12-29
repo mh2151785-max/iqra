@@ -83,7 +83,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
             // foot beside the sentence that opens it.
             IqraCard(
               onTap: () => openReader(context),
-              color: IqraPageColors.paperPage,
+              color: const Color(0xFFFDFAF5),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[

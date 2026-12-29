@@ -1072,7 +1072,7 @@ class _TasbihPageState extends State<TasbihPage> {
                               ),
                             ),
                           Container(
-                            width: 196,
+                            width: 202,
                             height: 196,
                             decoration: BoxDecoration(
                               color: p.prayerNext,

@@ -21,6 +21,17 @@ Repo has **no git remote** (blocked from the shell). Work with local commits; ha
    - quran header: the frame has a search icon beside the title; ours does not.
    - tasbih: circle 444 vs 449px, navy `#2B3276` vs `#2E3478`, ours ~57px lower.
 
+
+## Parent decisions this session (binding)
+- **f006 is the prayer reference** (title row + inset rounded hero). f004/f005 are the same screen scrolled; never measure from a scrolled frame again.
+- The «card title and the line under it are the same size» rule is **cancelled**. The video is the reference: if its title is bigger than the line under it, copy that.
+- Screenshots from now on must be **taken inside the shell** so the bottom nav is in frame.
+- Prayer rows: the adhan chips lose their gold border (flat grey fill, like the frame) and the rows come down in height. Not done yet.
+- «آيه الجديد» approved and built.
+- Adhkar: the card's title/subtitle steps follow the video (title bigger than the subtitle) — rule above.
+- Quran: search icon beside the title; paper card `#FDFAF5` (done, commit follows).
+- Tasbih: disc 606px and navy `#2B3276` (width done: 196dp -> 202dp; the colour still comes from the palette's hero fill).
+
 ## Evidence
 - Video frames: `/downloads/frames/f001..f054.jpg` (sheet `/downloads/frames/sheet1.png`), `/downloads/frames2/f001..f055.jpg`. Home f002/f003 (date line + moon chip, card at y=128), f004/f005 scrolled; Quran tab f016/f017; mushaf f023; More f031 (reference) to f035; adhkar list f036.
 - Our renders: harness `test/_screens_390.dart` → `/downloads/d390/{prayer,quran,home,shell,adhkar,tasbih,more}.png` at 390x844 dp, pixelRatio 3, seeds clock 7:18 and reading position (129, 6, 9), loads surah names, debug banner off.
