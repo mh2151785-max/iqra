@@ -102,11 +102,20 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                 children: <Widget>[
                   Row(
                     children: <Widget>[
-                      Text(
-                          s.lastSurah == null
-                              ? 'الفاتحة'
-                              : surahNameFor(s.lastSurah!),
-                          style: t.titleLarge),
+                      // At the largest text size on the narrowest phone the
+                      // surah name and «المصحف» do not fit on one line: the
+                      // name takes the room it needs and «المصحف» gives way,
+                      // rather than the row running past the card's edge.
+                      Flexible(
+                        child: Text(
+                            s.lastSurah == null
+                                ? 'الفاتحة'
+                                : surahNameFor(s.lastSurah!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.titleLarge),
+                      ),
+                      const SizedBox(width: IqraSpace.s2),
                       const Spacer(),
                       Text('المصحف',
                           style: t.labelSmall
@@ -122,9 +131,13 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                   const SizedBox(height: IqraSpace.s3),
                   Row(
                     children: <Widget>[
-                      Text('تابع من صفحة ${s.n(s.lastPage)}',
-                          style: IqraPair.title(context)),
-                      const Spacer(),
+                      Expanded(
+                        child: Text('تابع من صفحة ${s.n(s.lastPage)}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: IqraPair.title(context)),
+                      ),
+                      const SizedBox(width: IqraSpace.s2),
                       Container(
                         width: 56,
                         height: 56,
