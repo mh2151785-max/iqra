@@ -1297,19 +1297,26 @@ class _CategoryCard extends StatelessWidget {
               builder: (_) => AdhkarCategoryPage(category: category),
             ),
           ),
+          // The frame's rows are 47dp: a 32dp well and 8dp of air. At the
+          // card's default inset they stood 77dp tall and the list read as
+          // six separate blocks instead of one list.
+          padding: const EdgeInsets.symmetric(
+            horizontal: IqraSpace.s4,
+            vertical: 8,
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               Row(
                 children: <Widget>[
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
                       color: well,
                       borderRadius: BorderRadius.circular(IqraRadius.rCard),
                     ),
-                    child: Icon(look.$1, size: 20, color: ink),
+                    child: Icon(look.$1, size: 17, color: ink),
                   ),
                   const SizedBox(width: IqraSpace.s4),
                   Expanded(

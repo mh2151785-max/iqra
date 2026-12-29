@@ -285,7 +285,12 @@ class PrayerHero extends StatelessWidget {
     this.errorMessage,
     this.onErrorAction,
     this.metrics = RingMetrics.current,
+    this.flush = false,
   });
+
+  /// The frame draws this card edge to edge under the status bar on the prayer
+  /// tab: no side margin, no top corners. On the home tab it keeps its card.
+  final bool flush;
   final String label;
   /// The ring's own measures: diameter, count size, unit size.
   final RingMetrics metrics;
@@ -321,13 +326,19 @@ class PrayerHero extends StatelessWidget {
             Color.lerp(p.heroFill, Colors.black, 0.18)!,
           ],
         ),
-        borderRadius: BorderRadius.circular(IqraRadius.rLg),
+        borderRadius: flush
+            ? const BorderRadius.vertical(
+                bottom: Radius.circular(IqraRadius.rLg))
+            : BorderRadius.circular(IqraRadius.rLg),
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: isEmpty ? onEmptyAction : (hasError ? onErrorAction : onTap),
-          borderRadius: BorderRadius.circular(IqraRadius.rLg),
+          borderRadius: flush
+              ? const BorderRadius.vertical(
+                  bottom: Radius.circular(IqraRadius.rLg))
+              : BorderRadius.circular(IqraRadius.rLg),
           splashColor: Colors.transparent,
           highlightColor: Colors.white.withAlpha(18),
           child: Padding(

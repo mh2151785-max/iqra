@@ -15,9 +15,9 @@ Repo has **no git remote** (blocked from the shell). Work with local commits; ha
 1. **«آيه الجديد» — done** (commit 75e1c1d): `lib/ui/whats_new_page.dart`, first row of «عن التطبيق», shot at `/downloads/d390/whatsnew.png`.
 2. **Quran tab — continue card rebuilt** (commit fe90efa) to the frame: surah name right, «المصحف» left, page words, footer sentence + round page badge, paper tone.
 3. **Measured gaps still open** (1170px width, same scale both sides):
-   - background: video `#F3F2F7`, ours `#F2F3F8` (1-2 per channel).
-   - prayer hero: video starts at y=93 with the title at/inside the top, 19dp side margin, 140dp tall; ours has a title row above it, 24dp margin, 162dp tall.
-   - adhkar category cards: video 47dp tall, 32dp icon well, ~11dp gaps; ours 77dp, 40dp well, 8dp gaps.
+   - background: **fixed** — `IqraLightColors.bg` is now `#F3F2F7`, the video's value; all four screens sample identical.
+   - prayer hero: **attempted, reverted.** The frame's prayer screen opens with the hero full-bleed under the status bar (y=93, square top corners, 421px tall) and has no title row; ours has a title row and a 24dp inset card (486px tall). `PrayerHero` now takes `flush: true` in `widgets.dart` (unused so far). The ListView restructure was reverted because the child-split script broke multi-line comments; redo it by hand, not by script.
+   - adhkar category cards: padding cut to 8dp and the well to 32dp (77dp -> 61dp); the video's card is 47dp, so its title/subtitle steps are smaller than ours (ours 183px vs video 141px at 1170 width). Gaps: video 33px, ours 24px.
    - quran header: the frame has a search icon beside the title; ours does not.
    - tasbih: circle 444 vs 449px, navy `#2B3276` vs `#2E3478`, ours ~57px lower.
 
