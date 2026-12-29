@@ -1044,12 +1044,16 @@ class _ReaderPageState extends State<ReaderPage> {
     final List<String> parts = <String>[
       if (juzs.isNotEmpty)
               Tr.t('الجزء {j}', <String, String>{
-          'j': juzs.map(s.n).join('\u200E–\u200E'),
+          // Arabic-Indic always inside the mushaf: the reader's own page
+          // numbers are the print's, and a Latin page number under an
+          // Arabic-Indic ayah number is the two-scripts-one-screen defect he
+          // named in the list (item 45).
+          'j': juzs.map((int j) => ar('$j', latin: false)).join('\u200E–\u200E'),
         }),
       if (surahs.length == 1)
         if (_surahRows[surahs.first] != null)
           _surahRows[surahs.first]!.meccan ? 'مكية' : 'مدنية',
-      'صفحة ${s.n(_page)}',
+      'صفحة ${ar('$_page', latin: false)}',
     ];
     return (title: title, meta: parts.join(' · '));
   }
