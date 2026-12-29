@@ -30,7 +30,7 @@ import 'package:iqra/ui/daily_hifz_sheet.dart' show dailyHifzSheetForTest;
 import 'package:iqra/ui/whats_new_page.dart' show WhatsNewPage;
 import 'package:iqra/ui/welcome_page.dart' show WelcomePage;
 import 'package:iqra/ui/prayer_page.dart';
-import 'package:iqra/ui/quran_page.dart' show QuranPage, cacheSurahNames;
+import 'package:iqra/ui/quran_page.dart' show QuranPage, ReaderPage, cacheSurahNames;
 
 Future<void> _loadFont(String family, List<String> assets) async {
   final FontLoader loader = FontLoader(family);
@@ -128,6 +128,9 @@ void main() {
     Directory('/downloads/d390').createSync(recursive: true);
     await shoot(tester, 'prayer', const PrayerPage());
     await shoot(tester, 'quran', const QuranPage());
+    // The mushaf itself: the page a reader would be on, and the first page.
+    await shoot(tester, 'mushaf', const ReaderPage(page: 129));
+    await shoot(tester, 'mushaf_fatiha', const ReaderPage(surah: 1));
     await shoot(tester, 'home', const HomePage());
     // The home screen's vertical map, in dp, printed so the spacing can be
     // compared with the recording's own numbers instead of read off a picture.
