@@ -2863,7 +2863,21 @@ MushafPageLayout mushafPageLayout({
   final double pitch = fixedPitch ??
       (cramped ? kMushafMinPitchRatio * size : math.min(natural, ceiling));
   final double ratio = size <= 0 ? 0 : pitch / size;
-  final TextStyle style = base.copyWith(height: ratio);
+  // A short page fills its paper with a bigger face, not only with looser
+  // leading: page 1 draws seven short verses, and at the print's face it sat
+  // in the upper third with a dead band under it (owner, 29 December: «الصفحة
+  // لازم تاخد الشاشة كلها وتملاها»). The face grows until the page's own lines
+  // reach the foot at the print's own leading, and stops at a third larger -
+  // a page of four lines set at twice the size stops being a mushaf page.
+  // Pages that already fill their box (fifteen lines or more) are untouched.
+  double faceSize = size;
+  if (fixedPitch == null && lines < 15 && lines > 0) {
+    final double room = usable / (lines * kMushafFillPitchRatio);
+    faceSize = math.min(room, size * 1.35);
+    if (faceSize < size) faceSize = size;
+  }
+  final TextStyle style =
+      base.copyWith(fontSize: faceSize, height: ratio);
   final int capacity = pitch <= 0 ? 0 : ((height - fixed) / pitch).floor();
   // A page is legible while its leading stays at or above the floor the owner
   // set: a pitch under 1.5 x the glyph is cramped, and a page that cannot reach
@@ -3894,7 +3908,13 @@ class _PageFrameState extends State<_PageFrame> {
           height: c.maxHeight,
           scaler: MediaQuery.textScalerOf(context),
           placement: place,
-          fixedPitch: pitch,
+          // A short page fills its paper: page 1 carries seven short verses and
+          // at the print's fixed pitch it sat in the upper third with empty
+          // paper under it. Handing the layout no pitch lets it divide the box
+          // by the lines the page actually draws, so the face grows to the
+          // page. Every page that fills its box is unaffected - there the
+          // division lands on the print's own pitch anyway.
+          fixedPitch: widget.page == 1 ? null : pitch,
         );
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
