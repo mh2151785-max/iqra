@@ -338,8 +338,8 @@ class PrayerHero extends StatelessWidget {
           begin: const Alignment(0.6, -1),
           end: const Alignment(-0.4, 1),
           colors: <Color>[
-            Color.lerp(p.heroFill, Colors.white, 0.08)!,
-            Color.lerp(p.heroFill, Colors.black, 0.18)!,
+            _darken(Color.lerp(p.heroFill, Colors.white, 0.08)!),
+            _darken(Color.lerp(p.heroFill, Colors.black, 0.18)!),
           ],
         ),
         borderRadius: flush
@@ -359,6 +359,9 @@ class PrayerHero extends StatelessWidget {
           highlightColor: Colors.white.withAlpha(18),
           child: Stack(
             children: <Widget>[
+              if (harnessHas('C2'))
+                const Positioned.fill(
+                    child: IgnorePointer(child: CardDrift(seconds: 12))),
               if (harnessHas('C'))
                 const Positioned.fill(child: IgnorePointer(child: CardDrift())),
               if (harnessHas('D'))
@@ -439,6 +442,24 @@ class PrayerHero extends StatelessWidget {
                         p: p,
                         metrics: metrics,
                       ),
+                      if (harnessHas('B3'))
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: RingSheen3(
+                              diameter: metrics.diameter,
+                              ink: p.heroInk,
+                            ),
+                          ),
+                        ),
+                      if (harnessHas('B2'))
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: RingSheen2(
+                              diameter: metrics.diameter,
+                              ink: p.heroInk,
+                            ),
+                          ),
+                        ),
                       if (harnessHas('B'))
                         Positioned.fill(
                           child: IgnorePointer(
@@ -1022,13 +1043,57 @@ class IqraPill extends StatelessWidget {
 String? harnessMotion() =>
     kIsWeb ? Uri.base.queryParameters['motion'] : null;
 
-/// True when the `motion` query names this letter, so `?motion=BC` asks for
+/// True when the `motion` query names this treatment, so `?motion=BC` asks for
 /// B and C together on the same card.
-bool harnessHas(String k) => harnessMotion()?.contains(k) ?? false;
+///
+/// A trailing `2` asks for the revised treatment: `BC2` is B2 (the smaller,
+/// crisper head on the arc) with C on its longer loop, and it stays beside
+/// `BC` so the two can be compared frame for frame.
+bool harnessHas(String k) {
+  final String? m = harnessMotion();
+  if (m == null) return false;
+  final bool v2 = m.endsWith('2');
+  final bool v3 = m.endsWith('3');
+  switch (k) {
+    case 'B':
+      return m.contains('B') && !v2 && !v3;
+    case 'B2':
+      return m.contains('B') && v2;
+    case 'B3':
+      return m.contains('B') && v3;
+    case 'C2':
+      return m.contains('C') && v2;
+  }
+  return m.contains(k);
+}
+
+/// Harness only: `?card=1` and `?card=2` push the card's own gradient a step
+/// darker so the owner can compare the three side by side. Nothing is shipped:
+/// with no query the card is exactly the palette's gradient.
+double harnessCardDark() {
+  if (!kIsWeb) return 0;
+  switch (Uri.base.queryParameters['card']) {
+    case '1':
+      return 0.06;
+    case '2':
+      return 0.12;
+  }
+  return 0;
+}
+
+Color _darken(Color c) {
+  final double d = harnessCardDark();
+  return d == 0 ? c : Color.lerp(c, Colors.black, d)!;
+}
 
 class _Loop extends StatefulWidget {
-  const _Loop({required this.child});
+  const _Loop({required this.child, this.seconds = 6});
   final Widget Function(double flow) child;
+
+  /// How long one pass takes. B and C started on the same six seconds, which
+  /// made them land together every time and read as one pulse instead of two
+  /// independent movements; C now runs long enough to drift out of step.
+  final int seconds;
   @override
   State<_Loop> createState() => _LoopState();
 }
@@ -1036,7 +1101,7 @@ class _Loop extends StatefulWidget {
 class _LoopState extends State<_Loop> with SingleTickerProviderStateMixin {
   late final AnimationController _c = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 6),
+    duration: Duration(seconds: widget.seconds),
   )..repeat();
 
   @override
@@ -1117,11 +1182,155 @@ class _SheenPainter extends CustomPainter {
   bool shouldRepaint(_SheenPainter old) => old.flow != flow;
 }
 
-/// The card's own light drifting slowly behind everything.
-class CardDrift extends StatelessWidget {
-  const CardDrift({super.key});
+/// B2: the same travelling light, sized to the arc instead of to the card.
+///
+/// The first version drew a glow up to 14k across (k = the ring's own scale,
+/// stroke 4k) with an 11k blur, so it read as a spot of light sitting on the
+/// screen rather than a highlight riding the ring. The head is now 1.5x the
+/// arc's thickness across, sits exactly on the ring's own radius, and keeps a
+/// short soft edge instead of a cloud.
+class RingSheen2 extends StatelessWidget {
+  const RingSheen2({super.key, required this.diameter, required this.ink});
+  final double diameter;
+  final Color ink;
+
   @override
   Widget build(BuildContext context) => _Loop(
+        child: (double flow) => CustomPaint(
+          painter: _SheenPainter2(flow: flow, ink: ink),
+          size: Size(diameter, diameter),
+        ),
+      );
+}
+
+class _SheenPainter2 extends CustomPainter {
+  const _SheenPainter2({required this.flow, required this.ink});
+  final double flow;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    final double k = size.width / 84.0;
+    // The ring's own radius, from _TaperRing: the head cannot sit off the path
+    // while it is the same expression.
+    final double stroke = 4.0 * k;
+    final double r = size.width / 2 - (1.6 + 3.4) * k / 2 - 1.0 * k;
+    final Rect box = Rect.fromCircle(center: c, radius: r);
+    final double start = -math.pi / 2 + flow * 2 * math.pi;
+    const double sweep = 0.42;
+    canvas.drawArc(
+      box,
+      start,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          startAngle: start,
+          endAngle: start + sweep,
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.34),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(box),
+    );
+    final double breath = (math.sin(flow * 2 * math.pi) + 1) / 2;
+    final Offset head = Offset(
+      c.dx + r * math.cos(start),
+      c.dy + r * math.sin(start),
+    );
+    // 1.5x the stroke across, so the head is a bead of light on the arc and
+    // not a bloom around it.
+    final double headR = stroke * 0.75;
+    canvas.drawCircle(
+      head,
+      headR,
+      Paint()
+        ..color = const Color(0xFFFFF3E6).withValues(alpha: 0.16 + 0.12 * breath)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 0.9 * k),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SheenPainter2 old) => old.flow != flow;
+}
+
+/// B3: the highlight as a comet tail on the arc, not a bead.
+///
+/// B2 shrank the glow to a bead, and at that size it read as a second dot
+/// beside the ring's own head dot ("البقعة بقت كأنها بقعتين"). This version has
+/// no dot of its own at all: a soft streak a sixth of the circle long runs the
+/// path, brightest near its leading edge, and one lap takes sixteen seconds so
+/// it drifts rather than spins.
+class RingSheen3 extends StatelessWidget {
+  const RingSheen3({super.key, required this.diameter, required this.ink});
+  final double diameter;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => _Loop(
+        seconds: 16,
+        child: (double flow) => CustomPaint(
+          painter: _SheenPainter3(flow: flow, ink: ink),
+          size: Size(diameter, diameter),
+        ),
+      );
+}
+
+class _SheenPainter3 extends CustomPainter {
+  const _SheenPainter3({required this.flow, required this.ink});
+  final double flow;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    final double k = size.width / 84.0;
+    final double stroke = 4.0 * k;
+    final double r = size.width / 2 - (1.6 + 3.4) * k / 2 - 1.0 * k;
+    final Rect box = Rect.fromCircle(center: c, radius: r);
+    final double start = -math.pi / 2 + flow * 2 * math.pi;
+    const double sweep = 1.05;
+    canvas.drawArc(
+      box,
+      start,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.1 * k)
+        ..shader = SweepGradient(
+          startAngle: start,
+          endAngle: start + sweep,
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.08),
+            Colors.white.withValues(alpha: 0.24),
+            Colors.white.withValues(alpha: 0.42),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+          stops: const <double>[0.0, 0.22, 0.58, 0.90, 1.0],
+        ).createShader(box),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SheenPainter3 old) => old.flow != flow;
+}
+
+/// The card's own light drifting slowly behind everything.
+class CardDrift extends StatelessWidget {
+  const CardDrift({super.key, this.seconds = 6});
+  final int seconds;
+  @override
+  Widget build(BuildContext context) => _Loop(
+        seconds: seconds,
         child: (double flow) => DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
