@@ -91,6 +91,9 @@ void main() {
     ));
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 1200)));
+    // The screens read their counts and titles from futures; one more pump
+    // rebuilds them, so the shot shows real numbers instead of «…».
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     await tester.runAsync(() async {
       final RenderRepaintBoundary b =

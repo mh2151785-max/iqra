@@ -187,7 +187,10 @@ class PrayerPage extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text('آية صلاة ${next?.slot.ar ?? ''}', style: t.titleLarge),
+                  // The frame names the ayah for the prayer that has just gone,
+              // not the one ahead: at 7:18 it says الفجر while الظهر is next.
+              Text('آية صلاة ${pr.current()?.ar ?? 'الفجر'}',
+                  style: t.titleLarge),
                   const SizedBox(height: 6),
                   Container(
                     width: 34,

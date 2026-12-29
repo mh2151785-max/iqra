@@ -126,8 +126,8 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                           style: IqraPair.title(context)),
                       const Spacer(),
                       Container(
-                        width: 44,
-                        height: 44,
+                        width: 56,
+                        height: 56,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,

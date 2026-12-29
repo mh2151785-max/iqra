@@ -1304,7 +1304,7 @@ class _CategoryCard extends StatelessWidget {
           // six separate blocks instead of one list.
           padding: const EdgeInsets.symmetric(
             horizontal: IqraSpace.s4,
-            vertical: 4,
+            vertical: 10,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1312,13 +1312,13 @@ class _CategoryCard extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Container(
-                    width: 32,
-                    height: 32,
+                    width: 40,
+                    height: 40,
                     decoration: BoxDecoration(
                       color: well,
                       borderRadius: BorderRadius.circular(IqraRadius.rCard),
                     ),
-                    child: Icon(look.$1, size: 17, color: ink),
+                    child: Icon(look.$1, size: 21, color: ink),
                   ),
                   const SizedBox(width: IqraSpace.s4),
                   Expanded(
