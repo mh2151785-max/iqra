@@ -276,6 +276,12 @@ class PrayerPage extends StatelessWidget {
   }
 }
 
+/// The shipped screen's maroon for the prayer that is coming: the name, the
+/// time and the state word of the one row that is less than an hour away.
+/// The palette's warning is an amber, and beside the gold «تكبير» pill on the
+/// same screen it read as a second accent rather than as a warning.
+const Color _kImminent = Color(0xFF8B2E1F);
+
 /// The row's fixed measures, in dp. The time column and the chips are widths,
 /// not minimums: the point of them is that all six rows line up, and a column
 /// that grows with its content lines up only when the content happens to be
@@ -318,6 +324,22 @@ class _PrayerTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final int currentIndex = entries.indexWhere((_PrayerEntry e) => e.isCurrent);
 
+    // Which row takes the navy: the prayer after the red one when there is a
+    // red one, and otherwise the next prayer itself.
+    final DateTime now = PrayerService.instance.now;
+    int redIndex = -1;
+    for (int i = 0; i < entries.length; i++) {
+      final _PrayerEntry e = entries[i];
+      if (!e.slot.isPrayer || e.at == null) continue;
+      final Duration d = now.difference(e.at!);
+      if (d >= const Duration(minutes: -60) && d <= const Duration(minutes: 60)) {
+        redIndex = i;
+      }
+    }
+    final int blueIndex = redIndex >= 0 && redIndex + 1 < entries.length
+        ? redIndex + 1
+        : entries.indexWhere((_PrayerEntry e) => e.isNext);
+
     /// When this row's own window closes: the next slot's time, because a
     /// prayer's window ends where the following one begins. الشروق is the end
     /// of the dawn window itself, so its own time closes it.
@@ -335,6 +357,7 @@ class _PrayerTable extends StatelessWidget {
             at: entries[i].at,
             isCurrent: entries[i].isCurrent,
             isNext: entries[i].isNext,
+            blue: i == blueIndex,
             nextTomorrow: entries[i].nextTomorrow,
             mode: entries[i].mode,
             armed: armed,
@@ -360,6 +383,7 @@ class _PrayerRow extends StatelessWidget {
     required this.at,
     required this.isCurrent,
     required this.isNext,
+    required this.blue,
     required this.nextTomorrow,
     required this.mode,
     this.onMode,
@@ -376,6 +400,11 @@ class _PrayerRow extends StatelessWidget {
   final bool isCurrent;
 
   final bool isNext;
+
+  /// Whether the row takes the navy next-prayer colour. Usually the same row
+  /// as [isNext], but not while the imminent row is inside its red hour: then
+  /// the navy belongs to the prayer after it.
+  final bool blue;
   final bool nextTomorrow;
   final AdhanMode mode;
   final ValueChanged<AdhanMode>? onMode;
@@ -411,9 +440,19 @@ class _PrayerRow extends StatelessWidget {
         !fromAdhan.isNegative &&
         fromAdhan < const Duration(minutes: 10);
 
+    // Past the red hour the row is over, whatever the window says: the shipped
+    // table greys a prayer an hour after its adhan, and the window's own end
+    // (the next prayer's time) left asr reading «لاحقًا» at 4:41 with its adhan
+    // at 2:44.
+    final bool ended = slot.isPrayer &&
+        fromAdhan != null &&
+        fromAdhan > const Duration(minutes: 60);
+
     final color = inRedBand
-        ? p.warning
-        : isNext
+        ? _kImminent
+        : ended
+        ? p.inkTertiary
+        : blue
         ? p.nextMark
         : slot.isPrayer
         ? p.ink
@@ -436,16 +475,11 @@ class _PrayerRow extends StatelessWidget {
     // open, then the one that is over, then the one still ahead.
     final String statusWord = slot == PrayerSlot.sunrise
         ? (passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
-        : atAdhan
+        : inRedBand && !beforeAdhan
         ? 'الآن'
-        // The dash after «لاحقًا» is the shipped table's mark for the one
-        // prayer within the hour: the row is red and the word ends in a rule,
-        // so the nearest prayer is the one the eye lands on first.
         : beforeAdhan
         ? 'لاحقًا —'
-        : isCurrent
-        ? 'الآن'
-        : passed
+        : ended
         ? 'انتهى'
         : 'لاحقًا';
 
@@ -490,7 +524,7 @@ class _PrayerRow extends StatelessWidget {
             // the prayer that is coming, beside its blue name. An ended row is
             // grey, and a window that is actually open says «الآن» in the same
             // red because that is the same sentence, sooner.
-            color: inRedBand ? p.warning : p.inkTertiary,
+            color: inRedBand ? _kImminent : p.inkTertiary,
             fontWeight:
                 (isNext || isCurrent || inRedBand) ? FontWeight.w600 : null,
           ),
@@ -1373,7 +1407,7 @@ class _PrayerAyahCard extends StatelessWidget {
 String adhanModeLabel(AdhanMode m) => switch (m) {
   AdhanMode.silent => Tr.t('صامت'),
   AdhanMode.vibrate => Tr.t('هزاز'),
-  AdhanMode.adhan => Tr.t('تكبير'),
+  AdhanMode.adhan => Tr.t('أذان'),
 };
 
 IconData adhanModeIcon(AdhanMode m) => switch (m) {
@@ -2436,7 +2470,10 @@ class AdhanSoundsCard extends StatefulWidget {
 
   /// How many recordings ship in `res/raw`. The rest of the rows are offered
   /// and selectable, but there is nothing to play yet.
-  static const int bundledRecordings = 4;
+  /// Five, not four: the fifth recording was shipped and was missing from the
+  /// source tree only. It is in res/raw as adhan_5.mp3 now, so the row is a
+  /// choice like the other four rather than a «قريبًا» that never arrives.
+  static const int bundledRecordings = 5;
 
   @override
   State<AdhanSoundsCard> createState() => _AdhanSoundsCardState();

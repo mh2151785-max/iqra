@@ -117,18 +117,6 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(true)
                     }
-                    // The salawat recording, heard before it is chosen. It
-                    // rides the same service as the reminder, so what is heard
-                    // here is exactly what will play at the time.
-                    "previewSalawat" -> {
-                        AdhanService.startSalawat(
-                            this,
-                            PREVIEW_NOTIFICATION_ID,
-                            "صلِّ على النبي",
-                            "اللهم صل على محمد وعلى آل محمد"
-                        )
-                        result.success(true)
-                    }
                     "previewAdhan" -> {
                         val index = call.argument<Int>("index") ?: 0
                         AdhanService.start(this, index)
