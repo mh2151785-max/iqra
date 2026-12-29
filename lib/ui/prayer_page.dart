@@ -296,6 +296,11 @@ const Color _kImminent = Color(0xFF8B2E1F);
 /// not minimums: the point of them is that all six rows line up, and a column
 /// that grows with its content lines up only when the content happens to be
 /// the same length. The name takes what is left and ellipsises.
+/// The gold of the chosen row's speaker in the shipped panel: the app's own
+/// mark colour, sampled off the owner's screenshot. It is an icon, so it needs
+/// 3:1 against the lavender wash (#E2E4F6) and this value measures 3.1:1.
+const Color _kPanelGold = Color(0xFFA87B12);
+
 const double _kTimeColumn = 56;
 
 /// The mode control's own size. It is a capsule, not a rounded rectangle: the
@@ -1566,9 +1571,10 @@ class _BulkModesStrip extends StatelessWidget {
                       child: Text(
                         adhanModeLabel(m),
                         style: t.labelLarge?.copyWith(
-                          color: shared == m
-                              ? (armed ? p.ink : p.warning)
-                              : p.inkSecondary,
+                          // One ink for the chosen word, armed or not: the
+                          // shipped control never turns its selection amber,
+                          // and an amber word here read as a second state.
+                          color: shared == m ? p.ink : p.inkSecondary,
                           fontWeight: shared == m ? FontWeight.w600 : null,
                         ),
                       ),
@@ -1636,16 +1642,26 @@ class _ModeMenu extends StatelessWidget {
             // unarmed state used to tint this edge amber, which left two rows
             // ringed in gold and three grey; the permission itself is said on
             // the alerts screen and in the line under the table.
+            // The shipped capsule is ringed in the brand navy, not in a
+            // hairline: sampled off the owner's own screenshot (image-ac492b11)
+            // the edge is #1F243A and the word and speaker inside it are the
+            // same navy. A grey edge is what made the pill look unpainted
+            // («الكبسولة لسه مش متلونة», 29 December, 22:00).
             border: Border.all(
               color: dimmed
-                  ? p.hairline.withValues(alpha: 0.55)
-                  : p.hairline,
+                  ? p.borderControl.withValues(alpha: 0.55)
+                  : Theme.of(context).colorScheme.primary,
+              width: 1.4,
             ),
           ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: <Widget>[
-              Icon(icon, size: 15, color: p.inkSecondary),
+              Icon(icon,
+                  size: 15,
+                  color: dimmed
+                      ? p.inkTertiary
+                      : Theme.of(context).colorScheme.primary),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -1671,7 +1687,10 @@ class _ModeMenu extends StatelessWidget {
                   border: Border.all(color: p.hairline),
                 ),
                 child: Icon(open ? Icons.expand_less : Icons.expand_more,
-                    size: 15, color: p.inkSecondary),
+                    size: 15,
+                    color: dimmed
+                        ? p.inkTertiary
+                        : Theme.of(context).colorScheme.primary),
               ),
             ],
           ),
@@ -1716,7 +1735,9 @@ class _ModePanel extends StatelessWidget {
       ),
       child: Column(
         children: <Widget>[
-          for (final AdhanMode m in AdhanMode.values)
+          // The shipped panel lists «أذان» first, then «هزاز», then «صامت» -
+          // the enum's own order is the reverse.
+          for (final AdhanMode m in AdhanMode.values.reversed)
             Padding(
               padding: const EdgeInsets.only(bottom: 0),
               child: InkWell(
@@ -1726,7 +1747,12 @@ class _ModePanel extends StatelessWidget {
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   decoration: BoxDecoration(
-                    color: m == current ? p.surface : Colors.transparent,
+                    // The chosen row is a lavender wash, not white: sampled
+                    // #E2E3F5 off the shipped panel, and the palette's own
+                    // primary container is #E2E4F6 - the same colour.
+                    color: m == current
+                        ? Theme.of(context).colorScheme.primaryContainer
+                        : Colors.transparent,
                     borderRadius: BorderRadius.circular(IqraRadius.rSm),
                     border: Border.all(
                       color: m == current ? p.hairline : Colors.transparent,
@@ -1734,17 +1760,29 @@ class _ModePanel extends StatelessWidget {
                   ),
                   child: Row(
                     children: <Widget>[
-                      Icon(adhanModeIcon(m), size: 18, color: p.inkSecondary),
+                      Icon(adhanModeIcon(m),
+                          size: 18,
+                          // The chosen row's speaker is gold in the shipped
+                          // panel; every other row's is grey.
+                          color: m == current
+                              ? _kPanelGold
+                              : p.inkTertiary),
                       const SizedBox(width: 10),
                       Text(
                         adhanModeLabel(m),
                         style: t.bodyMedium?.copyWith(
-                          color: dimmed ? p.inkTertiary : p.ink,
+                          color: m == current
+                              ? p.ink
+                              : (dimmed ? p.inkTertiary : p.inkSecondary),
+                          fontWeight:
+                              m == current ? FontWeight.w600 : FontWeight.w400,
                         ),
                       ),
                       const Spacer(),
                       if (m == current)
-                        Icon(Icons.check, size: 18, color: p.prayerNext),
+                        Icon(Icons.check,
+                            size: 18,
+                            color: Theme.of(context).colorScheme.primary),
                     ],
                   ),
                 ),
