@@ -96,7 +96,7 @@ class AyahShareCard extends StatelessWidget {
               ),
               const SizedBox(height: 11),
               const Text(
-                'إقرأ · تطبيق القرآن الكريم',
+                'اقرأ · تطبيق القرآن الكريم',
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'IBMPlexSansArabic',

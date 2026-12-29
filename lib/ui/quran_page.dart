@@ -2780,6 +2780,34 @@ class AyahHighlightPainter extends CustomPainter {
   /// The mark's colour, already laid on the page's own paper by the caller.
   final Color wash;
 
+  /// Where the ayah medallions sit in the plain text of [spans]: the mushaf
+  /// face draws U+0660-U+0669 as the print's own rosette, so a run of those
+  /// digits is a rosette and its first index is where a mark has to stop. The
+  /// walk is the same one [computeMarkLayout] does over the same list, in one
+  /// place, so the two cannot disagree about where a run begins.
+  List<int> get rosettes {
+    final List<int> out = <int>[];
+    int at = 0;
+    bool inRun = false;
+    for (final InlineSpan sp in spans) {
+      if (sp is! TextSpan) {
+        // A placeholder is one code unit in the plain text.
+        at += 1;
+        inRun = false;
+        continue;
+      }
+      final String text = sp.text ?? '';
+      for (int i = 0; i < text.length; i++) {
+        final int c = text.codeUnitAt(i);
+        final bool digit = c >= 0x0660 && c <= 0x0669;
+        if (digit && !inRun) out.add(at + i);
+        inRun = digit;
+      }
+      at += text.length;
+    }
+    return out;
+  }
+
   /// Room around the words, and the corner radius of the shape.
   ///
   /// The radius is a corner, not a shape: at 14 on a band this tall the mark
@@ -2973,13 +3001,22 @@ class AyahHighlightPainter extends CustomPainter {
     // measured and any shape that touches one is cut back: vertically when the
     // rosette is on another line, sideways when it shares the line.
     final List<Rect> rosetteBoxes = <Rect>[];
-    for (int i = 0; i < text.length; i++) {
-      if (text[i] != '\uFFFC') continue;
-      final List<TextBox> bs = tp.getBoxesForSelection(
-        TextSelection(baseOffset: i, extentOffset: i + 1),
+    // The medallion is the mushaf face's own glyph for U+0660-U+0669, not a
+    // placeholder, so the run of digits is what gets measured: reading
+    // placeholders here found none on any page, and every shape was free to
+    // run through a rosette.
+    for (final int at in rosettes) {
+      var end = at;
+      while (end < text.length &&
+          text.codeUnitAt(end) >= 0x0660 &&
+          text.codeUnitAt(end) <= 0x0669) {
+        end++;
+      }
+      if (end == at) continue;
+      for (final TextBox b in tp.getBoxesForSelection(
+        TextSelection(baseOffset: at, extentOffset: end),
         boxHeightStyle: ui.BoxHeightStyle.tight,
-      );
-      for (final TextBox b in bs) {
+      )) {
         rosetteBoxes.add(Rect.fromLTRB(b.left, b.top, b.right, b.bottom));
       }
     }

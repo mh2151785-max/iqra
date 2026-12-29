@@ -90,6 +90,7 @@ class _HomePageState extends State<HomePage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(
+                                  key: titleKey,
                                   '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}'
                                   '${hd.anchored ? '' : Tr.t(' · محسوب')}',
                                   style: t.bodySmall,

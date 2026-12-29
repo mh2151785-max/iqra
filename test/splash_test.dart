@@ -78,9 +78,11 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isTrue,
         reason: 'the sequence is running');
 
-    // Just past the basmala's stage: everything is in place.
+    // Just past the basmala's stage: everything is in place. The 16 ms is the
+    // frame that carries the clock past its own end - a zero-length pump leaves
+    // the ticker at exactly [SplashStyle.total] with the sequence still running.
     await tester.pump(SplashStyle.total);
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
     expect(_basmalaOpacity(tester), 1);
     expect(tester.binding.hasScheduledFrame, isFalse,
         reason: 'the sequence stops when it is done, it does not idle');

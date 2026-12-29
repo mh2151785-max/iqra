@@ -14,6 +14,12 @@ import 'package:flutter/widgets.dart';
 
 import 'settings.dart';
 
+/// The copyright line: one string for the app and for the manifest, so the
+/// About page and the OS's own record of the app cannot disagree. The year is
+/// written here, not computed: a computed year would change on its own in
+/// January while the manifest's copy stayed behind.
+const String kCopyright = '© 2026 M.Hossam — جميع الحقوق محفوظة';
+
 class Tr {
   Tr._();
 
@@ -111,7 +117,8 @@ class Tr {
 
 
 
-    'إقرأ': 'IQRA',
+    'اقرأ': 'iqra',
+    'عن اقرأ': 'About iqra',
     'متابعة أذكار اليوم': "Continue today's adhkar",
     'صفحة': 'page',
 
@@ -126,7 +133,7 @@ class Tr {
 
     'إصدار جديد متاح الآن': 'A new version is available',
     'حدّث التطبيق لتحصل على آخر التحسينات.': 'Update the app to get the latest improvements.',
-    'الإصدار {v} من إقرأ جاهز للتنزيل. حدّث التطبيق لتحصل على آخر التحسينات.': 'Version {v} of IQRA is ready to download. Update the app to get the latest improvements.',
+    'الإصدار {v} من اقرأ جاهز للتنزيل. حدّث التطبيق لتحصل على آخر التحسينات.': 'Version {v} of iqra is ready to download. Update the app to get the latest improvements.',
     'تنزيل التحديث': 'Download the update',
     'لاحقًا': 'Later',
 

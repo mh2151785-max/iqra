@@ -131,7 +131,7 @@ String composeReport({
   // Arabic-Indic numerals is a build id he has to transliterate before he can
   // compare it with the one I name. Everything else in this body follows his
   // digit preference like every other sentence he sees.
-  b.writeln('إقرأ ${ar(appVersion, latin: true)} (${ar(appBuild, latin: true)})');
+  b.writeln('اقرأ ${ar(appVersion, latin: true)} (${ar(appBuild, latin: true)})');
   b.writeln('الجهاز: ${device.oneLine}');
   if (locale != null) b.writeln('اللغة: $locale');
   if (screen != null) b.writeln('الشاشة: $screen');

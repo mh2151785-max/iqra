@@ -176,6 +176,14 @@ class Settings extends ChangeNotifier {
   }
   set language(String v) => _put('language', v);
 
+  /// Switching the interface language. The choice is stored and the chrome is
+  /// told, because direction and every label hang off it; the mushaf and the
+  /// adhkar do not change, since their text is Arabic in both.
+  Future<void> setLanguage(String v) async {
+    await _p.setString('language', v);
+    notifyListeners();
+  }
+
   // English chrome counts in Latin digits whatever the Arabic setting says:
   // an English screen that prints «٣٣» is half a translation.
   bool get latinDigits => language == 'en' || (_p.getBool('latinDigits') ?? false);

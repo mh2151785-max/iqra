@@ -173,6 +173,14 @@ class Hifz extends ChangeNotifier {
 
   DateTime get today => hifzDateOnly(clock());
 
+  /// Drops the record held in memory so the next [init] reads the store again.
+  /// For tests that reload from a store they just rewrote; nothing in the app
+  /// calls it.
+  void debugForgetInMemory() {
+    items = const <HifzItem>[];
+    _loaded = false;
+  }
+
   Future<void> init() async {
     if (_loaded) return;
     final prefs = await SharedPreferences.getInstance();

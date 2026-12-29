@@ -27,6 +27,10 @@ class WelcomeMetrics {
   /// The diameter of one page dot.
   static const double dot = 8;
 
+  /// The width of the dot for the page you are on: a pill, not a dot, so the
+  /// current page reads at a glance and the others stay quiet.
+  static const double dotActive = 18;
+
   const WelcomeMetrics._();
 
   static const double gutter = IqraSpace.s7;
@@ -391,7 +395,7 @@ class _Dots extends StatelessWidget {
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
           margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: here ? 18 : 6,
+          width: here ? WelcomeMetrics.dotActive : 6,
           height: 6,
           decoration: BoxDecoration(
             color: here ? on : off,

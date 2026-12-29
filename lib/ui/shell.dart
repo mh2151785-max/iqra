@@ -14,6 +14,10 @@ import 'more_page.dart';
 import 'prayer_page.dart';
 import 'quran_page.dart';
 
+/// The home header's first line, the date: the key a frame test uses to find
+/// the page it is looking at, since the header is what every home frame shares.
+const Key titleKey = ValueKey<String>('homeTitle');
+
 class RootShell extends StatefulWidget {
   const RootShell({super.key});
   static final List<GlobalKey<NavigatorState>> navKeys =

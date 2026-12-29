@@ -109,8 +109,8 @@ void main() {
       final ui.Image im = await b.toImage(pixelRatio: 2);
       return im;
     }) as ui.Image;
-    final ByteData? raw =
-        await tester.runAsync(() => img2.toByteData(format: ui.ImageByteFormat.rawRgba));
+    final ByteData? raw = await tester.runAsync<ByteData?>(
+        () => img2.toByteData(format: ui.ImageByteFormat.rawRgba));
     final Uint8List px = raw!.buffer.asUint8List();
     int count = 0;
     for (int i = 0; i + 3 < px.length; i += 4) {

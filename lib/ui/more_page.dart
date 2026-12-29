@@ -129,7 +129,7 @@ class MorePage extends StatelessWidget {
             _row(
               context,
               Icons.info_outline,
-              Tr.t('عن إقرأ'),
+              Tr.t('عن اقرأ'),
               () => _push(context, const AboutPage()),
             ),
             _row(
@@ -1000,21 +1000,9 @@ class _CopyrightLine extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         spacing: 4,
         children: <Widget>[
-          // The year is a date, not an identifier: it follows the digit
-          // preference like every other date in the app.
-          Text(
-            // Latin, not Arabic-Indic: a year that describes the app is
-            // written the way the version and the build number are, which is
-            // the boundary he set - Latin for the app, Arabic-Indic for the
-            // content. Content numbers (page, ayah, dhikr count) stay as they
-            // are.
-            '© ${DateTime.now().year} M.Hossam —',
-            style: style,
-          ),
-          Directionality(
-            textDirection: TextDirection.rtl,
-            child: Text(Tr.t('جميع الحقوق محفوظة'), style: style),
-          ),
+          // The notice as one string, the same one the manifest declares: the
+          // About page and the OS must not print two versions of the same line.
+          Text(kCopyright, style: style),
         ],
       ),
     );
@@ -1064,7 +1052,7 @@ class _AboutPageState extends State<AboutPage> {
       Tr.t('ولا تنسَني من دعوةٍ صادقة؛ فربَّ دعوةٍ بظهر الغيب تُغيّر كل شيء.'),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('عن إقرأ')),
+      appBar: AppBar(title: const Text('عن اقرأ')),
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // One screen, no scrolling. The dedication is the centre of this
@@ -1098,7 +1086,7 @@ class _AboutPageState extends State<AboutPage> {
                       filterQuality: FilterQuality.high,
                     ),
                     SizedBox(height: roomy ? 4 : 2),
-                    Text('إقرأ', style: t.headlineSmall),
+                    Text('اقرأ', style: t.headlineSmall),
                     Text(_version ?? ' ', style: t.bodySmall),
                   ],
                 ),
@@ -1297,8 +1285,8 @@ class _VersionFooterState extends State<_VersionFooter> {
     return Text(
       // No version yet is said by leaving it out, never by inventing one.
       version.isEmpty
-          ? 'إقرأ · جميع الحقوق محفوظة'
-          : 'إقرأ ${ar(version, latin: true)} · جميع الحقوق محفوظة',
+          ? kCopyright
+          : 'اقرأ ${ar(version, latin: true)} · $kCopyright',
       style: t.bodySmall?.copyWith(color: p.inkTertiary),
       textAlign: TextAlign.center,
       maxLines: 1,

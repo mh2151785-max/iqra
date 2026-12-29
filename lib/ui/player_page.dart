@@ -492,4 +492,10 @@ class _PlayerPageState extends State<PlayerPage> {
 /// text size: past this the mini player's own line is clipped by its bar.
 abstract final class IqraLayout {
   static const double miniPlayerMaxScale = 1.3;
+
+  /// Where the compact bar stops trying to keep the time beside the name: past
+  /// this text scale the name gets two lines of its own and the time moves to
+  /// a row underneath, because at this size the two cannot share a row without
+  /// one of them clipping.
+  static const double miniPlayerStackScale = 1.16;
 }

@@ -34,8 +34,17 @@ import '../core/settings.dart';
 import 'shell.dart';
 import 'welcome_page.dart';
 
+/// The launch screen's two grounds: the navy the owner picked, and the app's
+/// own canvas, kept so the same layout can be looked at on paper without a
+/// second copy of the sequence.
+enum SplashVariant { navy, paper }
+
 class SplashStyle {
   const SplashStyle._();
+
+  /// The ground the app ships with. A variant is chosen here, not per call, so
+  /// the launch window in colors.xml and the first frame keep agreeing.
+  static const SplashVariant variant = SplashVariant.navy;
 
   /// The launch screen's words, in one place for the same reason the
   /// walkthrough's copy is: swapping them is a one-line change.
@@ -100,11 +109,19 @@ class SplashStyle {
 }
 
 class SplashPage extends StatefulWidget {
-  const SplashPage({super.key, this.animate = true});
+  const SplashPage({
+    super.key,
+    this.animate = true,
+    this.variant = SplashStyle.variant,
+  });
 
   /// False in a frame harness that wants the finished screen without waiting,
   /// and in tests that hold the layout rather than the timing.
   final bool animate;
+
+  /// The ground this screen is drawn on. The sequence is the same on both; only
+  /// the paper it is set on changes.
+  final SplashVariant variant;
 
   @override
   State<SplashPage> createState() => _SplashPageState();
@@ -154,9 +171,14 @@ class _SplashPageState extends State<SplashPage>
 
   @override
   Widget build(BuildContext context) {
-    const Color ground = IqraLightColors.ink;
-    const Color gold = IqraPageColors.goldNight;
-    const Color basmala = IqraDarkColors.ink;
+    final bool navy = widget.variant == SplashVariant.navy;
+    // On the navy the light is the point, so the words are gold and the
+    // basmala is the night ink; on paper the same marks are the page's own gold
+    // and the page's own ink, and there is no lift behind them.
+    final Color ground = navy ? IqraLightColors.ink : IqraLightColors.bg;
+    final Color gold =
+        navy ? IqraPageColors.goldNight : IqraPageColors.gold(false);
+    final Color basmala = navy ? IqraDarkColors.ink : IqraLightColors.ink;
     // The lift behind the mark: the top of the radial the screen has always had.
     const Color lift = Color(0xFF232A4E);
 
@@ -192,7 +214,7 @@ class _SplashPageState extends State<SplashPage>
               0.08 * math.sin(math.pi * dot.clamp(0.0, 1.0));
 
           return DecoratedBox(
-            decoration: const BoxDecoration(color: ground),
+            decoration: BoxDecoration(color: ground),
             child: Stack(
               fit: StackFit.expand,
               children: <Widget>[
@@ -205,17 +227,18 @@ class _SplashPageState extends State<SplashPage>
                 // than by fading a layer over it: at 0 the gradient is navy into
                 // navy, which is the flat screen the OS draws, and at 1 it is the
                 // approved gradient to the byte - no second layer to composite.
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: RadialGradient(
-                      radius: 0.75,
-                      colors: <Color>[
-                        Color.lerp(ground, lift, glow)!,
-                        ground,
-                      ],
+                if (navy)
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        radius: 0.75,
+                        colors: <Color>[
+                          Color.lerp(ground, lift, glow)!,
+                          ground,
+                        ],
+                      ),
                     ),
                   ),
-                ),
                 Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -276,34 +299,45 @@ class _SplashPageState extends State<SplashPage>
                       // them, so each can rise and fade on its own. The lead-in
                       // is the same amount the tracking used to put after the
                       // last glyph, put back on the start.
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Padding(
-                          padding: const EdgeInsetsDirectional.only(
-                              start: SplashStyle.leadIn),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: <Widget>[
-                              for (int i = 0;
-                                  i < SplashStyle.name.length;
-                                  i++) ...<Widget>[
-                                if (i > 0)
-                                  const SizedBox(width: SplashStyle.tracking),
-                                _Letter(
-                                  letter: SplashStyle.name[i],
-                                  gold: gold,
-                                  progress: _stage(
-                                    SplashStyle.wordFrom +
-                                        i * SplashStyle.letterStep,
-                                    SplashStyle.wordTo,
-                                    Curves.easeOut,
+                      // The word is set one glyph at a time so each can rise on
+                      // its own; the lead-in is the amount the tracking used to
+                      // put after the last letter, put back on the start. On
+                      // paper it is one run of the same face, because no
+                      // sequence runs on that ground.
+                      if (navy)
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(
+                                start: SplashStyle.leadIn),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: <Widget>[
+                                for (int i = 0;
+                                    i < SplashStyle.name.length;
+                                    i++) ...<Widget>[
+                                  if (i > 0)
+                                    const SizedBox(width: SplashStyle.tracking),
+                                  _Letter(
+                                    letter: SplashStyle.name[i],
+                                    gold: gold,
+                                    progress: _stage(
+                                      SplashStyle.wordFrom +
+                                          i * SplashStyle.letterStep,
+                                      SplashStyle.wordTo,
+                                      Curves.easeOut,
+                                    ),
                                   ),
-                                ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
+                        )
+                      else
+                        Text(
+                          SplashStyle.name,
+                          style: _wordmarkStyle(gold),
                         ),
-                      ),
                       const SizedBox(height: IqraSpace.s7),
                       // 1 dp of gold broken by a diamond, narrower than the
                       // basmala below it so it reads as a divider between two
@@ -368,23 +402,24 @@ class _Letter extends StatelessWidget {
       opacity: progress,
       child: Transform.translate(
         offset: Offset(0, 8 * (1 - progress)),
-        child: Text(
-          letter,
-          style: IqraType.hero
-              .style(color: gold, family: IqraFonts.wordmark)
-              .copyWith(
-                fontSize: SplashStyle.wordmarkSize,
-                fontWeight: FontWeight.w500,
-                fontVariations: const <FontVariation>[
-                  FontVariation('wght', SplashStyle.wordmarkWeight),
-                ],
-                letterSpacing: 0,
-              ),
-        ),
+        child: Text(letter, style: _wordmarkStyle(gold)),
       ),
     );
   }
 }
+
+/// The wordmark's own style: the face the owner chose, at the size that puts
+/// its cap at the height of the approved frame, in the ground's gold.
+TextStyle _wordmarkStyle(Color gold) => IqraType.hero
+    .style(color: gold, family: IqraFonts.wordmark)
+    .copyWith(
+      fontSize: SplashStyle.wordmarkSize,
+      fontWeight: FontWeight.w500,
+      fontVariations: const <FontVariation>[
+        FontVariation('wght', SplashStyle.wordmarkWeight),
+      ],
+      letterSpacing: 0,
+    );
 
 /// The rule under the wordmark: a 1 dp gold hairline with a small diamond set
 /// in its middle. Drawn rather than composed from boxes so the diamond and the

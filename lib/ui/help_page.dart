@@ -128,7 +128,7 @@ class HelpPage extends StatelessWidget {
       city: s.cityName,
     );
     final ReportOutcome outcome = await sendReport(
-      subject: 'بلاغ عن مشكلة — إقرأ ${AppVersion.name} (${AppVersion.code})',
+      subject: 'بلاغ عن مشكلة — اقرأ ${AppVersion.name} (${AppVersion.code})',
       body: body,
     );
     if (!context.mounted) return;

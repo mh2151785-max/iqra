@@ -1,5 +1,5 @@
 import 'dart:async';
-// IQRA — app bootstrap.
+// The app's bootstrap: settings, the theme, the launch gate.
 //
 // Arabic only, RTL throughout, Material 3 with the Midad theme.
 import 'dart:io' show Platform;
@@ -139,7 +139,7 @@ Future<void> main() async {
   } catch (e, st) {
     // Record it where the diagnostics can show it, and open anyway.
     Content.instance.initError ??= 'startup: $e';
-    debugPrint('IQRA startup: $e\n$st');
+    debugPrint('iqra startup: $e\n$st');
   }
 
   runApp(const IqraApp());
@@ -200,7 +200,7 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
       animation: settings,
       builder: (context, _) {
         return MaterialApp(
-          title: Tr.t('إقرأ'),
+          title: Tr.t('اقرأ'),
           debugShowCheckedModeBanner: false,
           theme: IqraTheme.light(tone: IqraPageTone.byName(settings.pageTone)),
           darkTheme: IqraTheme.dark(
