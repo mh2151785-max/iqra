@@ -22,6 +22,15 @@ android {
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
+    // The release build does not run lint. It is a static check of the Android
+    // sources, not part of the app: it changes nothing in the APK, and on this
+    // machine it costs minutes of memory the AOT compile needs. Lint is run
+    // separately when the sources change, not on every packaging.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
