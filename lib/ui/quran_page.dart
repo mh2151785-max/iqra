@@ -3844,14 +3844,14 @@ class _PageFrameState extends State<_PageFrame> {
       highlightAyah: widget.highlightAyah,
       highlightColor: highlightWash(context, tone),
       markerSize: base == null ? null : (base.fontSize ?? 17) * 1.15,
-      // The print's own lines, when the page's division is loaded: the page is
-      // then drawn line by line instead of wrapped, so every page breaks where
-      // the book breaks.
-      // Off: the print's division is not the video's. The published app wraps
-      // its text, and its lines fall where its face and size put them - the
-      // page-129 frame ends line 3 at «قُلْ سِيرُوا۟», one word past the print's
-      // own line 3. The data stays for reference; the page does not draw it.
-      print: null,
+      // The print's own lines: the page is drawn line by line instead of
+      // wrapped, so every page breaks where the book breaks. This was switched
+      // off on the strength of one video frame; the owner's ruling is that the
+      // division is data, not a calculation - a wrap can only ever land on the
+      // print's lines at one screen size, and the page is fifteen lines on
+      // every phone. Wrapping stays as the fallback for a page whose division
+      // is not loaded yet.
+      print: PageLines.instance.of(widget.page),
     );
   }
 

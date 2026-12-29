@@ -148,6 +148,9 @@ void main() {
     // Page 26, the page the owner's own frame shows, so the two can be
     // measured line for line at the same size.
     await shoot(tester, 'mushaf26', const ReaderPage(page: 26));
+    // The worst page of the whole mushaf: twenty-one wrapped lines where the
+    // print sets fifteen.
+    await shoot(tester, 'mushaf565', const ReaderPage(page: 565));
     await shoot(tester, 'mushaf_fatiha', const ReaderPage(surah: 1));
     await shoot(tester, 'mushaf352', const ReaderPage(page: 352));
     // The same page with its chrome showing: the header names the surah, its
