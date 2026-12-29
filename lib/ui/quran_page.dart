@@ -417,6 +417,15 @@ const double _kPageSideMarginShare = 0.042;
 /// which is why fifteen lines would not fit the printed page's proportion.
 const double _kPageGlyphShare = 0.037;
 
+/// The longest line of the 604 pages of the print, in px, and the size it was
+/// measured at. Every other line in the book is shorter, so the face that makes
+/// this one fill the column exactly is the face at which nothing wraps.
+const double kPrintWidestLinePx = 576.5;
+const double kPrintWidestLineRef = 20;
+
+/// The print's leading over its face, measured on its own page: 2.58.
+const double kPrintPitchOverGlyph = 2.58;
+
 /// The pitch between the start of one line and the start of the next, measured
 /// on the video's own frame: fifteen line starts from y=85 to y=1004, so 65.5
 /// px of 540. With the glyph above it sets the page's fifteen lines where the
@@ -2489,9 +2498,16 @@ class MushafPageLayout {
       this.topGap = 0,
       this.gapAfterBand = false,
       this.lines = 0,
-      this.capacity = 0});
+      this.capacity = 0,
+      this.needed = 0});
   final TextStyle style;
   final double topPad;
+
+  /// The height the page's own content needs, in dp, when it is drawn from the
+  /// print's division: the bands and basmalas plus fifteen lines at the print's
+  /// pitch. The page is centred in whatever box it gets, and this is what the
+  /// centring measures against.
+  final double needed;
 
   /// How much of the content box the drawn block uses, 0..1.
   final double fill;
@@ -2591,6 +2607,10 @@ MushafPageLayout mushafPageLayout({
   /// it is the box over the number of lines, one number for every page, and
   /// the glyph is sized to fit inside it rather than the pitch to the glyph.
   int? printLines,
+  /// The print's line pitch, handed in when the caller has already set the
+  /// face from the widest line in the book. With it the pitch is not derived
+  /// from the box at all: it is 2.58 faces, the print's own ratio.
+  double? printPitch,
 }) {
   final double size = base.fontSize ?? IqraMushafType.mushafFit.size;
   final double nominal = size * (base.height ?? 1.9);
@@ -2662,36 +2682,39 @@ MushafPageLayout mushafPageLayout({
     // the same book cannot disagree about their leading.
     // A hair of paper under the last line: the print leaves one, and a line
     // whose descenders sit on the edge reads as cut even when it is whole.
-    final double printPitch = (height - fixed - 12) / printLines;
-    // The glyph fits the line, not the other way round. 1.35 is the print's
-    // own floor of leading over glyph size; a face that would cross it is
-    // brought down until it does not.
-    double size =
-        math.min(base.fontSize ?? printPitch / 1.9, printPitch / 1.35);
-    // If the print's fifteen lines do not fit the width at this face, they wrap
-    // into more than fifteen, and the page no longer ends where the print ends.
-    // The face comes down until the page's own lines are the print's lines.
-    if (lines > printLines) {
-      // The face comes down until the page's own lines are the print's lines.
-      // Half this correction was tried and the widest pages still overflowed;
-      // a full one leaves the block a line short on the pages that were only
-      // just over, which is the paper still showing at the foot.
-      size = size * (printLines / lines);
+    final double pitch = printPitch ?? (height - fixed - 12) / printLines;
+    double size = base.fontSize ?? pitch / 1.35;
+    if (printPitch == null) {
+      // The glyph fits the line, not the other way round. 1.35 is the print's
+      // own floor of leading over glyph size; a face that would cross it is
+      // brought down until it does not.
+      size = math.min(size, pitch / 1.35);
+      // If the print's fifteen lines do not fit the width at this face, they
+      // wrap into more than fifteen, and the page no longer ends where the
+      // print ends. The face comes down until the page's own lines are the
+      // print's lines.
+      if (lines > printLines) size = size * (printLines / lines);
     }
+    // The page's own height: what the bands and basmalas take, the fifteen
+    // lines at the print's pitch, and the hair of paper the print leaves under
+    // the last line. The page is this tall on every phone, and it is centred
+    // in the frame rather than stretched to it.
+    final double needed = fixed + printLines * pitch + 12;
     final TextStyle printStyle = base.copyWith(
       fontSize: size,
-      height: size <= 0 ? 1.9 : printPitch / size,
+      height: size <= 0 ? 1.9 : pitch / size,
     );
     return MushafPageLayout(
       printStyle,
       0,
-      overflow: false,
-      overflowBy: 0,
-      fill: ((fixed + printLines * printPitch) / height).clamp(0.0, 1.0),
+      overflow: needed > height,
+      overflowBy: math.max(0, needed - height),
+      fill: (needed / height).clamp(0.0, 1.0),
       topGap: 0,
       gapAfterBand: false,
       lines: printLines.toDouble(),
       capacity: printLines,
+      needed: needed,
     );
   }
   // Two bounds, both from the print. The upper bound is what keeps a short page
@@ -3780,10 +3803,20 @@ class _PageFrameState extends State<_PageFrame> {
         // The chosen size scales the printed face: the smallest step is the
         // printed page's own face, and the four larger ones grow it. Without
         // this the size selector moved a number and nothing on the page.
-        final double faceSize = MediaQuery.sizeOf(context).width *
-            _kPageGlyphShare *
-            (IqraMushafText.steps[Settings.instance.mushafStep].size /
-                IqraMushafText.steps.first.size);
+        final bool printed = PageLines.instance.of(widget.page) != null;
+        final double stepScale =
+            IqraMushafText.steps[Settings.instance.mushafStep].size /
+                IqraMushafText.steps.first.size;
+        // A page drawn from the print's own division takes its face from the
+        // widest line in the book, not from a share of the screen: at 20 the
+        // longest line of the 604 pages measures 576.5 px, so the size that
+        // fills this column exactly is the size at which no line anywhere can
+        // wrap into a sixteenth. The pitch is the print's 2.58 faces and the
+        // page is fifteen of them, so the block is the same height on every
+        // page and the page is centred in the frame instead of stretched to it.
+        double faceSize = printed
+            ? kPrintWidestLineRef * c.maxWidth / kPrintWidestLinePx
+            : MediaQuery.sizeOf(context).width * _kPageGlyphShare * stepScale;
         final TextStyle fitted = IqraMushafText
             .fittedFor(c.maxWidth,
                 step: Settings.instance.mushafStep, color: tone.ink)
@@ -3811,17 +3844,38 @@ class _PageFrameState extends State<_PageFrame> {
         final ShortPagePlacement place = widget.page == 1
             ? shortPagePlacement
             : ShortPagePlacement.top;
-        final MushafPageLayout layout = mushafPageLayout(
+        MushafPageLayout layout = mushafPageLayout(
           sections: sections,
           base: base,
           width: c.maxWidth,
           height: c.maxHeight,
           scaler: MediaQuery.textScalerOf(context),
           placement: place,
-          // The print's page is fifteen lines: the pitch is the box over
-          // fifteen, for every page, at every size.
-          printLines: PageLines.instance.of(widget.page) == null ? null : 15,
+          // The print's page is fifteen lines at the print's own pitch.
+          printLines: printed ? 15 : null,
+          printPitch: printed ? kPrintPitchOverGlyph * faceSize : null,
         );
+        // A screen shorter than the page takes the page down as one piece: the
+        // face and the pitch scale by the same factor, so the page keeps its
+        // proportion and still shows fifteen whole lines.
+        if (printed && layout.overflow && layout.needed > 0) {
+          final double k = c.maxHeight / layout.needed;
+          faceSize = faceSize * k;
+          final TextStyle shrunk = fitted.copyWith(fontSize: faceSize);
+          final TextStyle shrunkBase = shrunk.copyWith(
+            height: faceSize <= 0 ? 1.9 : (kPrintPitchOverGlyph * faceSize) / faceSize,
+          );
+          layout = mushafPageLayout(
+            sections: _sections(context, tone, shrunkBase),
+            base: shrunkBase,
+            width: c.maxWidth,
+            height: c.maxHeight,
+            scaler: MediaQuery.textScalerOf(context),
+            placement: place,
+            printLines: 15,
+            printPitch: kPrintPitchOverGlyph * faceSize,
+          );
+        }
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
           final Widget gap = SizedBox(height: layout.topGap);
@@ -3831,9 +3885,15 @@ class _PageFrameState extends State<_PageFrame> {
             flow.insert(0, gap);
           }
         }
+        // The page sits in the middle of the frame: equal paper above and
+        // below, which is where the printed page sits on a screen taller than
+        // the page itself.
+        final double topPad = layout.needed > 0
+            ? math.max(layout.topPad, (c.maxHeight - layout.needed) / 2)
+            : layout.topPad;
         final Widget page = ClipRect(
           child: Padding(
-            padding: EdgeInsets.only(top: layout.topPad),
+            padding: EdgeInsets.only(top: topPad),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: flow,
