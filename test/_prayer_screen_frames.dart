@@ -71,8 +71,11 @@ void main() {
     Directory(_out).createSync(recursive: true);
   });
 
-  testWidgets('prayer screen closed and open', (WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 2340);
+  testWidgets('prayer screen whole, one frame', (WidgetTester tester) async {
+    // The whole page in one frame: the hero card, the strip, all six rows and
+    // the cards under the table. A dragged frame cut the hero, and a cut hero
+    // is a comparison nobody can make.
+    tester.view.physicalSize = const Size(1080, 3100);
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     final GlobalKey key = GlobalKey();
@@ -90,26 +93,7 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump(const Duration(milliseconds: 200));
 
-    // Bring the strip and the whole table into the frame.
-    await tester.drag(find.byType(ListView).first, const Offset(0, -170));
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.runAsync(() => _shot(key, 'closed'));
-
-    // The pill on الظهر, tapped the way a person taps it.
-    final Finder pill = find.descendant(
-      of: find.byKey(const ValueKey<String>('prayer-row-dhuhr')),
-      matching: find.byKey(const ValueKey<String>('prayer-state-dhuhr')),
-    );
-    expect(pill, findsOneWidget);
-    await tester.tap(pill);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.runAsync(() => _shot(key, 'open'));
+    await tester.runAsync(() => _shot(key, 'full'));
 
     PrayerService.instance.disposeTicker();
   });

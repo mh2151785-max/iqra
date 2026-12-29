@@ -494,8 +494,14 @@ class _PrayerRow extends StatelessWidget {
     // while the prayer is still ahead, «انتهى» once its window is behind the
     // clock. One dropdown pill replaced the three chips, so the state has to
     // be said somewhere, and this is where the shipped design puts it.
+    // One state per row, and it is one word. The row used to say «• الآن» on
+    // the name's line and «لاحقًا» under it at the same time, which is two
+    // answers to one question. The order is the clock's: the window that is
+    // open, then the one that is over, then the one still ahead.
     final String statusWord = slot == PrayerSlot.sunrise
         ? (passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
+        : isCurrent
+        ? 'الآن'
         : passed
         ? 'انتهى'
         : 'لاحقًا';
@@ -518,18 +524,6 @@ class _PrayerRow extends StatelessWidget {
       ),
           ),
         ),
-        if (isCurrent) ...<Widget>[
-          const SizedBox(width: 6),
-          Text(
-            '• الآن',
-            maxLines: 1,
-            softWrap: false,
-            style: t.bodySmall?.copyWith(
-              color: p.currentMark,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
       ],
     );
 
@@ -549,7 +543,12 @@ class _PrayerRow extends StatelessWidget {
           style: t.labelSmall?.copyWith(
             fontSize: 11,
             height: 1.1,
-            color: passed ? p.inkTertiary : p.inkSecondary,
+            color: isCurrent
+                ? p.currentMark
+                : passed
+                ? p.inkTertiary
+                : p.inkSecondary,
+            fontWeight: isCurrent ? FontWeight.w600 : null,
           ),
         ),
       ],
