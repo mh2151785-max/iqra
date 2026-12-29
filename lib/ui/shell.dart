@@ -37,7 +37,9 @@ class _RootShellState extends State<RootShell> {
     // Neither a flame nor a seated figure: the first said nothing about dhikr,
     // the second read as a yoga posture. Quotation marks are the one glyph that
     // says "words said" without borrowing the book two tabs away.
-    <Object>['الأذكار', Icons.format_quote_outlined, Icons.format_quote],
+    // Beads, not a quotation mark: he read the quote glyph as a yoga mark and
+            // asked for something that belongs in a Muslim app.
+            <Object>['الأذكار', Icons.blur_on_outlined, Icons.blur_on],
     <Object>['المزيد', Icons.more_horiz, Icons.more_horiz],
   ];
 

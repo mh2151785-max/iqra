@@ -305,7 +305,7 @@ class _HomePageState extends State<HomePage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
                           Icon(
-                            Icons.format_quote_outlined,
+                            Icons.blur_on_outlined,
                             color: p.onAccentContainer,
                           ),
                           const SizedBox(height: IqraSpace.s3),
