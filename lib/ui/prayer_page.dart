@@ -2480,9 +2480,8 @@ class AdhanSoundsCard extends StatefulWidget {
 
   /// How many recordings ship in `res/raw`. The rest of the rows are offered
   /// and selectable, but there is nothing to play yet.
-  /// Five, not four: the fifth recording was shipped and was missing from the
-  /// source tree only. It is in res/raw as adhan_5.mp3 now, so the row is a
-  /// choice like the other four rather than a «قريبًا» that never arrives.
+  /// Five, not four: every row is a choice with a recording behind it, so none
+  /// of them reads «قريبًا».
   static const int bundledRecordings = 5;
 
   @override

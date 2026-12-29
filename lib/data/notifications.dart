@@ -751,8 +751,8 @@ Future<void> reschedule({int days = 30}) async {
   /// Its own switch: off means nothing is written down, so no alarm from an
   /// earlier schedule can fire behind his back. The text is the owner's own
   /// wording, given on 27 December - «صلِّ على النبي» over «اللهم صل على محمد
-  /// وعلى آل محمد» - and the recording is his file
-  /// (android/app/src/main/res/raw/salawat.mp3). It does not go through Tr: it
+  /// وعلى آل محمد» - and it plays the bundled recording. It does not go
+  /// through Tr: it
   /// is dhikr, and dhikr stays Arabic in both languages, like the adhkar.
   Future<List<Map<String, Object>>> _salawatPayload({
     required DateTime now,

@@ -9,7 +9,7 @@
 //
 // The wording is the owner's: «صلِّ على النبي» over «اللهم صل على محمد وعلى آل
 // محمد» in the notification, the Bukhari form on the screen, and the recording
-// is his own file (android/app/src/main/res/raw/salawat.mp3).
+// plays the bundled recording.
 import 'dart:async';
 
 import 'package:flutter/material.dart';
