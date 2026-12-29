@@ -1081,21 +1081,36 @@ bool harnessHas(String k) {
 /// the adhkar tab, the dotted disc on the cards): a real bead loop says
 /// «مسبحة» where a quotation mark says «words».
 class MisbahaIcon extends StatelessWidget {
-  const MisbahaIcon({super.key, required this.size, required this.color});
+  const MisbahaIcon({
+    super.key,
+    required this.size,
+    required this.color,
+    this.medallion = false,
+  });
   final double size;
   final Color color;
+
+  /// The walkthrough's medallion, where the icon is drawn at 60 and not at 23.
+  ///
+  /// The loop is untouched - the same eight beads and the same imam bead - and
+  /// only the tassel changes: a hairline instead of the set's 1.6, longer, and
+  /// starting below the imam bead with a gap instead of growing out of it. At
+  /// 23 the two touch and read as a bead with a tail, which is right; at 60 the
+  /// same drawing reads as one lump, which is not.
+  final bool medallion;
 
   @override
   Widget build(BuildContext context) => SizedBox(
         width: size,
         height: size,
-        child: CustomPaint(painter: _MisbahaPainter(color)),
+        child: CustomPaint(painter: _MisbahaPainter(color, medallion)),
       );
 }
 
 class _MisbahaPainter extends CustomPainter {
-  const _MisbahaPainter(this.color);
+  const _MisbahaPainter(this.color, this.medallion);
   final Color color;
+  final bool medallion;
 
   // The plate's own centres, on its 24 grid.
   static const List<List<double>> _beads = <List<double>>[
@@ -1114,22 +1129,85 @@ class _MisbahaPainter extends CustomPainter {
     final Paint line = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.6 * k
+      ..strokeWidth = (medallion ? 1.05 : 1.6) * k
       ..strokeCap = StrokeCap.round
       ..isAntiAlias = true;
     for (final List<double> b in _beads) {
       canvas.drawCircle(Offset(b[0] * k, b[1] * k), 1.55 * k, fill);
     }
     canvas.drawCircle(Offset(18.6 * k, 12.4 * k), 2.2 * k, fill);
-    final Path tassel = Path()
-      ..moveTo(18.6 * k, 14.6 * k)
-      ..cubicTo(18.6 * k, 16.2 * k, 17.2 * k, 16.6 * k, 17.2 * k, 18.0 * k);
-    canvas.drawPath(tassel, line);
-    canvas.drawLine(Offset(17.2 * k, 19.4 * k), Offset(19.1 * k, 19.4 * k), line);
+    if (medallion) {
+      // Clear of the imam bead (its edge sits at 14.6) and longer, so the
+      // tassel reads as a cord and not as part of the bead.
+      final Path tassel = Path()
+        ..moveTo(18.6 * k, 15.4 * k)
+        ..cubicTo(18.6 * k, 17.0 * k, 17.3 * k, 17.5 * k, 17.3 * k, 19.0 * k);
+      canvas.drawPath(tassel, line);
+      canvas.drawLine(
+          Offset(17.35 * k, 20.4 * k), Offset(19.3 * k, 20.4 * k), line);
+    } else {
+      final Path tassel = Path()
+        ..moveTo(18.6 * k, 14.6 * k)
+        ..cubicTo(18.6 * k, 16.2 * k, 17.2 * k, 16.6 * k, 17.2 * k, 18.0 * k);
+      canvas.drawPath(tassel, line);
+      canvas.drawLine(
+          Offset(17.2 * k, 19.4 * k), Offset(19.1 * k, 19.4 * k), line);
+    }
   }
 
   @override
-  bool shouldRepaint(_MisbahaPainter old) => old.color != color;
+  bool shouldRepaint(_MisbahaPainter old) =>
+      old.color != color || old.medallion != medallion;
+}
+
+/// The prayer mark: a mihrab, two nested arches on a floor line. The owner's
+/// pick on 30 December from four candidates, and drawn to his own plate.
+class MihrabIcon extends StatelessWidget {
+  const MihrabIcon({super.key, required this.size, required this.color});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _MihrabPainter(color)),
+      );
+}
+
+class _MihrabPainter extends CustomPainter {
+  const _MihrabPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final double k = size.width / 24.0;
+    final Paint p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6 * k
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..isAntiAlias = true;
+    final Path outer = Path()
+      ..moveTo(6 * k, 20 * k)
+      ..lineTo(6 * k, 12.8 * k)
+      ..arcToPoint(Offset(18 * k, 12.8 * k),
+          radius: Radius.circular(6 * k), clockwise: true)
+      ..lineTo(18 * k, 20 * k);
+    canvas.drawPath(outer, p);
+    final Path inner = Path()
+      ..moveTo(9.2 * k, 20 * k)
+      ..lineTo(9.2 * k, 14 * k)
+      ..arcToPoint(Offset(14.8 * k, 14 * k),
+          radius: Radius.circular(2.8 * k), clockwise: true)
+      ..lineTo(14.8 * k, 20 * k);
+    canvas.drawPath(inner, p);
+    canvas.drawLine(Offset(4 * k, 20 * k), Offset(20 * k, 20 * k), p);
+  }
+
+  @override
+  bool shouldRepaint(_MihrabPainter old) => old.color != color;
 }
 
 /// Harness only: `?card=1` and `?card=2` push the card's own gradient a step

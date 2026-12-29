@@ -224,7 +224,7 @@ class PrayerPage extends StatelessWidget {
                         color: p.surfaceSunken,
                         borderRadius: BorderRadius.circular(IqraRadius.rCard),
                       ),
-                      child: Icon(Icons.mosque_outlined, color: p.prayerNext),
+                      child: MihrabIcon(size: 24, color: p.prayerNext),
                     ),
                     const SizedBox(width: IqraSpace.s4),
                     Expanded(

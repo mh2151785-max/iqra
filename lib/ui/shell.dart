@@ -219,7 +219,13 @@ class _RootShellState extends State<RootShell> {
                                         size: 23,
                                         color: on ? p.prayerNext : p.inkTertiary,
                                       )
-                                    : Icon(
+                                    : item[0] == 'الصلاة'
+                                        ? MihrabIcon(
+                                            size: 23,
+                                            color:
+                                                on ? p.prayerNext : p.inkTertiary,
+                                          )
+                                        : Icon(
                                         on
                                             ? item[2] as IconData
                                             : item[1] as IconData,

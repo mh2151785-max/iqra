@@ -129,7 +129,7 @@ class _RevealClipper extends CustomClipper<Rect> {
 class WelcomeSlide {
   const WelcomeSlide(
       this.icon, this.headline, this.subline, this.explanation,
-      {this.beads = false});
+      {this.beads = false, this.mihrab = false});
 
   /// Drawn inside the medallion, from the app's own icon set: the Quran tab's
   /// book, a calendar for the plan, the Prayer tab's mosque, the Adhkar tab's
@@ -140,6 +140,10 @@ class WelcomeSlide {
   /// Draw the misbaha instead of [icon]: the app's own bead loop, the same one
   /// the adhkar tab wears (owner's pick, 30 December).
   final bool beads;
+
+  /// Draw the mihrab instead of [icon]: the app's own prayer mark (owner's
+  /// pick, 30 December), the same one the prayer tab wears.
+  final bool mihrab;
   final String headline;
   final String subline;
 
@@ -174,6 +178,7 @@ class WelcomeCopy {
       'مواقيت الصلاة محسوبة لموقعك.',
       'مع تنبيه قبل الأذان.',
       'تتحدث المواقيت تلقائيًا مع موقعك، وتختار صوت الأذان.',
+      mihrab: true,
     ),
     WelcomeSlide(
       Icons.calendar_month_outlined,
@@ -388,8 +393,10 @@ class _WelcomePageState extends State<WelcomePage>
                   begin: 0.0,
                   end: 0.333,
                   child: s.beads
-                      ? MisbahaIcon(size: 60, color: gold)
-                      : Icon(s.icon, size: 60, color: gold),
+                      ? MisbahaIcon(size: 60, color: gold, medallion: true)
+                      : s.mihrab
+                          ? MihrabIcon(size: 60, color: gold)
+                          : Icon(s.icon, size: 60, color: gold),
                 ),
                 const SizedBox(height: 36),
                 _Rise(

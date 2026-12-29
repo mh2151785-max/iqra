@@ -48,7 +48,7 @@ class AdhkarPage extends StatelessWidget {
   /// prayer take the brand ink; sleep and duas take the two support colours.
   static const _look = <String, (IconData, int)>{
     'morning_evening': (Icons.wb_twilight, 0),
-    'prayer': (Icons.mosque_outlined, 1),
+    'prayer': (Icons.mosque_outlined, 1), // drawn as MihrabIcon below
     'daily': (Icons.event_note_outlined, 2),
     'sleep': (Icons.bedtime_outlined, 3),
     'duas': (Icons.volunteer_activism_outlined, 4),
@@ -1365,7 +1365,9 @@ class _CategoryCard extends StatelessWidget {
                       color: well,
                       borderRadius: BorderRadius.circular(IqraRadius.rCard),
                     ),
-                    child: Icon(look.$1, size: 22, color: ink),
+                    child: category.slug == 'prayer'
+                        ? MihrabIcon(size: 22, color: ink)
+                        : Icon(look.$1, size: 22, color: ink),
                   ),
                   const SizedBox(width: IqraSpace.s4),
                   Expanded(
