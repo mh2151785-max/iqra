@@ -55,14 +55,18 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('once a day, three launches in one day', (
+  testWidgets('no hifz, no sheet: three launches in one day', (
     WidgetTester tester,
   ) async {
     await DailyHifz.instance.markShown(DateTime(2026, 12, 25));
-    // First launch of the day: the question.
+    // Nothing is memorised and nothing is being learnt, so there is nothing to
+    // ask about. The sheet used to fall back to yesterday's home ayah here and
+    // appeared every day to someone who had never memorised anything - the
+    // owner's words on the installed build: «بيظهر بطاقة آية الأمس برغم أنني
+    // لم أعمل الحفظ».
     await openApp(tester);
-    expect(find.textContaining('هل حفظت آية أمس'), findsOneWidget,
-        reason: 'the day starts with one question');
+    expect(find.textContaining('هل حفظت'), findsNothing,
+        reason: 'no hifz means no question');
 
     // Dismissed, not answered: it does not come back today.
     await tester.tapAt(const Offset(195, 120));
@@ -70,10 +74,10 @@ void main() {
 
     // Second and third launches.
     await openApp(tester);
-    expect(find.textContaining('هل حفظت آية أمس'), findsNothing,
+    expect(find.textContaining('هل حفظت'), findsNothing,
         reason: 'the second launch of the day is silent');
     await openApp(tester);
-    expect(find.textContaining('هل حفظت آية أمس'), findsNothing,
+    expect(find.textContaining('هل حفظت'), findsNothing,
         reason: 'and so is the third');
     // Let anything the shell started settle before the tree goes away: a query
     // still in flight holds sqflite's lock timer, and a timer outliving the

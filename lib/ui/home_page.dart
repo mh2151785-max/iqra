@@ -49,16 +49,19 @@ class _HomePageState extends State<HomePage> {
     final p = context.midad;
     final t = Theme.of(context).textTheme;
     final s = Settings.instance;
-    // The same pinned clock the prayer service reads, so a harness frame does
-    // not change its date line or countdown because of when it was rendered.
-    final now = PrayerService.clock();
-
     return AnimatedBuilder(
       animation: Listenable.merge(<Listenable>[
         PrayerService.instance,
         Settings.instance,
       ]),
       builder: (context, _) {
+        // Read inside the builder, not above it: the service ticks every second
+        // and this screen listens to it, but a clock read once outside the
+        // builder froze the page at the instant it was first built. He caught
+        // it in the installed build - the status bar said 4:17 while the card
+        // still called Maghrib, which had passed at 4:04, «the next prayer»
+        // with 47 minutes left.
+        final DateTime now = PrayerService.clock();
         final pr = PrayerService.instance;
         final next = pr.today.isEmpty ? null : pr.next();
         final current = pr.current();

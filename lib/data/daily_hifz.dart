@@ -119,12 +119,13 @@ class DailyHifz extends ChangeNotifier {
         review: item.state != HifzState.learning,
       ));
     }
-    if (out.isEmpty) {
-      final AyahRef ref = yesterdayAyah(now);
-      final Ayah? ayah = await Content.instance.ayahAt(ref.surah, ref.ayah);
-      if (ayah == null) return null;
-      out.add(HifzQuestion(ref: ref, ayah: ayah));
-    }
+    // No hifz, no sheet. There used to be a last resort here: with nothing due
+    // and nothing being learnt, the sitting fell back to yesterday's home ayah,
+    // so a person who had never memorised anything was asked «هل حفظت آية
+    // أمس؟» every day. He caught it on the installed build - «بيظهر بطاقة آية
+    // الأمس برغم أنني لم أعمل الحفظ» - so the question exists only when there
+    // is a range of his own to ask about.
+    if (out.isEmpty) return null;
     return HifzSession(
       questions: out,
       reviews: due.isEmpty ? 0 : out.length,

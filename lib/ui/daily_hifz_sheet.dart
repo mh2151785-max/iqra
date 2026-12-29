@@ -118,18 +118,12 @@ class _HifzSheetState extends State<_HifzSheet> {
       name.isEmpty ? Content.instance.surahNameOf(ref.surah) : name,
       ref.ayah,
     );
-    // Two questions in one sheet, because they are two different visits: about
-    // a range he is memorising (with its reference, since he has not seen the
-    // card for it), or about the verse the home card carried yesterday.
-    final bool aboutHifz = _q.itemId != null;
-    final String title = !aboutHifz
-        ? Tr.t('آية الأمس')
-        : _q.review
-            ? Tr.t('مراجعة الحفظ')
-            : Tr.t('الحفظ');
-    final String ask = !aboutHifz
-        ? Tr.t('هل حفظت آية أمس؟')
-        : Tr.t('هل حفظت هذه الآية؟');
+    // One name for one feature: this sheet is the hifz, and the Quran tab
+    // calls it «الحفظ» too. It used to be called «آية الأمس» on the fallback
+    // question, which named the wrong thing - and that fallback is gone.
+    final String title =
+        _q.review ? Tr.t('مراجعة الحفظ') : Tr.t('الحفظ');
+    final String ask = Tr.t('هل حفظت هذه الآية؟');
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -149,13 +143,11 @@ class _HifzSheetState extends State<_HifzSheet> {
                 ask,
                 style: t.bodyMedium?.copyWith(height: 1.7),
               ),
-              if (aboutHifz) ...<Widget>[
-                const SizedBox(height: 4),
-                Text(
-                  reference,
-                  style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                ),
-              ],
+              const SizedBox(height: 4),
+              Text(
+                reference,
+                style: t.bodySmall?.copyWith(color: p.inkSecondary),
+              ),
               const SizedBox(height: IqraSpace.s4),
               // The pair is even-handed on purpose: «yes» and «no» are two
               // answers to one question, not a recommended action and a way

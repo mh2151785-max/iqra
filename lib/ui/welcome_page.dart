@@ -51,6 +51,45 @@ class WelcomeMetrics {
   static const double medallionRing = 1;
 }
 
+/// A line that comes up from below as its page arrives.
+///
+/// The old walkthrough faded its lines in where they already stood, so the page
+/// read as a still picture that appeared at once. The shipped screen he
+/// compared it against moves each line up into place as it appears - his words
+/// in the list: «الشرح بييجي بأنيميشن في الكتابة من تحت». Each line gets its own
+/// slice of the page's 1.2 s, so they arrive in reading order.
+class _Rise extends StatelessWidget {
+  const _Rise({
+    required this.animation,
+    required this.begin,
+    required this.end,
+    required this.child,
+  });
+
+  final Animation<double> animation;
+  final double begin;
+  final double end;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final CurvedAnimation slice = CurvedAnimation(
+      parent: animation,
+      curve: Interval(begin, end, curve: Curves.easeOutCubic),
+    );
+    return FadeTransition(
+      opacity: slice,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, 0.16),
+          end: Offset.zero,
+        ).animate(slice),
+        child: child,
+      ),
+    );
+  }
+}
+
 /// One page of the walkthrough: a headline and the line under it.
 class WelcomeSlide {
   const WelcomeSlide(
@@ -137,25 +176,6 @@ class _WelcomePageState extends State<WelcomePage>
 
   // The four beats, each in its own slice of the 1.2 s, and the last one ends
   // exactly on the end: nothing is still moving when the page is at rest.
-  late final Animation<double> _headScale = CurvedAnimation(
-    parent: _c,
-    curve: const Interval(0.0, 0.32, curve: Curves.easeOutBack),
-  );
-  late final Animation<double> _headFade = CurvedAnimation(
-    parent: _c,
-    curve: const Interval(0.0, 0.22, curve: Curves.easeOut),
-  );
-  late final Animation<double> _rule = CurvedAnimation(
-    parent: _c,
-    // Ease-in-out, not ease-out: the draw is 372 ms long, and an ease-out
-    // curve finished 58% of it in the first quarter, so the line read as
-    // already there. This one spends its time where the eye can see it.
-    curve: const Interval(0.27, 0.58, curve: Curves.easeInOutCubic),
-  );
-  late final Animation<double> _sub = CurvedAnimation(
-    parent: _c,
-    curve: const Interval(0.52, 0.79, curve: Curves.easeOutCubic),
-  );
   late final Animation<double> _button = CurvedAnimation(
     parent: _c,
     curve: const Interval(0.75, 1.0, curve: Curves.easeOut),
@@ -193,7 +213,6 @@ class _WelcomePageState extends State<WelcomePage>
   @override
   Widget build(BuildContext context) {
     final TextTheme t = Theme.of(context).textTheme;
-    final IqraPalette p = context.midad;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       // The app canvas, not the card white: it is the same ground the paper
@@ -305,7 +324,6 @@ class _WelcomePageState extends State<WelcomePage>
   Widget _slide(BuildContext context, int i) {
     final TextTheme t = Theme.of(context).textTheme;
     final IqraPalette p = context.midad;
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
     // The mark sits on the deck's dark field in every theme, so it takes the
     // night gold: the light one is a print gold and goes dull on navy.
     final Color gold = IqraPageColors.goldNight;
@@ -324,16 +342,21 @@ class _WelcomePageState extends State<WelcomePage>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
-                FadeTransition(
-                  opacity: _headFade,
+                _Rise(
+                  animation: _c,
+                  begin: 0.0,
+                  end: 0.34,
                   child: Icon(s.icon, size: 60, color: gold),
                 ),
                 const SizedBox(height: 36),
-                FadeTransition(
-                  opacity: _headFade,
+                _Rise(
+                  animation: _c,
+                  begin: 0.08,
+                  end: 0.44,
                   child: Text(
                     Tr.t(s.headline),
                     textAlign: TextAlign.center,
+                    textDirection: TextDirection.rtl,
                     style: t.headlineMedium?.copyWith(
                       fontSize: 24,
                       height: 1.35,
@@ -356,13 +379,43 @@ class _WelcomePageState extends State<WelcomePage>
             ),
             child: Align(
               alignment: Alignment.bottomCenter,
-              child: Builder(
-                builder: (BuildContext context) => Text(
-                  Tr.t(s.subline),
-                  textAlign: TextAlign.center,
-                  style: t.bodyMedium
-                      ?.copyWith(color: p.inkSecondary, height: 1.7),
-                ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  // Two lines under the headline, as the shipped screen has
+                  // them: the promise in the reader's own ink, then what the
+                  // feature does, quieter. The explanation was in the data and
+                  // never drawn - the page showed one line where the frame
+                  // shows two.
+                  _Rise(
+                    animation: _c,
+                    begin: 0.18,
+                    end: 0.56,
+                    child: Text(
+                      Tr.t(s.subline),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: t.bodyLarge?.copyWith(
+                        color: p.ink,
+                        height: 1.7,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  _Rise(
+                    animation: _c,
+                    begin: 0.26,
+                    end: 0.66,
+                    child: Text(
+                      Tr.t(s.explanation),
+                      textAlign: TextAlign.center,
+                      textDirection: TextDirection.rtl,
+                      style: t.bodyMedium
+                          ?.copyWith(color: p.inkSecondary, height: 1.7),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

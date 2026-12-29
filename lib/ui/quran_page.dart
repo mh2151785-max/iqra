@@ -78,11 +78,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                 // The frame puts the search beside the title rather than in
                 // the tile grid: it is a way into the book, not one of the
                 // four things the grid lists.
-                IconButton(
-                  tooltip: 'العلامات',
-                  onPressed: () => _push(context, const BookmarksPage()),
-                  icon: const Icon(Icons.bookmark_border, size: 24),
-                ),
+                // No bookmark here: the Quran tab is for reading, and the
+                // owner's words on the shipped app's own bookmark button were
+                // «التطبيق القديم يوجد علامة حفظ وهذا خطأ، هو ليس صفحة قرآن
+                // لحفظها». Search is the only way in beside the title.
                 IconButton(
                   tooltip: 'البحث',
                   onPressed: () => _push(context, const SearchPage()),
@@ -113,7 +112,11 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                                 : surahNameFor(s.lastSurah!),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: t.titleLarge),
+                            // The shipped card sets the name at reading size
+                            // and ordinary weight; ours set it large and heavy,
+                            // which made the card read as a title page.
+                            style: t.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w500)),
                       ),
                       const SizedBox(width: IqraSpace.s2),
                       const Spacer(),
@@ -123,40 +126,52 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                     ],
                   ),
                   const SizedBox(height: IqraSpace.s2),
+                  // The rule sits between the header and the page's words, the
+                  // way the shipped card has it. It used to sit under the
+                  // words, and that one thing was most of why he said the
+                  // rebuilt card «لا يشبه التطبيق القديم».
+                  const _HubRule(),
+                  const SizedBox(height: IqraSpace.s3),
                   // A slice of the page he stopped on, in the face the page
                   // itself is set in.
                   _PageSlice(page: s.lastPage, empty: s.lastSurah == null),
-                  const SizedBox(height: IqraSpace.s2),
-                  const _HubRule(),
                   const SizedBox(height: IqraSpace.s3),
                   Row(
                     children: <Widget>[
+                      // The badge is the first thing in the row, which in
+                      // Arabic is the right-hand end, and it is a plain thin
+                      // ring: the shipped card carries no ornament there.
+                      Container(
+                        width: 52,
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: context.midad.surface,
+                          border: Border.all(
+                              color: (Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? IqraPageColors.nightMarker
+                                      : IqraPageColors.paperMarker)
+                                  .withAlpha(120),
+                              width: 1),
+                        ),
+                        child: Text(s.n(s.lastPage),
+                            style: t.titleMedium?.copyWith(
+                                color: context.midad.ink,
+                                fontWeight: FontWeight.w400)),
+                      ),
+                      const SizedBox(width: IqraSpace.s3),
                       Expanded(
                         child: Text('تابع من صفحة ${s.n(s.lastPage)}',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: IqraPair.title(context)),
                       ),
-                      const SizedBox(width: IqraSpace.s2),
-                      Container(
-                        width: 56,
-                        height: 56,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: context.midad.surface,
-                          border: Border.all(color: context.midad.hairline),
-                        ),
-                        // The mushaf face draws its digits inside a rose, so
-                        // the number brings the ornament with it; the size is
-                        // what makes the rose the frame's size.
-                        child: Text(s.n(s.lastPage),
-                            style: TextStyle(
-                                fontFamily: IqraFonts.mushaf,
-                                fontSize: 26,
-                                height: 1.0,
-                                color: context.midad.ink)),
-                      ),
+                      // The way in, said the way the shipped card says it: a
+                      // chevron at the row's far end.
+                      Icon(Icons.chevron_left,
+                          size: 22, color: context.midad.inkTertiary),
                     ],
                   ),
                 ],
@@ -1616,11 +1631,20 @@ class _HubRule extends StatefulWidget {
 }
 
 class _HubRuleState extends State<_HubRule>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _clock = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
   )..forward();
+
+  /// The shimmer's clock: a slow sweep along the rule, a few times on entry
+  /// and then still. Endless would keep a ticker running for as long as the
+  /// tab is open - and it is the one animation on this screen, so it would
+  /// also mean nothing in the app could ever settle.
+  late final AnimationController _shimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat(count: 3);
 
   /// Whether the route this rule lives on was animating last time the
   /// dependencies changed. A controller started while the route is covered
@@ -1646,6 +1670,7 @@ class _HubRuleState extends State<_HubRule>
   void dispose() {
     QuranEntry.count.removeListener(_restart);
     _clock.dispose();
+    _shimmer.dispose();
     super.dispose();
   }
 
@@ -1656,15 +1681,51 @@ class _HubRuleState extends State<_HubRule>
 
   @override
   Widget build(BuildContext context) {
-    final Color gold = IqraPageColors.gold(
-        Theme.of(context).brightness == Brightness.dark);
+    // The shipped card's rule is the page's own terracotta, not the gold we
+    // had; and a light band travels along it while the card is on screen, the
+    // shimmer he pointed at in the recording («الخط ده فيه أنيميشن شكل تحميل»).
+    final Color ink = Theme.of(context).brightness == Brightness.dark
+        ? IqraPageColors.nightMarker
+        : IqraPageColors.paperMarker;
     return AnimatedBuilder(
-      animation: _clock,
+      animation: Listenable.merge(<Listenable>[_clock, _shimmer]),
       builder: (BuildContext context, Widget? _) => FractionallySizedBox(
         key: const ValueKey<String>('hub-rule'),
         alignment: AlignmentDirectional.centerEnd,
         widthFactor: _clock.value,
-        child: Container(height: 1, color: gold.withAlpha(140)),
+        child: LayoutBuilder(
+          builder: (BuildContext c, BoxConstraints box) {
+            final double w = box.maxWidth;
+            final double band = w * 0.35;
+            final double x = -band + _shimmer.value * (w + band);
+            return SizedBox(
+              height: 1.2,
+              child: ClipRect(
+                child: Stack(
+                  children: <Widget>[
+                    Positioned.fill(
+                        child: ColoredBox(color: ink.withAlpha(150))),
+                    Positioned(
+                      left: x,
+                      top: 0,
+                      bottom: 0,
+                      width: band,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(colors: <Color>[
+                            ink.withAlpha(60),
+                            ink.withAlpha(240),
+                            ink.withAlpha(60),
+                          ]),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
       ),
     );
   }

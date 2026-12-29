@@ -115,22 +115,19 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(MaterialApp(home: WelcomePage(onStart: () {})));
     await settle(tester);
-    final double atRest = tester
-        .widget<Opacity>(find.ancestor(
+    // The line rises into place as its page arrives and then stops where it
+    // rests: the fade ends at full, and it stays there.
+    double atRest() => tester
+        .widget<FadeTransition>(find.ancestor(
           of: find.text(Tr.t(WelcomeCopy.subline)).hitTestable(),
-          matching: find.byType(Opacity),
+          matching: find.byType(FadeTransition),
         ).first)
-        .opacity;
-    expect(atRest, 1.0);
+        .opacity
+        .value;
+    expect(atRest(), 1.0);
     // Ten more seconds and it is still exactly there: no loop, no drift.
     await tester.pump(const Duration(seconds: 10));
-    final double later = tester
-        .widget<Opacity>(find.ancestor(
-          of: find.text(Tr.t(WelcomeCopy.subline)).hitTestable(),
-          matching: find.byType(Opacity),
-        ).first)
-        .opacity;
-    expect(later, 1.0);
+    expect(atRest(), 1.0);
   });
 
   testWidgets('the button answers before the animation ends',
@@ -157,7 +154,9 @@ void main() {
     for (int i = 0; i < WelcomeCopy.slides.length; i++) {
       final List<String> latinText = tester
           .widgetList<Text>(find.byType(Text))
-          .map((Text t) => t.data ?? '')
+          // The brand word «iqra» is Latin by design; anything else Latin is
+          // a stray English fallback and fails here.
+          .map((Text t) => (t.data ?? '').replaceAll('iqra', ''))
           .where(latin.hasMatch)
           .toList();
       expect(latinText, isEmpty, reason: 'page ${i + 1} has Latin: $latinText');
