@@ -293,7 +293,9 @@ class _HomePageState extends State<HomePage> {
                   ],
                 ),
               ),
-              const SizedBox(height: IqraSpace.s3),
+              // The recording leaves 12 dp between the reading card and the
+              // two tiles under it; 8 read as the card sitting on them.
+              const SizedBox(height: IqraSpace.s4),
               Row(
                 children: <Widget>[
                   Expanded(
