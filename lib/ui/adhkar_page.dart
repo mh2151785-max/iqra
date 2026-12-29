@@ -1064,9 +1064,13 @@ class _TasbihPageState extends State<TasbihPage> {
                             // A lone ٠ is a dot in Arabic: before the first
                             // tap the circle says what to do instead of showing
                             // a speck that reads as a rendering fault.
+                            // The count is shown at zero too: the screen and
+                            // the stored number must agree, and a reset that
+                            // left the circle saying «اضغط للعد» looked like a
+                            // reset that had not happened.
                             child: s.tasbihCount == 0
                                 ? Text(
-                                    Tr.t('اضغط للعد'),
+                                    s.n(0),
                                     style: TextStyle(
                                       fontFamily: IqraFonts.ui,
                                       fontSize: IqraType.subtitle.size,

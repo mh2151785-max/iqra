@@ -16,6 +16,7 @@ import 'adhkar_page.dart';
 import 'khatma_page.dart';
 import 'shell.dart';
 import 'home_ayah_card.dart';
+import 'quran_page.dart' show openReader;
 import 'widgets.dart';
 import 'direction.dart';
 import '../core/strings.dart';
@@ -284,8 +285,16 @@ class _HomePageState extends State<HomePage> {
                         ],
                       ),
                     ),
+                    // The button names an action, so it does that action: it
+                    // used to switch to the Quran tab, which meant a second tap
+                    // to reach the page he stopped on.
                     FilledButton(
-                      onPressed: () => RootShellJump.toQuran(context),
+                      onPressed: () => openReader(
+                          context,
+                          page: s.lastSurah == null ? 1 : s.lastPage,
+                          surah: s.lastSurah,
+                          ayah: s.lastAyah,
+                        ),
                       child: Text(Tr.t(s.lastSurah == null ? 'ابدأ' : 'متابعة')),
                     ),
                   ],
