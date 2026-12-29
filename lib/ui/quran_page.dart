@@ -257,8 +257,10 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
     return Expanded(
       child: IqraCard(
         onTap: onTap,
+        // The frame's tile is 225px at this width; 28dp of inset made it
+        // 258, so the inset comes down until the box matches.
         padding: const EdgeInsets.symmetric(
-            vertical: IqraSpace.s6, horizontal: IqraSpace.s4),
+            vertical: 14, horizontal: IqraSpace.s4),
         child: Column(
           children: <Widget>[
             Icon(icon, size: 24, color: color),
