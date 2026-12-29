@@ -525,7 +525,7 @@ class _TaperRing extends CustomPainter {
       r,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4 * k
+        ..strokeWidth = 2.0 * k
         ..color = track,
     );
     if (elapsed <= 0) return;
@@ -535,7 +535,10 @@ class _TaperRing extends CustomPainter {
       final double t0 = -math.pi / 2 + sweep * (i / slices);
       final double t1 = -math.pi / 2 + sweep * ((i + 1.4) / slices);
       final double f = (i + 0.5) / slices;
-      final double w = (1.2 + 4.6 * math.pow(f, 0.85).toDouble()) * k;
+      // The frame's ring is a hair that carries the light: pale along the
+      // elapsed span, the accent only at the head. A single saturated stroke
+      // the whole way round read as a heavy orange band next to it.
+      final double w = (0.9 + 2.3 * math.pow(f, 0.85).toDouble()) * k;
       canvas.drawArc(
         Rect.fromCircle(center: centre, radius: r),
         t0,
@@ -545,7 +548,7 @@ class _TaperRing extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = w
           ..strokeCap = StrokeCap.round
-          ..color = arc,
+          ..color = Color.lerp(track, arc, math.pow(f, 1.6).toDouble())!,
       );
     }
     // The light sits on the arc's own leading tip, not on the angle the sweep
@@ -556,7 +559,7 @@ class _TaperRing extends CustomPainter {
     // dot at the sweep's angle left it sitting behind the line's end, and at a
     // radius larger than the stroke's half width it stood proud of the ring.
     // Now its centre is the painted tip and its edge is the stroke's edge.
-    final double headW = (1.2 + 4.6) * k; // the last slice's width
+    final double headW = (0.9 + 2.3) * k; // the last slice's width
     final double overshoot = sweep * 0.4 / slices; // the 1.4-slice window
     final double capAngle = (headW / 2) / r; // the round cap, as an angle
     final double tipA = -math.pi / 2 + sweep + overshoot + capAngle;
