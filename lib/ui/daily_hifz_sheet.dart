@@ -1,4 +1,5 @@
 // The question, the answer, and the ayah again if the answer was no.
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
@@ -30,6 +31,13 @@ Future<void> maybeShowDailyHifz(BuildContext context) async {
     builder: (BuildContext c) => _HifzSheet(session: session, now: now),
   );
 }
+
+/// The sheet on its own, so a harness can photograph it without opening a
+/// modal route: the same widget the modal shows, at the same size.
+@visibleForTesting
+Widget dailyHifzSheetForTest(
+        {required HifzSession session, required DateTime now}) =>
+    _HifzSheet(session: session, now: now);
 
 class _HifzSheet extends StatefulWidget {
   const _HifzSheet({required this.session, required this.now});

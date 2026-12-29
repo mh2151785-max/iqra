@@ -25,11 +25,11 @@ import '../core/strings.dart';
 /// height, one mark size.
 class WelcomeMetrics {
   /// The diameter of one page dot.
-  static const double dot = 10;
+  static const double dot = 4;
 
   /// The width of the dot for the page you are on: a pill, not a dot, so the
   /// current page reads at a glance and the others stay quiet.
-  static const double dotActive = 28;
+  static const double dotActive = 24;
 
   const WelcomeMetrics._();
 
@@ -85,19 +85,22 @@ class WelcomeCopy {
   static const String skip = 'تخطي';
 
   static const List<WelcomeSlide> slides = <WelcomeSlide>[
+    // Page one is the welcome; the recording opens on page two, so the dots
+    // there are one past the first. The order after it is the frame's: the
+    // prayer times, then the khatma, then the adhkar.
     WelcomeSlide(Icons.menu_book_outlined, headline, subline,
         'اقرأ بالوضع الذي يريحك، وأكمل من حيث توقفت.'),
-    WelcomeSlide(
-      Icons.calendar_month_outlined,
-      'ختمة القرآن في مدة تحددها.',
-      'ويحسب لك ما تقرأه كل يوم.',
-      'اختر المدة، ويقسم التطبيق الصفحات عليك، ويخبرك إن كنت متقدمًا أو متأخرًا.',
-    ),
     WelcomeSlide(
       Icons.mosque_outlined,
       'مواقيت الصلاة محسوبة لموقعك.',
       'مع تنبيه قبل الأذان.',
       'تتحدث المواقيت تلقائيًا مع موقعك، وتختار صوت الأذان.',
+    ),
+    WelcomeSlide(
+      Icons.calendar_month_outlined,
+      'ختمة القرآن في مدة تحددها.',
+      'ويحسب لك ما تقرأه كل يوم.',
+      'اختر المدة، ويقسم التطبيق الصفحات عليك، ويخبرك إن كنت متقدمًا أو متأخرًا.',
     ),
     WelcomeSlide(
       Icons.format_quote_outlined,
@@ -321,11 +324,13 @@ class _WelcomePageState extends State<WelcomePage>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: <Widget>[
+                const Spacer(flex: 2),
                 FadeTransition(
                   opacity: _headFade,
                   child: Icon(s.icon, size: 76, color: gold),
                 ),
-                const SizedBox(height: IqraSpace.s6),
+                const Spacer(flex: 2),
+                const SizedBox(height: IqraSpace.s5),
                 FadeTransition(
                   opacity: _headFade,
                   child: Text(
@@ -346,17 +351,15 @@ class _WelcomePageState extends State<WelcomePage>
         Expanded(
           flex: 50,
           child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: WelcomeMetrics.gutter,
-              vertical: IqraSpace.s6,
+            padding: const EdgeInsets.only(
+              top: 40,
+              left: WelcomeMetrics.gutter,
+              right: WelcomeMetrics.gutter,
             ),
             child: Align(
               alignment: Alignment.topCenter,
-              child: AnimatedBuilder(
-                animation: _sub,
-                builder: (BuildContext context, Widget? child) =>
-                    Opacity(opacity: _sub.value, child: child),
-                child: Text(
+              child: Builder(
+                builder: (BuildContext context) => Text(
                   Tr.t(s.subline),
                   textAlign: TextAlign.center,
                   style: t.bodyMedium
@@ -383,22 +386,26 @@ class _Dots extends StatelessWidget {
     final IqraPalette p = context.midad;
     final Color on = Theme.of(context).colorScheme.primary;
     final Color off = p.borderControl.withAlpha(70);
+    // The frame's dots are 4dp with 16dp between centres and a 24dp capsule
+    // for the page you are on. The row follows the app's direction, so the
+    // first page's dot is the rightmost one: that is where Arabic starts.
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
-      children: List<Widget>.generate(count, (int i) {
-        final bool here = i == index;
-        return AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: here ? WelcomeMetrics.dotActive : 6,
-          height: 6,
-          decoration: BoxDecoration(
-            color: here ? on : off,
-            borderRadius: BorderRadius.circular(WelcomeMetrics.dot / 2),
+      children: <Widget>[
+        for (int i = 0; i < count; i++) ...<Widget>[
+          if (i > 0) const SizedBox(width: 12),
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            width: i == index ? WelcomeMetrics.dotActive : WelcomeMetrics.dot,
+            height: WelcomeMetrics.dot,
+            decoration: BoxDecoration(
+              color: i == index ? on : off,
+              borderRadius: BorderRadius.circular(WelcomeMetrics.dot / 2),
+            ),
           ),
-        );
-      }),
+        ],
+      ],
     );
   }
 }

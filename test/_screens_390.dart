@@ -24,6 +24,7 @@ import 'package:iqra/ui/home_page.dart' show HomePage, loadSurahNames;
 import 'package:iqra/ui/shell.dart';
 import 'package:iqra/ui/adhkar_page.dart' show AdhkarPage, TasbihPage;
 import 'package:iqra/ui/more_page.dart' show MorePage;
+import 'package:iqra/ui/daily_hifz_sheet.dart' show dailyHifzSheetForTest;
 import 'package:iqra/ui/whats_new_page.dart' show WhatsNewPage;
 import 'package:iqra/ui/welcome_page.dart' show WelcomePage;
 import 'package:iqra/ui/prayer_page.dart';
@@ -77,7 +78,7 @@ void main() {
   });
 
   Future<void> shoot(WidgetTester tester, String name, Widget screen,
-      {bool scaffold = true}) async {
+      {bool scaffold = true, String? tapText}) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = FakeViewPadding.zero;
@@ -125,6 +126,21 @@ void main() {
     await shoot(tester, 'more', const MorePage());
     await shoot(tester, 'whatsnew', const WhatsNewPage());
     await shoot(tester, 'welcome', WelcomePage(onStart: () {}), scaffold: false);
+    // The session is read off the database, so it needs real async time.
+    HifzSession? sess;
+    await tester.runAsync(() async {
+      sess = await DailyHifz.instance.session(DateTime(2026, 12, 29, 7, 18));
+    });
+    final HifzSession? s = sess;
+    if (s != null) {
+      await shoot(tester, 'sheet_ayah',
+          dailyHifzSheetForTest(
+              session: s, now: DateTime(2026, 12, 29, 7, 18)));
+      await shoot(tester, 'sheet_done',
+          dailyHifzSheetForTest(
+              session: s, now: DateTime(2026, 12, 29, 7, 18)),
+          tapText: 'حفظته');
+    }
     // Every screen as the app shows it, inside the shell, so the bottom bar is
     // in frame the way it is in the recording.
     for (final (int i, String n) in <(int, String)>[
