@@ -425,19 +425,21 @@ class _SetupFormState extends State<_SetupForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Row(
+        // A Wrap, not a Row: the two modes are two words that grow with the
+        // text size, and at double scale on a narrow phone they ran 53 pixels
+        // past the edge of the form.
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
           children: <Widget>[
             for (final mode in <List<Object>>[
               <Object>[false, 'بعدد الأيام'],
               <Object>[true, 'بتاريخ الانتهاء'],
             ])
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: IqraPill(
-                  label: mode[1] as String,
-                  selected: byDate == mode[0],
-                  onTap: () => setState(() => byDate = mode[0] as bool),
-                ),
+              IqraPill(
+                label: mode[1] as String,
+                selected: byDate == mode[0],
+                onTap: () => setState(() => byDate = mode[0] as bool),
               ),
           ],
         ),
@@ -476,7 +478,10 @@ class _SetupFormState extends State<_SetupForm> {
                 ),
               ),
               const SizedBox(width: IqraSpace.s3),
-              Text('أو اكتب عددًا آخر', style: t.bodySmall),
+              // Expanded: at double text size this line is wider than what is
+              // left beside the field, and it has to wrap rather than push the
+              // row past the edge.
+              Expanded(child: Text('أو اكتب عددًا آخر', style: t.bodySmall)),
             ],
           ),
         ] else ...<Widget>[
