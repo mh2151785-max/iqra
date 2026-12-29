@@ -107,6 +107,7 @@ void main() {
     await shoot(tester, 'alerts', const Scaffold(body: AlertsPage()));
     await shoot(tester, 'home', const Scaffold(body: HomePage()));
     await shoot(tester, 'reader', const Scaffold(body: ReaderPage(surah: 24)));
+    await shoot(tester, 'reader_page', const Scaffold(body: ReaderPage(page: 354)));
     await shoot(tester, 'display', const Scaffold(body: DisplayPage()));
   });
 }

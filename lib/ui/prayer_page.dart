@@ -607,12 +607,12 @@ class _PrayerRow extends StatelessWidget {
             // الشروق ends the dawn window; every other row begins one.
             entry: slot != PrayerSlot.sunrise,
           );
+    final TextStyle timeStyle = tabular(t.bodyLarge!.copyWith(color: color));
     final Widget timeText = Text(
       fullTime,
       key: ValueKey<String>('prayer-time-${slot.name}'),
       maxLines: 1,
-      textAlign: TextAlign.right,
-      style: tabular(t.bodyLarge!.copyWith(color: color)),
+      style: timeStyle,
     );
 
     // Three chips of one width, in every row, whether or not the row is the
@@ -689,7 +689,13 @@ class _PrayerRow extends StatelessWidget {
           final double nameW = namePainter.width;
           final double nameH = namePainter.height;
           namePainter.dispose();
-          final double needed = chipsW + _kTimeColumn * k + 6 + 6;
+          final TextPainter timePainter = TextPainter(
+            text: TextSpan(text: fullTime, style: timeStyle),
+            textDirection: Directionality.of(context),
+            maxLines: 1,
+          )..layout();
+          final double needed = chipsW + timePainter.width + 8 + 6;
+          timePainter.dispose();
           // The name's own width is part of what has to fit: if it does not,
           // the chips take their own line rather than the name being cut. (The
           // chip pill itself overflows at 320 dp past a 1.5 text scale - an
@@ -715,13 +721,19 @@ class _PrayerRow extends StatelessWidget {
           final bool stack =
               needed > c.maxWidth || needed + widest > c.maxWidth;
 
+          // The name and its time are one group on the leading edge, the way
+          // the shipped table sets them: «الفجر ٥:١٨ ص» together, then the
+          // width of the row, then the pill. The time used to sit in a column
+          // of its own beside the pill, which left a hole between the name and
+          // the clock (owner, 29 December: «الوقت يلزق بالاسم»).
           final Widget head = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               // The sunrise row says its state in the chip slot, so its name
               // column has no word under it - and the row would sit 14 dp
               // shorter than its neighbours. The column keeps the height a
               // worded one has, so the table does not jump.
-              Expanded(
+              Flexible(
                 child: slot == PrayerSlot.sunrise
                     ? ConstrainedBox(
                         constraints: BoxConstraints(
@@ -731,11 +743,12 @@ class _PrayerRow extends StatelessWidget {
                       )
                     : nameText,
               ),
-              const SizedBox(width: 6),
-              SizedBox(
-                width: _kTimeColumn * k,
+              const SizedBox(width: 8),
+              Padding(
+                padding: EdgeInsets.only(top: (nameH - 22 * k) / 2),
                 child: timeText,
               ),
+              const Spacer(),
             ],
           );
 
