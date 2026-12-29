@@ -134,10 +134,14 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                           color: context.midad.surface,
                           border: Border.all(color: context.midad.hairline),
                         ),
+                        // The mushaf face draws its digits inside a rose, so
+                        // the number brings the ornament with it; the size is
+                        // what makes the rose the frame's size.
                         child: Text(s.n(s.lastPage),
                             style: TextStyle(
                                 fontFamily: IqraFonts.mushaf,
-                                fontSize: IqraType.h3.size,
+                                fontSize: 26,
+                                height: 1.0,
                                 color: context.midad.ink)),
                       ),
                     ],

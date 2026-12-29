@@ -134,7 +134,9 @@ class _RootShellState extends State<RootShell> {
             child: SafeArea(
               top: false,
               child: SizedBox(
-                height: 68,
+                // The frame's bar is 83dp; at 68 the tabs sat lower and the
+                // bar read as a strip rather than a bar.
+                height: 82,
                 child: Row(
                   children: List<Widget>.generate(_items.length, (i) {
                     final on = i == index;

@@ -85,7 +85,7 @@ class AdhkarPage extends StatelessWidget {
               else
                 for (final c in cats)
                   Padding(
-                    padding: const EdgeInsets.only(bottom: IqraSpace.s3),
+                    padding: const EdgeInsets.only(bottom: 11),
                     child: _CategoryCard(category: c),
                   ),
               SectionHeader(Tr.t('المسبحة')),
@@ -1304,7 +1304,7 @@ class _CategoryCard extends StatelessWidget {
           // six separate blocks instead of one list.
           padding: const EdgeInsets.symmetric(
             horizontal: IqraSpace.s4,
-            vertical: 6,
+            vertical: 21,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1312,13 +1312,13 @@ class _CategoryCard extends StatelessWidget {
               Row(
                 children: <Widget>[
                   Container(
-                    width: 36,
-                    height: 36,
+                    width: 41,
+                    height: 41,
                     decoration: BoxDecoration(
                       color: well,
                       borderRadius: BorderRadius.circular(IqraRadius.rCard),
                     ),
-                    child: Icon(look.$1, size: 19, color: ink),
+                    child: Icon(look.$1, size: 22, color: ink),
                   ),
                   const SizedBox(width: IqraSpace.s4),
                   Expanded(
@@ -1330,14 +1330,16 @@ class _CategoryCard extends StatelessWidget {
                         // withdrawn on 29 December, and the recording is the
                         // reference now.
                         Text(category.shownTitle,
-                            style: t.titleMedium?.copyWith(height: 1.2)),
+                            style: t.titleMedium?.copyWith(
+                                fontSize: 18, height: 1.2)),
                         const SizedBox(height: 2),
                         Text(
                           items == null
                               ? '…'
                               : '${s.n(category.itemCount)} ذكرًا · ${done == 0 ? 'لم يبدأ' : '${s.n(done)} مكتمل'}',
-                          style: t.labelSmall
-                              ?.copyWith(color: context.midad.inkTertiary),
+                          style: t.labelSmall?.copyWith(
+                              fontSize: 12,
+                              color: context.midad.inkTertiary),
                         ),
                       ],
                     ),
