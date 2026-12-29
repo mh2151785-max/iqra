@@ -400,6 +400,11 @@ class AudioService extends ChangeNotifier {
   bool? _debugPlaying;
   bool get _playing => _debugPlaying ?? player.playing;
 
+  /// The harness's pinned state, or null when the real player is the source.
+  /// Production must leave this null: see [stopAndClear].
+  @visibleForTesting
+  bool? get debugPlayingPin => _debugPlaying;
+
   @visibleForTesting
   void debugSetPlaying(bool? v) {
     _debugPlaying = v;
@@ -597,11 +602,20 @@ class AudioService extends ChangeNotifier {
     // player that has been started again since - by the next open of the
     // reader, or by a headless harness - that nothing is playing.
     _intent = null;
-    // The player is stopped, so the reported state is "not playing" too: with
-    // only the intent cleared, a harness that pinned the state read the last
-    // "playing" it was given and the bar came back on a screen that had just
-    // been told the recitation was over.
-    _debugPlaying = false;
+    // The harness's own override is DROPPED, not set to false.
+    //
+    // This line used to write `_debugPlaying = false`, and `_playing` reads
+    // `_debugPlaying ?? player.playing` - so once the reader had been left
+    // once, this field was non-null for the rest of the process and every
+    // later recitation read "not playing" no matter what the player did. The
+    // ayah index is computed only while `_playing` is true, so the second
+    // recitation of a session never lit an ayah and never moved the bar: the
+    // transport answered the tap and the player sat still. His words on 29
+    // December: «المشغل يستجيب ولكن المشغل شبه معلق» and «الآيات لا تظلل».
+    // Dropping the override leaves production reading the real player - which
+    // `stop()` has just stopped, so the bar still comes back not playing - and
+    // leaves a harness free to pin the state again for the next case.
+    _debugPlaying = null;
     _durSub?.cancel();
     currentAyah = null;
     recitation = null;

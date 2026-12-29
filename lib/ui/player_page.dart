@@ -341,23 +341,74 @@ class PlayerPage extends StatefulWidget {
 class _PlayerPageState extends State<PlayerPage> {
   double _speed = Settings.instance.playbackSpeed;
 
+  /// Everything this page is made of changes with one of these values. The
+  /// position, which the player reports four times a second, is not one of
+  /// them.
+  ///
+  /// The page used to rebuild wholesale on every notification, and its ayah
+  /// list asked the database for the whole surah from inside `build`: five
+  /// queries and five rebuilds of up to 286 mushaf tiles a second, on the
+  /// screen he is looking at while the recitation runs. That is the «المشغل
+  /// شبه معلق» he reported on 29 December - the transport answered the tap and
+  /// the screen did not move. The shape is what the page is made of; the tick
+  /// is not.
+  final ValueNotifier<String> _shape = ValueNotifier<String>('');
+
+  /// The surah's ayahs, asked for once per surah rather than once per rebuild.
+  Future<List<Ayah>>? _ayahs;
+  int? _ayahsSurah;
+
+  @override
+  void initState() {
+    super.initState();
+    AudioService.instance.addListener(_onAudio);
+    _onAudio();
+  }
+
+  @override
+  void dispose() {
+    AudioService.instance.removeListener(_onAudio);
+    _shape.dispose();
+    super.dispose();
+  }
+
+  void _onAudio() {
+    final AudioService a = AudioService.instance;
+    final String now = <String>[
+      '${a.surah}',
+      '${a.currentAyah}',
+      '${a.isPlaying}',
+      '${a.hasHighlight}',
+      '${a.loading}',
+      '${a.error}',
+      '${a.repeatAyah}',
+      '${a.timingsFailed}',
+      '${a.duration?.inMilliseconds}',
+      '${a.recitation?.code}',
+    ].join('|');
+    if (now == _shape.value) return;
+    _shape.value = now;
+  }
+
+  Future<List<Ayah>> _ayahsOf(int surah) {
+    if (_ayahs == null || _ayahsSurah != surah) {
+      _ayahsSurah = surah;
+      _ayahs = Content.instance.ayahsOfSurah(surah);
+    }
+    return _ayahs!;
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
-    final a = AudioService.instance;
-    final s = Settings.instance;
+    final AudioService a = AudioService.instance;
+    final Settings s = Settings.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('التلاوة')),
+      appBar: AppBar(title: Text(Tr.t('التلاوة'))),
       body: AnimatedBuilder(
-        animation: a,
-        builder: (context, _) {
-          final dur = a.duration ?? Duration.zero;
-          final pos = a.position;
-          final max = dur.inMilliseconds
-              .toDouble()
-              .clamp(1.0, double.infinity)
-              .toDouble();
+        animation: _shape,
+        builder: (BuildContext context, Widget? _) {
           return ListView(
             padding: const EdgeInsets.all(IqraSpace.s5),
             children: <Widget>[
@@ -370,7 +421,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  a.surahName.isEmpty ? 'اختر سورة' : a.surahName,
+                  a.surahName.isEmpty ? Tr.t('اختر سورة') : a.surahName,
                   style: TextStyle(
                     fontFamily: IqraFonts.mushaf,
                     fontSize: IqraType.display.size,
@@ -383,43 +434,64 @@ class _PlayerPageState extends State<PlayerPage> {
               Text(
                 a.hasHighlight
                     ? (a.currentAyah == null
-                          ? 'التوقيت متاح — سيُظلَّل الآية الجارية'
-                          : 'الآية ${s.n(a.currentAyah!)}')
+                          ? Tr.t('التوقيت متاح — سيُظلَّل الآية الجارية')
+                          : Tr.t('الآية {n}', <String, String>{
+                              'n': s.n(a.currentAyah!),
+                            }))
                     // Two different facts, two different sentences: a
                     // recitation that carries no timings at all is not the same
                     // as this surah's timings failing to arrive.
                     : (a.recitation != null && !a.recitation!.highlightAvailable
-                          ? 'هذا القارئ بلا توقيت آيات — التلاوة تعمل بدون تظليل'
+                          ? Tr.t('هذا القارئ بلا توقيت آيات — التلاوة تعمل بدون تظليل')
                           : a.timingsFailed
-                          ? 'توقيت هذه السورة غير متاح — التلاوة تعمل بدون تظليل'
-                          : 'جارٍ تحميل التوقيت…'),
+                          ? Tr.t('توقيت هذه السورة غير متاح — التلاوة تعمل بدون تظليل')
+                          : Tr.t('جارٍ تحميل التوقيت…')),
                 style: t.bodySmall,
               ),
               const SizedBox(height: IqraSpace.s4),
-              Slider(
-                value: pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
-                max: max,
-                onChanged: (v) =>
-                    a.player.seek(Duration(milliseconds: v.round())),
+              // The only part of the page that follows the tick: the seek bar
+              // and the two clock values.
+              AnimatedBuilder(
+                animation: a,
+                builder: (BuildContext context, Widget? _) {
+                  final Duration dur = a.duration ?? Duration.zero;
+                  final Duration pos = a.position;
+                  final double max = dur.inMilliseconds
+                      .toDouble()
+                      .clamp(1.0, double.infinity)
+                      .toDouble();
+                  return Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Slider(
+                        value:
+                            pos.inMilliseconds.toDouble().clamp(0.0, max).toDouble(),
+                        max: max,
+                        onChanged: (double v) =>
+                            a.player.seek(Duration(milliseconds: v.round())),
+                      ),
+                      // The times appear only once the player has reported a
+                      // length. An unknown length printed as a dash read as
+                      // «-٠:٠» on the phone and looked broken; a missing number
+                      // is honest, a wrong looking one is not.
+                      if (a.duration != null && a.duration! > Duration.zero)
+                        Row(
+                          children: <Widget>[
+                            Text(
+                              fmtPosition(pos, latin: s.latinDigits),
+                              style: t.bodySmall,
+                            ),
+                            const Spacer(),
+                            Text(
+                              fmtPosition(a.duration!, latin: s.latinDigits),
+                              style: t.bodySmall,
+                            ),
+                          ],
+                        ),
+                    ],
+                  );
+                },
               ),
-              // The times appear only once the player has reported a length.
-              // An unknown length printed as a dash read as «-٠:٠» on the
-              // phone and looked broken; a missing number is honest, a wrong
-              // looking one is not.
-              if (a.duration != null && a.duration! > Duration.zero)
-                Row(
-                  children: <Widget>[
-                    Text(
-                      fmtPosition(pos, latin: s.latinDigits),
-                      style: t.bodySmall,
-                    ),
-                    const Spacer(),
-                    Text(
-                      fmtPosition(a.duration!, latin: s.latinDigits),
-                      style: t.bodySmall,
-                    ),
-                  ],
-                ),
               const SizedBox(height: IqraSpace.s3),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -457,7 +529,7 @@ class _PlayerPageState extends State<PlayerPage> {
               const SizedBox(height: IqraSpace.s3),
               Row(
                 children: <Widget>[
-                  Text('السرعة', style: t.labelLarge),
+                  Text(Tr.t('السرعة'), style: t.labelLarge),
                   Expanded(
                     child: Slider(
                       value: _speed,
@@ -470,7 +542,7 @@ class _PlayerPageState extends State<PlayerPage> {
                         // multiplication sign on one control.
                         '${fmtDecimal(_speed, decimals: 2, latin: true)}×',
                       ),
-                      onChanged: (v) {
+                      onChanged: (double v) {
                         setState(() => _speed = v);
                         a.setSpeed(v);
                         Settings.instance.playbackSpeed = v;
@@ -489,9 +561,11 @@ class _PlayerPageState extends State<PlayerPage> {
               SwitchListTile(
                 value: a.repeatAyah,
                 onChanged: a.hasHighlight ? a.setRepeatAyah : null,
-                title: Text('تكرار الآية', style: t.bodyLarge),
+                title: Text(Tr.t('تكرار الآية'), style: t.bodyLarge),
                 subtitle: Text(
-                  a.hasHighlight ? 'يعيد الآية الجارية' : 'يحتاج بيانات توقيت',
+                  a.hasHighlight
+                      ? Tr.t('يعيد الآية الجارية')
+                      : Tr.t('يحتاج بيانات توقيت'),
                   style: t.bodySmall,
                 ),
               ),
@@ -499,7 +573,7 @@ class _PlayerPageState extends State<PlayerPage> {
                 Padding(
                   padding: const EdgeInsets.only(top: IqraSpace.s3),
                   child: Text(
-                    'تعذّر التشغيل: ${a.error}',
+                    Tr.t('تعذّر التشغيل: {e}', <String, String>{'e': '${a.error}'}),
                     style: t.bodySmall?.copyWith(color: p.error),
                   ),
                 ),
@@ -509,16 +583,25 @@ class _PlayerPageState extends State<PlayerPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('الآيات', style: t.titleLarge),
+                      Text(Tr.t('الآيات'), style: t.titleLarge),
                       const SizedBox(height: 8),
-                      FutureBuilder<List<Ayah>>(
-                        future: Content.instance.ayahsOfSurah(a.surah ?? 1),
-                        builder: (context, snap) {
-                          final list = snap.data ?? const <Ayah>[];
-                          return Column(
-                            children: <Widget>[
-                              for (final ay in list)
-                                ListTile(
+                      // One row per ayah, built as it is scrolled to: the
+                      // surah's whole list laid out on every rebuild was the
+                      // other half of the frozen screen, and al-Baqarah alone
+                      // is 286 tiles of mushaf text.
+                      SizedBox(
+                        height: 360,
+                        child: FutureBuilder<List<Ayah>>(
+                          future: _ayahsOf(a.surah ?? 1),
+                          builder: (BuildContext context,
+                              AsyncSnapshot<List<Ayah>> snap) {
+                            final List<Ayah> list = snap.data ?? const <Ayah>[];
+                            return ListView.builder(
+                              padding: EdgeInsets.zero,
+                              itemCount: list.length,
+                              itemBuilder: (BuildContext context, int i) {
+                                final Ayah ay = list[i];
+                                return ListTile(
                                   dense: true,
                                   selected: ay.ayah == a.currentAyah,
                                   selectedTileColor: Theme.of(context)
@@ -531,10 +614,11 @@ class _PlayerPageState extends State<PlayerPage> {
                                     style: IqraMushafText.at(0),
                                   ),
                                   onTap: () => a.seekToAyah(ay.ayah),
-                                ),
-                            ],
-                          );
-                        },
+                                );
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
