@@ -41,7 +41,30 @@ class MorePage extends StatelessWidget {
           const SizedBox(height: IqraSpace.s2),
           Text(Tr.t('المزيد'), style: t.displaySmall),
           const SizedBox(height: IqraSpace.s4),
-          _group(context, Tr.t('العرض'), <Widget>[
+          // The shipped screen opens on the guide, above every section: a
+          // page for each part of the app. It was reachable only from inside
+          // «عن التطبيق», two sections down.
+          _row(
+            context,
+            Icons.menu_book_outlined,
+            Tr.t('دليل المستخدم'),
+            () => _push(context, const HelpPage()),
+            subtitle: Text(Tr.t('صفحة لكل جزء من التطبيق'),
+                style: Theme.of(context).textTheme.bodySmall),
+          ),
+          const SizedBox(height: IqraSpace.s4),
+          // The shipped screen files the alert settings under the prayer, not
+          // under the display: they are a prayer setting before they are a
+          // preference.
+          _group(context, Tr.t('التنبيهات والصلاة'), <Widget>[
+            _row(
+              context,
+              Icons.notifications_none,
+              Tr.t('التنبيهات والأذان'),
+              () => _push(context, const AlertsPage()),
+            ),
+          ]),
+          _group(context, Tr.t('القراءة'), <Widget>[
             // One row, one destination. Two rows that opened the same page
             // looked like two different settings and told him nothing.
             _row(
@@ -53,37 +76,8 @@ class MorePage extends StatelessWidget {
             // Hidden in every shipped build until the conversion is complete:
             // a half-English app reads as work that was cut off mid-way.
             if (Tr.languageRowEnabled) _languageRow(context),
-            // A preference, not a page about the app, so it belongs beside the
-            // display settings - and it carries a bell rather than the shield
-            // with a tick it used to, which read as security.
-            _row(
-              context,
-              Icons.notifications_none,
-              Tr.t('التنبيهات والأذان'),
-              () => _push(context, const AlertsPage()),
-            ),
           ]),
-          AnimatedBuilder(
-            animation: Listenable.merge(<Listenable>[
-              Bookmarks.instance,
-              Notes.instance,
-            ]),
-            builder: (context, _) => _group(context, Tr.t('مكتبتي'), <Widget>[
-              _row(
-                context,
-                Icons.bookmark_border,
-                _counted(Tr.t('العلامات'), Bookmarks.instance.items.length),
-                () => _push(context, const BookmarksPage()),
-              ),
-              _row(
-                context,
-                Icons.edit_note,
-                _counted(Tr.t('الملاحظات'), Notes.instance.items.length),
-                () => _push(context, const NotesPage()),
-              ),
-            ]),
-          ),
-          _group(context, Tr.t('البيانات'), <Widget>[
+          _group(context, Tr.t('بياناتك'), <Widget>[
             _row(
               context,
               Icons.archive_outlined,
@@ -93,12 +87,7 @@ class MorePage extends StatelessWidget {
               ),
             ),
           ]),
-          // The share belongs to the actions, not only to the paragraph on
-          // About that asks the reader to pass the app on: someone looking for
-          // something to do finds it here without reading a whole page. Both
-          // call the same share path.
-          _group(context, Tr.t('المشاركة'), <Widget>[
-            _row(
+          _group(context, Tr.t('عن التطبيق'), <Widget>[            _row(
               context,
               Icons.share_outlined,
               Tr.t('شارك التطبيق'),
@@ -124,8 +113,7 @@ class MorePage extends StatelessWidget {
               Tr.t('تابعنا على تيك توك'),
               () => openLink('https://www.tiktok.com/@iqraappofficial'),
             ),
-          ]),
-          _group(context, Tr.t('عن التطبيق'), <Widget>[
+          
             _row(
               context,
               Icons.help_outline,
@@ -137,7 +125,7 @@ class MorePage extends StatelessWidget {
             _row(
               context,
               Icons.info_outline,
-              Tr.t('عن اقرأ'),
+              Tr.t('عن iqra'),
               () => _push(context, const AboutPage()),
             ),
             _row(
