@@ -80,8 +80,13 @@ class _Rise extends StatelessWidget {
     return FadeTransition(
       opacity: slice,
       child: SlideTransition(
+        // From below AND from the right: Arabic reads right to left, so a
+        // line that only faded in place did not read as writing at all - the
+        // owner's words were «بأنيميشن في الكتابة من الأسفل» and «من اليمين
+        // إلى اليسار», and a 0.16 rise moved the subline six pixels, which is
+        // nothing on a phone.
         position: Tween<Offset>(
-          begin: const Offset(0, 0.16),
+          begin: const Offset(0.10, 0.55),
           end: Offset.zero,
         ).animate(slice),
         child: child,

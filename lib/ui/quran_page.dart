@@ -3871,6 +3871,11 @@ class _PageFrameState extends State<_PageFrame> {
       // tiny offsets and landed on the page's first ayah.
       out.add(Builder(builder: (BuildContext runContext) => GestureDetector(
         onTapUp: (TapUpDetails details) => _onPageTap(runContext, details, sec),
+        // The shipped reader opens the ayah panel on a long press, and the
+        // owner read its absence as the panel not existing at all. Both
+        // gestures open it now.
+        onLongPressStart: (LongPressStartDetails details) =>
+            _onPageLongPress(runContext, details, sec),
         child: sec.litStart == null
             ? run
             : Stack(
@@ -3900,12 +3905,21 @@ class _PageFrameState extends State<_PageFrame> {
   /// tap is turned into a character offset and matched against the ranges
   /// recorded while the spans were built.
   void _onPageTap(BuildContext context, TapUpDetails details, MushafSection sec) {
+    _openAyahAt(context, details.globalPosition, sec);
+  }
+
+  void _onPageLongPress(
+      BuildContext context, LongPressStartDetails details, MushafSection sec) {
+    _openAyahAt(context, details.globalPosition, sec);
+  }
+
+  void _openAyahAt(BuildContext context, Offset global, MushafSection sec) {
     if (_ayahs.isEmpty || sec.hits.isEmpty) return;
     final RenderParagraph? para = _paragraphIn(context);
     AyahHit? hit;
     if (para != null) {
       final TextPosition at =
-          para.getPositionForOffset(para.globalToLocal(details.globalPosition));
+          para.getPositionForOffset(para.globalToLocal(global));
       hit = ayahHitAt(sec.hits, at.offset);
     }
     // No paragraph means the tap could not be measured. Doing nothing is

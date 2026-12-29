@@ -1,6 +1,11 @@
-// The launch screen (both variants) and the walkthrough (all four pages) at
-// rest, so what the owner is asked to choose between is looked at and not only
-// asserted.
+// The walkthrough as motion, not as a still.
+//
+// The owner says the shipped guide's text rises from below and reads right to
+// left, and that ours comes in the wrong way. A screenshot cannot settle that,
+// so this harness pumps the real page frame by frame and writes every frame;
+// the frames are cut into a video and looked at.
+//
+// Run: flutter test test/_welcome_frames.dart
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -12,23 +17,15 @@ import 'package:iqra_theme/iqra_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:iqra/core/settings.dart';
-import 'package:iqra/ui/splash_page.dart';
 import 'package:iqra/ui/welcome_page.dart';
 
 import 'support/run_dir.dart';
 
-Future<void> _f(String fam, List<String> a) async {
-  final FontLoader l = FontLoader(fam);
-  for (final String p in a) {
-    l.addFont(Future<ByteData>.value(await rootBundle.load(p)));
+Future<void> _loadFont(String family, List<String> assets) async {
+  final FontLoader l = FontLoader(family);
+  for (final String a in assets) {
+    l.addFont(Future<ByteData>.value(await rootBundle.load(a)));
   }
-  await l.load();
-}
-
-Future<void> _ff(String fam, String path) async {
-  final Uint8List b = File(path).readAsBytesSync();
-  final FontLoader l = FontLoader(fam)
-    ..addFont(Future<ByteData>.value(ByteData.view(b.buffer)));
   await l.load();
 }
 
@@ -36,96 +33,57 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
-    await _f('UthmanicHafs',
-        <String>['packages/iqra_theme/fonts/UthmanicHafs1Ver18.ttf']);
-    await _f('IBMPlexSansArabic', <String>[
+    await _loadFont('IBMPlexSansArabic', <String>[
       'packages/iqra_theme/fonts/IBMPlexSansArabic-Regular.ttf',
       'packages/iqra_theme/fonts/IBMPlexSansArabic-Medium.ttf',
       'packages/iqra_theme/fonts/IBMPlexSansArabic-Bold.ttf',
     ]);
-    await _ff('MaterialIcons',
-        '/tmp/tc/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf');
-    SharedPreferences.setMockInitialValues(<String, Object>{});
-    await Settings.instance.init();
+    final Uint8List icons = File(
+            '/tmp/tc/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf')
+        .readAsBytesSync();
+    await (FontLoader('MaterialIcons')
+          ..addFont(Future<ByteData>.value(ByteData.view(icons.buffer))))
+        .load();
   });
 
-  Future<GlobalKey> pump(WidgetTester tester, Widget home) async {
-    tester.view.physicalSize = const Size(390 * 2, 844 * 2);
-    tester.view.devicePixelRatio = 2.0;
-    tester.view.padding = const FakeViewPadding(top: 24 * 2, bottom: 16 * 2);
+  testWidgets('the walkthrough, one frame at a time', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await Settings.instance.init();
+    Settings.instance.language = 'ar';
+
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    tester.view.padding = const FakeViewPadding(top: 24);
     addTearDown(tester.view.reset);
+
     final GlobalKey key = GlobalKey();
     await tester.pumpWidget(RepaintBoundary(
       key: key,
       child: MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: IqraTheme.light(tone: IqraPageTone.paper),
-        builder: (BuildContext context, Widget? child) => Directionality(
+        builder: (BuildContext c, Widget? child) => Directionality(
           textDirection: TextDirection.rtl,
           child: child ?? const SizedBox.shrink(),
         ),
-        home: home,
+        home: WelcomePage(onStart: () {}),
       ),
     ));
-    return key;
-  }
 
-  Future<void> shoot(WidgetTester tester, GlobalKey key, String name) async {
-    await tester.runAsync(() async {
-      final RenderRepaintBoundary b =
-          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final ui.Image img = await b.toImage(pixelRatio: 2);
-      final ByteData? png =
-          await img.toByteData(format: ui.ImageByteFormat.png);
-      File(runFile('$name.png')).writeAsBytesSync(png!.buffer.asUint8List());
-    });
-  }
-
-  /// Lets the asset image decode, then runs the clock out until nothing is
-  /// scheduled. The real-time wait is for the image decode only: the animation
-  /// lives on the test clock, and a single big pump used to stop the frame
-  /// mid-fade because the page change restarted the controller inside it.
-  Future<void> settle(WidgetTester tester, [int ms = 700]) async {
-    await tester.pump();
-    await tester.runAsync(
-      () => Future<void>.delayed(Duration(milliseconds: ms)),
-    );
-    await tester.pumpAndSettle();
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 150)),
-    );
-    await tester.pumpAndSettle();
-  }
-
-  testWidgets('splash', (WidgetTester tester) async {
-    final GlobalKey key = await pump(tester, const SplashPage());
-    await settle(tester);
-    await shoot(tester, key, 'splash-navy');
-  });
-
-  testWidgets('walkthrough, four pages at rest', (WidgetTester tester) async {
-    final GlobalKey key =
-        await pump(tester, WelcomePage(onStart: () {}));
-    await settle(tester);
-    await shoot(tester, key, 'walk-1');
-    for (int i = 1; i < WelcomeCopy.slides.length; i++) {
-      await tester.tap(find.byType(FilledButton));
-      await settle(tester);
-      await shoot(tester, key, 'walk-${i + 1}');
+    // 45 frames at 30 ms: the 1.2 s entry animation and a little of the rest.
+    for (int i = 0; i < 45; i++) {
+      await tester.pump(const Duration(milliseconds: 30));
+      await tester.runAsync(() async {
+        final RenderRepaintBoundary b =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final ui.Image image = await b.toImage(pixelRatio: 1);
+        final ByteData? png =
+            await image.toByteData(format: ui.ImageByteFormat.png);
+        File(runFile('w${i.toString().padLeft(3, '0')}.png'))
+            .writeAsBytesSync(png!.buffer.asUint8List());
+      });
     }
+    // ignore: avoid_print
+    print('FRAMES in ${runDir()}');
   });
-
-  // The beats of page one, so the motion is looked at too.
-  for (final (String tag, int ms) in <(String, int)>[
-    ('welcome-1-head', 160),
-    ('welcome-2a-rule-mid', 510),
-    ('welcome-3-sub', 900),
-  ]) {
-    testWidgets(tag, (WidgetTester tester) async {
-      final GlobalKey key = await pump(tester, WelcomePage(onStart: () {}));
-      await tester.pump();
-      await tester.pump(Duration(milliseconds: ms));
-      await shoot(tester, key, tag);
-    });
-  }
 }
