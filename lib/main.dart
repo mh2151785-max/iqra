@@ -26,6 +26,7 @@ import 'data/prayer.dart';
 import 'ui/home_page.dart';
 import 'data/update_check.dart';
 import 'ui/shell.dart';
+import 'ui/splash_page.dart';
 import 'ui/welcome_page.dart';
 import 'ui/mushaf_pagination.dart';
 import 'ui/quran_page.dart' show cacheSurahNames;
@@ -211,31 +212,14 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
             textDirection: Tr.dir,
             child: child ?? const SizedBox.shrink(),
           ),
-          home: const _LaunchGate(),
+          // The gate that owns the launch screen. It used to be a private copy
+          // here that went straight to the shell, so the splash the app draws
+          // was never on screen: the owner opened the rebuilt build and the
+          // launch screen simply was not there.
+          home: const LaunchGate(),
         );
       },
     );
   }
 }
 
-/// The first screen of a fresh install is the welcome; every launch after it
-/// opens on the app itself. The welcome writes its own flag before it draws, so
-/// this can only ever be true once.
-class _LaunchGate extends StatefulWidget {
-  const _LaunchGate();
-
-  @override
-  State<_LaunchGate> createState() => _LaunchGateState();
-}
-
-class _LaunchGateState extends State<_LaunchGate> {
-  late bool _welcome = !Settings.instance.welcomeSeen;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_welcome) return const RootShell();
-    return WelcomePage(
-      onStart: () => setState(() => _welcome = false),
-    );
-  }
-}
