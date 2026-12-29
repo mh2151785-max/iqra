@@ -809,7 +809,11 @@ class _TasbihPageState extends State<TasbihPage> {
         ],
       ),
     );
-    c.dispose();
+    // The dialog is still animating out when showDialog returns, and it keeps
+    // rebuilding with this controller until it is gone: disposing here threw
+    // "a TextEditingController was used after being disposed" and tore the
+    // overlay down. It is released once the route is off screen.
+    Future<void>.delayed(const Duration(milliseconds: 400), c.dispose);
     if (!mounted || text == null || text.isEmpty) return;
     await s.setTasbih(text, s.tasbihCount, s.tasbihTarget);
     // The screen names the dhikr it is counting, and the store is not a
@@ -1094,7 +1098,21 @@ class _TasbihPageState extends State<TasbihPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: IqraSpace.s5),
+                const SizedBox(height: IqraSpace.s4),
+                // What the counter is counting, on the screen and not only in
+                // the picker: a number under a circle with no words is a
+                // counter that has forgotten its own dhikr.
+                if (s.tasbihDhikr.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: IqraSpace.s5),
+                    child: Text(
+                      s.tasbihDhikr,
+                      textAlign: TextAlign.center,
+                      style: t.titleMedium,
+                    ),
+                  ),
+                const SizedBox(height: IqraSpace.s2),
                 Text(
                   s.tasbihTarget == 0
                       ? Tr.t('بدون هدف — العدّ مستمر')
@@ -1134,12 +1152,23 @@ class _TasbihPageState extends State<TasbihPage> {
                             // find the field: it was the last chip inside this
                             // card's sheet, two taps and a scroll away. The
                             // pencil types one from the screen itself.
-                            IconButton(
+                            // The words, not just a pencil: a tooltip is
+                            // invisible until it is found, and he could not
+                            // find the field.
+                            TextButton.icon(
                               onPressed: _editDhikr,
-                              tooltip: 'اكتب ذكرك',
-                              visualDensity: VisualDensity.compact,
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: IqraSpace.s2),
+                                minimumSize: const Size(0, 34),
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ),
                               icon: Icon(Icons.edit_outlined,
-                                  size: 18, color: p.inkSecondary),
+                                  size: 16, color: p.inkSecondary),
+                              label: Text(Tr.t('اكتب ذكرك'),
+                                  style: t.labelMedium),
                             ),
                             chevronForward(context, size: 18),
                           ],

@@ -441,9 +441,14 @@ class _Ring extends StatelessWidget {
     // away, and the count inside it is the one number on the card that is read
     // at a glance. The card's left column is the flexible one, so the ring
     // grows into the space it does not use.
+    // The ring is drawn at the diameter it declares. It used to be a fixed 84
+    // box whatever the metrics said, so the card could end up shorter than the
+    // circle it was supposed to hold - the ring then read as a badge that had
+    // outgrown its card, and a test caught the card at 123 dp holding a 130 dp
+    // circle.
     return SizedBox(
-      width: 84,
-      height: 84,
+      width: metrics.diameter,
+      height: metrics.diameter,
       child: Stack(
         alignment: Alignment.center,
         children: <Widget>[

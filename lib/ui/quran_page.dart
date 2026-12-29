@@ -717,6 +717,9 @@ class _ReaderPageState extends State<ReaderPage> {
         _arrivalAyah = widget.ayah;
       }
     });
+    // The page the reader opened on is the reading position: opening at 100
+    // and closing left the app remembering wherever it had been before.
+    _notePosition(page);
     if (_arrivalAyah != null) {
       _arrivalTimer?.cancel();
       _arrivalTimer = Timer(const Duration(seconds: 6), () {
@@ -752,12 +755,20 @@ class _ReaderPageState extends State<ReaderPage> {
   /// now, and every way of arriving at a page calls it: a hand turn, a jump, a
   /// frame landing, and the recitation turning the page.
   void _notePosition(int page) {
-    if (!MushafLayout.instance.ready) return;
-    final List<Ayah> here = MushafLayout.instance.ayahsOfPage(page);
-    if (here.isEmpty) return;
-    unawaited(
-      Settings.instance.setReadingPosition(page, here.first.surah, here.first.ayah),
-    );
+    // The page is known even when the index is not: a reader that opened before
+    // the layout was ready still remembers where it opened, and the surah and
+    // ayah are filled in by the next turn that can name them.
+    if (MushafLayout.instance.ready) {
+      final List<Ayah> here = MushafLayout.instance.ayahsOfPage(page);
+      if (here.isNotEmpty) {
+        unawaited(Settings.instance
+            .setReadingPosition(page, here.first.surah, here.first.ayah));
+        return;
+      }
+    }
+    final int surah = Settings.instance.lastSurah ?? 1;
+    final int ayah = Settings.instance.lastAyah ?? 1;
+    unawaited(Settings.instance.setReadingPosition(page, surah, ayah));
   }
 
   /// The hand turned the page. That is the reader taking the page back from the
