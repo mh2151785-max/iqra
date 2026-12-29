@@ -134,6 +134,14 @@ void main() {
   testWidgets('screens at the video size', (WidgetTester tester) async {
     Directory('/downloads/d390').createSync(recursive: true);
     await shoot(tester, 'prayer', const PrayerPage());
+    // The red hour, at the owner's own clock: 4:41 pm with maghrib at 5:04.
+    // The row that is twenty-three minutes away must be red and say
+    // «لاحقًا —», and the one after it keeps the navy next-prayer mark.
+    PrayerService.clock = () => DateTime(2026, 12, 27, 16, 41);
+    PrayerService.instance.debugSetNow(DateTime(2026, 12, 27, 16, 41));
+    PrayerService.instance.compute();
+    await shoot(tester, 'prayer_red', const PrayerPage());
+    PrayerService.clock = DateTime.now;
     await shoot(tester, 'quran', const QuranPage());
     // The mushaf itself: the page a reader would be on, and the first page.
     await shoot(tester, 'mushaf', const ReaderPage(page: 129));
