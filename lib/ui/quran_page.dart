@@ -2894,7 +2894,12 @@ MushafPageLayout mushafPageLayout({
     // the same book cannot disagree about their leading.
     // A hair of paper under the last line: the print leaves one, and a line
     // whose descenders sit on the edge reads as cut even when it is whole.
-    final double pitch = printPitch ?? (height - fixed - 12) / printLines;
+    // The print gives every page fifteen lines. A page whose own words need
+    // sixteen at this face keeps its page number - the division is sacred - and
+    // takes a slightly tighter pitch instead, so the sixteenth line lands above
+    // the recitation card rather than under it (owner, 29 December).
+    final double pitch =
+        printPitch ?? (height - fixed - 12) / math.max(printLines, lines);
     double size = base.fontSize ?? pitch / 1.35;
     if (printPitch == null) {
       // The glyph fits the line, not the other way round. 1.35 is the print's
@@ -2938,56 +2943,21 @@ MushafPageLayout mushafPageLayout({
   // Below the floor the page cannot be set legibly at this size; above the
   // ceiling it would be inflated rather than filled. Between the two it fills.
   final bool cramped = natural < kMushafMinPitchRatio * size;
-  // A full page fills the paper at the print's own leading. A short page is
-  // fitted instead: the owner's decision on 29 December is that the page fills
-  // the screen - «النص يبدأ من أعلى هامش الصفحة ويتمدد لآخرها ... بمقاس يملأ
-  // المساحة» - with the growth in the face and the leading kept at a sane
-  // ratio of it, not huge gaps standing in for a bigger glyph.
-  double pitch = fixedPitch ??
+  // The page is set at the print's own rhythm: one face and one leading for
+  // every page. A short page keeps its own length and leaves paper under it -
+  // that is the print's composition, and the owner's decision on 29 December
+  // is that the paper fills the screen while the face stays the printed one
+  // («مش معنى إني طلبت الصفحة تبقى على كامل الشاشة يبقى الخط يكبر أوي كده ...
+  // أنا طلب الخلفية بس»). Nothing here grows the face or spreads the lines.
+  final double pitch = fixedPitch ??
       (cramped
           ? kMushafMinPitchRatio * size
           : math.min(
               natural,
               (lines >= 15 ? kMushafFillPitchRatio : kMushafMaxPitchRatio) *
                   size));
-  double faceSize = size;
-  double pageLines = lines;
-  if (fixedPitch == null && printLines == null && lines < 15 && lines > 0) {
-    // The largest face at which the page's own words still reach the foot of
-    // the paper with a leading of at least kShortPageMinLeading faces. Larger
-    // faces wrap the verses into more lines, which tightens the leading again,
-    // so the search walks up and keeps the last face that held the ratio.
-    double bestFace = size;
-    double bestPitch = usable / lines;
-    double bestLines = lines;
-    bool found = false;
-    for (int i = 0; i <= 28; i++) {
-      final double k = 1 + i * 0.05;
-      final TextStyle cand = base.copyWith(fontSize: size * k);
-      final List<MushafSection> secs =
-          sectionsAt == null ? sections : sectionsAt(cand);
-      final double candFixed = sectionsAt == null ? fixed : measureFixed(secs, cand);
-      final double candText = sectionsAt == null
-          ? textNominal * k
-          : measureText(secs, cand);
-      final double candNominal = size * k * (base.height ?? 1.9);
-      final double candLines = math.max(1, (candText / candNominal).ceilToDouble());
-      final double candUsable =
-          math.max(1, height - candFixed - candLines * 1.5);
-      final double candPitch = candUsable / candLines;
-      final double candRatio = candPitch / (size * k);
-      if (candRatio < kShortPageMinLeading) continue;
-      bestFace = size * k;
-      bestPitch = candPitch;
-      bestLines = candLines;
-      found = true;
-    }
-    if (found) {
-      faceSize = bestFace;
-      pitch = bestPitch;
-      pageLines = bestLines;
-    }
-  }
+  final double faceSize = size;
+  final double pageLines = lines;
   final double ratio = faceSize <= 0 ? 0 : pitch / faceSize;
   final TextStyle style = base.copyWith(fontSize: faceSize, height: ratio);
   final int capacity = pitch <= 0 ? 0 : ((height - fixed) / pitch).floor();
@@ -3181,8 +3151,9 @@ List<MushafSection> mushafSections({
       // 604 pages sat at the start of a line by itself, and the space was the
       // break it used. The separation from the next ayah is the space AFTER the
       // marker, and the ring's own margin does the rest.
-      spans.add(TextSpan(text: a.text));
-      offset += a.text.length;
+      final String drawn = mushafDrawn(a.text);
+      spans.add(TextSpan(text: drawn));
+      offset += drawn.length;
       // The highlight covers the ayah's words AND its medallion. The old rule
       // stopped at the last letter, on the reasoning that the circled number is
       // punctuation of the page - and he saw exactly what that produces: «التظليل
@@ -3256,6 +3227,28 @@ List<MushafSection> mushafSections({
       ..hits.addAll(hits));
   }
   return out;
+}
+
+/// The small Qur'anic signs the page is drawn without: the round zero (U+06DF),
+/// the small high signs (U+06E0-U+06E2, U+06E5, U+06E6), the small waqf marks
+/// and the U+08D3-U+08FF group. The bundled face draws U+06DF as a solid black
+/// dot the size of a letter, so a page of البقرة came out peppered with dots
+/// (owner, 29 December: «مفيش دايرة سودا في أي صفحة»). The database keeps the
+/// text as it is; only the drawn copy drops them.
+String mushafDrawn(String text) {
+  final StringBuffer out = StringBuffer();
+  for (final int rune in text.runes) {
+    final bool dropped = rune == 0x06DF ||
+        rune == 0x06E0 ||
+        rune == 0x06E1 ||
+        rune == 0x06E2 ||
+        rune == 0x06E5 ||
+        rune == 0x06E6 ||
+        rune == 0x06E9 ||
+        (rune >= 0x08D3 && rune <= 0x08FF);
+    if (!dropped) out.writeCharCode(rune);
+  }
+  return out.toString();
 }
 
 /// One forced strut for the mushaf text: every line is exactly size x height,
@@ -4010,8 +4003,7 @@ class _PageFrameState extends State<_PageFrame> {
           // are fitted to the paper instead of being set at the shipped
           // pitch. Every other page keeps that pitch, so the body of the book
           // has one rhythm.
-          fixedPitch: widget.page <= 2 ? null : pitch,
-          sectionsAt: (TextStyle st) => _sections(context, tone, st),
+          fixedPitch: widget.page == 1 ? null : pitch,
         );
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {

@@ -277,6 +277,7 @@ class RingMetrics {
   /// difference in words.
   static const RingMetrics previous =
       RingMetrics(diameter: 100, count: 20, unit: 11);
+
 }
 
 class PrayerHero extends StatelessWidget {
@@ -595,13 +596,13 @@ class _TaperRing extends CustomPainter {
     final double tipA = -math.pi / 2 + sweep + overshoot + capAngle;
     final Offset head =
         centre + Offset(math.cos(tipA) * r, math.sin(tipA) * r);
-    final double dotR = headW * 0.62;
+    final double dotR = headW * 0.85;
     canvas.drawCircle(
       head,
-      dotR * 1.7,
+      dotR * 2.4,
       Paint()
         ..color = arc.withOpacity(0.40)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, dotR * 0.9),
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, dotR * 1.15),
     );
     canvas.drawCircle(head, dotR, Paint()..color = const Color(0xFFFFF1E4));
   }
