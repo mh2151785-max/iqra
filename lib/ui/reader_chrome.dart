@@ -6,6 +6,9 @@
 // A swipe and a long press belong to the page and must never toggle the bars, so
 // the toggle listens for a tap only: a drag or a long press wins the gesture
 // arena and this never fires.
+import 'dart:async';
+
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
@@ -90,6 +93,22 @@ class ReaderChrome extends StatefulWidget {
 class ReaderChromeState extends State<ReaderChrome> {
   bool _visible = false;
 
+  /// A press held past the long-press deadline is a hold, not a tap.
+  ///
+  /// The page's own long-press handler normally wins the gesture arena and
+  /// this tap never fires - but a page with no handler of its own (a harness,
+  /// a page still loading) leaves the tap as the only recogniser, and a hold
+  /// then toggled the bars on release. The deadline is a timer, not a clock
+  /// reading, so it follows the frame clock the app is drawn on.
+  Timer? _holdTimer;
+  bool _held = false;
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    super.dispose();
+  }
+
 
   /// Whether the bars are on screen. Read by tests and by the page.
   bool get visible => _visible;
@@ -124,7 +143,23 @@ class ReaderChromeState extends State<ReaderChrome> {
         Positioned.fill(
           child: GestureDetector(
             behavior: HitTestBehavior.translucent,
-            onTap: toggle,
+            onTapDown: (_) {
+              _held = false;
+              _holdTimer?.cancel();
+              _holdTimer = Timer(kLongPressTimeout, () => _held = true);
+            },
+            onTapCancel: () {
+              _holdTimer?.cancel();
+              _held = false;
+            },
+            onTap: () {
+              _holdTimer?.cancel();
+              if (_held) {
+                _held = false;
+                return;
+              }
+              toggle();
+            },
             // No long-press recogniser here on purpose. The page's own
             // long-press handler is deeper in the tree, and a long press
             // accepts at its deadline while a tap only fires on release - so

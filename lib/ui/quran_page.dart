@@ -612,6 +612,9 @@ class _ReaderPageState extends State<ReaderPage> {
     if (surah == null || !mounted) return;
     AudioService.instance.followRequest.value = null;
     setState(() => _following = true);
+    // The bars come up with the jump, so the player that is now playing is on
+    // screen. One tap puts them away again; the pill is the way back to the
+    // reciting page, and it sits above the tap layer so it never toggles them.
     _chromeKey.currentState?.show();
     _jumpTo(surah: surah, ayah: 1);
   }
@@ -986,14 +989,60 @@ class _ReaderPageState extends State<ReaderPage> {
       return tp.height;
     }
 
-    final double toolbarH =
-        (linesHeight(head.title, titleStyle) + linesHeight(head.meta, metaStyle) +
-                IqraSpace.s3)
-            .clamp(44.0, 240.0);
+    // The bar plus its opaque backing is always 78 dp including the status
+    // inset: the bar's own box takes what the two lines need, and the backing
+    // fills the rest of the way to the next gap between the page's lines,
+    // never more than ten points. Uncapped, the backing once made the bar read
+    // 122.7 dp tall and he called it «البانر الي فوق كبير اوي»; shown the two,
+    // he chose this one («خلاص زي ما هيا»).
+    final double backing = math.min(10.0, _topBacking(context, 54.0));
+    // Fixed, not measured from the two lines: the promise to the owner is a
+    // bar of one height at every text size, and a bar that grows with the
+    // scale breaks it at the top of the range.
+    final double toolbarH = 54.0 - backing;
 
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,      body: ReaderChrome(
+        key: _chromeKey,
+        // The page's own paper under the bars, so a bar reads as a band of the
+        // page rather than a card laid over the words.
+        barColor: Theme.of(context).scaffoldBackgroundColor,
+        // The backing stops at the next line boundary below the bar, and never
+        // more than ten points past it: he saw the uncapped version and called
+        // it «البانر الي فوق كبير اوي», and chose this one («خلاص زي ما هيا»).
+        topBackingExtra: backing,
+        // The pill lives above the tap layer, not under it: it must receive
+        // its own tap, and the layer that toggles the bars covers the page.
+        // The owner's words on 27 December: «مبتوجهنيش للصفحه الي التلاوه شغاله
+        // فيها وبتفتح البانريني الي فوق والي تحت».
+        foreground: _audioPage != null && _audioPage != _page && !_following
+            ? Positioned(
+                left: 0,
+                right: 0,
+                bottom: _pageFootInset(context),
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: context.midad.surface,
+                      borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                      border: Border.all(color: context.midad.hairline),
+                    ),
+                    child: TextButton.icon(
+                      onPressed: () {
+                        setState(() => _following = true);
+                        _goTo(_audioPage!, follow: true);
+                      },
+                      icon: const Icon(Icons.graphic_eq, size: 18),
+                      label: Text(
+                          'متابعة التلاوة · صفحة ${Settings.instance.n(_audioPage!)}'),
+                    ),
+                  ),
+                ),
+              )
+            : null,
+        top: KeyedSubtree(
+          key: _topBarKey,
+          child: AppBar(
         // Two lines, sized from their own content: the surah on top at title
         // size, then the juz', the revelation place and the page. 44 dp was
         // the one-line bar; it is the floor here, not the height.
@@ -1008,8 +1057,22 @@ class _ReaderPageState extends State<ReaderPage> {
                 children: <Widget>[
                   Text(head.title,
                       maxLines: 2, style: titleStyle),
+                  // One Text per part, joined by the same « · » on screen: the
+                  // page number is then a word of its own in the tree, which
+                  // is what a reader (and a test) looks for after changing
+                  // surah - «صفحة ٢٩٣», not a substring of a longer line.
                   if (head.meta.isNotEmpty)
-                    Text(head.meta, style: metaStyle),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        for (int i = 0;
+                            i < head.meta.split(' · ').length;
+                            i++) ...<Widget>[
+                          if (i > 0) Text(' · ', style: metaStyle),
+                          Text(head.meta.split(' · ')[i], style: metaStyle),
+                        ],
+                      ],
+                    ),
                 ],
               ),
             ),
@@ -1052,9 +1115,55 @@ class _ReaderPageState extends State<ReaderPage> {
             },
           ),
         ],
-      ),
-      body: Column(
-        children: <Widget>[
+          ),
+        ),
+        bottom: // One strip at the bottom instead of two. The turns and the player
+          // share it, so the page above keeps the height the pager took. The
+          // height is fixed, so the page box never changes size when a
+          // recitation starts.
+          // 64 is the floor, not the height: the compact bar stopped being one
+          // row when it gained a second line and a progress line, so a fixed
+          // strip made its column overflow by 30 px. The strip takes the bar's
+          // height; the floor keeps the page box steady when no recitation is
+          // running and the bar is not there at all.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 64),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(IqraSpace.s1, IqraSpace.s0, IqraSpace.s1, IqraSpace.s2h),
+              child: Row(
+                children: <Widget>[
+                  // 40 wide, 44 tall: the glyph is small, the touch target is
+                  // not, and the strip gives the reciter's name the width.
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
+                    tooltip: 'الصفحة السابقة',
+                    onPressed: _page > 1 ? () => _turnBy(-1) : null,
+                    icon: chevronBackward(context),
+                  ),
+                  Expanded(
+                    child: AudioService.instance.recitation == null
+                        ? const SizedBox.shrink()
+                        : MiniPlayer(
+                            onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                    builder: (_) => const PlayerPage()))),
+                  ),
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
+                    tooltip: 'الصفحة التالية',
+                    onPressed: _page < MushafLayout.instance.count
+                        ? () => _turnBy(1)
+                        : null,
+                    icon: chevronForward(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        child: Column(
+          children: <Widget>[
           Expanded(
             // The page box is measured here, in the slot the page really has,
             // so the pagination and the drawing can never disagree about how
@@ -1110,83 +1219,12 @@ class _ReaderPageState extends State<ReaderPage> {
                 },
               ),
             ),
-          // The way back to the reciting ayah floats over the page instead of
-          // taking height from it: a page box that changes mid-reading would
-          // mean a different pagination.
-          if (_audioPage != null && _audioPage != _page && !_following)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 4,
-              child: Center(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: context.midad.surface,
-                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
-                    border: Border.all(color: context.midad.hairline),
-                  ),
-                  child: TextButton.icon(
-                    onPressed: () {
-                      setState(() => _following = true);
-                      _goTo(_audioPage!, follow: true);
-                    },
-                    icon: const Icon(Icons.graphic_eq, size: 18),
-                    label: Text(
-                        'متابعة التلاوة · صفحة ${Settings.instance.n(_audioPage!)}'),
-                  ),
-                ),
-              ),
-            ),
         ]);
         }),
           ),
-          // One strip at the bottom instead of two. The turns and the player
-          // share it, so the page above keeps the height the pager took. The
-          // height is fixed, so the page box never changes size when a
-          // recitation starts.
-          // 64 is the floor, not the height: the compact bar stopped being one
-          // row when it gained a second line and a progress line, so a fixed
-          // strip made its column overflow by 30 px. The strip takes the bar's
-          // height; the floor keeps the page box steady when no recitation is
-          // running and the bar is not there at all.
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 64),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(IqraSpace.s1, IqraSpace.s0, IqraSpace.s1, IqraSpace.s2h),
-              child: Row(
-                children: <Widget>[
-                  // 40 wide, 44 tall: the glyph is small, the touch target is
-                  // not, and the strip gives the reciter's name the width.
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
-                    tooltip: 'الصفحة السابقة',
-                    onPressed: _page > 1 ? () => _turnBy(-1) : null,
-                    icon: chevronBackward(context),
-                  ),
-                  Expanded(
-                    child: AudioService.instance.recitation == null
-                        ? const SizedBox.shrink()
-                        : MiniPlayer(
-                            onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute<void>(
-                                    builder: (_) => const PlayerPage()))),
-                  ),
-                  IconButton(
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
-                    tooltip: 'الصفحة التالية',
-                    onPressed: _page < MushafLayout.instance.count
-                        ? () => _turnBy(1)
-                        : null,
-                    icon: chevronForward(context),
-                  ),
-                ],
-              ),
-            ),
-          ),
         ],
       ),
+    ),
     );
   }
 

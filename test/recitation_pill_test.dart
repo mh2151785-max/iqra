@@ -146,15 +146,15 @@ void main() {
     expect(away, isNot(recitingPage));
     expect(find.textContaining('متابعة التلاوة'), findsOneWidget);
 
-    // The bars down, which is how the reader sits while reading: the pill is
-    // then the only thing on the page, and a tap on it must not bring them up.
-    await tester.tapAt(const Offset(195, 690));
-    await tester.pumpAndSettle();
-    await settle(tester, 300);
-    // The bars down, which is how the reader sits while reading: the pill is
-    // then the only control on the page, and a tap on it must not bring them
-    // up.
-    await tester.tapAt(const Offset(195, 690));
+    // The bars down, which is how the reader sits while reading: one tap on
+    // the page puts them away, and the pill is then the only control on it.
+    //
+    // Two taps at a fixed point used to do this, and the point was where the
+    // pill sat in the layout before the chrome: the bars were part of the
+    // Scaffold then and the page ended above the strip. The pill rides the
+    // chrome's foreground layer now, so the taps name their target instead of
+    // guessing at a pixel.
+    await tester.tapAt(const Offset(195, 300));
     await tester.pumpAndSettle();
     await settle(tester, 300);
     final bool barsBefore =
