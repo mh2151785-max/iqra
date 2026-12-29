@@ -41,7 +41,11 @@ class PrayerService extends ChangeNotifier {
   Map<PrayerSlot, DateTime> tomorrow = const {};
   String? error;
 
-  DateTime get now => _now;
+  /// The clock, read live on every call. A stored copy of the moment was the
+  /// bug: the rows and the preview ring read a field the ticker refreshed on
+  /// its own schedule, so they answered for a minute that had already passed
+  /// while the card answered for now (29 December). One read, one source.
+  DateTime get now => clock();
 
   /// Test hook: pins the clock so the window logic can be checked at a chosen
   /// minute without waiting for one.
@@ -181,7 +185,7 @@ class PrayerService extends ChangeNotifier {
     for (final slot in PrayerSlot.values) {
       if (slot == PrayerSlot.sunrise) continue;
       final at = today[slot];
-      if (at != null && at.isAfter(_now)) return (slot: slot, at: at, tomorrow: false);
+      if (at != null && at.isAfter(now)) return (slot: slot, at: at, tomorrow: false);
     }
     final DateTime fajr = tomorrow[PrayerSlot.fajr]!;
     // After the last prayer the hero counts down to tomorrow's Fajr, and that
@@ -190,7 +194,7 @@ class PrayerService extends ChangeNotifier {
     // screen is the «٠:٠٠ متبقية» he saw with hours still to go, so a Fajr that
     // has already passed is read as the next day's.
     final DateTime at =
-        fajr.isAfter(_now) ? fajr : fajr.add(const Duration(days: 1));
+        fajr.isAfter(now) ? fajr : fajr.add(const Duration(days: 1));
     return (slot: PrayerSlot.fajr, at: at, tomorrow: true);
   }
 
@@ -213,7 +217,7 @@ class PrayerService extends ChangeNotifier {
     PrayerSlot? c;
     for (final slot in PrayerSlot.values) {
       final at = today[slot];
-      if (at == null || at.isAfter(_now)) break;
+      if (at == null || at.isAfter(now)) break;
       if (slot == PrayerSlot.sunrise) {
         c = null;
         continue;
@@ -225,7 +229,7 @@ class PrayerService extends ChangeNotifier {
     final DateTime ends = at.add(currentGrace);
     // Recomputed from the clock on every call, so a screen opened or resumed
     // after the grace sees the ended state without waiting for a tick.
-    if (!_now.isBefore(ends)) return null;
+    if (!now.isBefore(ends)) return null;
     return c;
   }
 
@@ -235,7 +239,7 @@ class PrayerService extends ChangeNotifier {
     PrayerSlot? c;
     for (final slot in PrayerSlot.values) {
       final at = today[slot];
-      if (at == null || at.isAfter(_now)) break;
+      if (at == null || at.isAfter(now)) break;
       c = slot;
     }
     return c;
@@ -243,7 +247,7 @@ class PrayerService extends ChangeNotifier {
 
   Duration remaining() {
     final n = next();
-    final d = n.at.difference(_now);
+    final d = n.at.difference(now);
     return d.isNegative ? Duration.zero : d;
   }
 
@@ -255,7 +259,7 @@ class PrayerService extends ChangeNotifier {
     if (from == null) return 0;
     final total = n.at.difference(from).inSeconds;
     if (total <= 0) return 0;
-    final done = _now.difference(from).inSeconds;
+    final done = now.difference(from).inSeconds;
     return (done / total).clamp(0.0, 1.0);
   }
 }

@@ -85,7 +85,7 @@ class _RootShellState extends State<RootShell> {
         }
         final String? design = Uri.base.queryParameters['design'];
         final int? variant = design == null ? null : int.tryParse(design);
-        if (variant != null && variant >= 1 && variant <= 3) {
+        if (variant != null && variant >= 4 && variant <= 6) {
           if (Uri.base.queryParameters['dark'] == '1') {
             Settings.instance.themeMode = ThemeMode.dark;
           }
