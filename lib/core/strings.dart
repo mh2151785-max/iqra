@@ -57,6 +57,18 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    'صفحة المصحف بمقاس الورق الأصلي: نفس عدد السطور ونفس مواضع الآيات.':
+        'The mushaf page at the paper’s own size: the same number of lines and the same verse positions.',
+    'شاشة تعريف بخمس صفحات عند أول تشغيل.':
+        'A five-page introduction on first launch.',
+    'شيت «آية الأمس» وشيت «أحسنت بارك الله فيك».':
+        'The «Yesterday’s verse» sheet and the «Well done» sheet.',
+    '«المزيد» أقسام أوضح، وصفحة «تراخيص البرمجيات المفتوحة».':
+        '«More» in clearer groups, and an «Open-source licences» page.',
+    'وضع الحفظ: تتبّع الورد اليومي وتذكير بالمراجعة.':
+        'Memorisation mode: track the daily portion and be reminded to review.',
+    'إشعارات الصلاة والأذان بمصدر صوتي محلي.':
+        'Prayer notifications and the adhan from a local sound source.',
     '{p} صفحة في {d}': '{p} pages in {d}',
     'أي نحو {n} صفحة كل يوم، حتى {date}.': 'About {n} pages a day, until {date}.',
     'ابدأ ختمة': 'Start a khatma',

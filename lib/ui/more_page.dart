@@ -390,7 +390,7 @@ class DisplayPage extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: IqraSpace.s2),
                 child: _SizeRow(
                   step: i,
-                  name: _sizeNames[i],
+                  name: Tr.t(_sizeNames[i]),
                   size: IqraMushafText.steps[i].size,
                   selected: s.mushafStep == i,
                   onTap: () => s.mushafStep = i,
@@ -819,7 +819,17 @@ class _SourcesPageState extends State<SourcesPage> {
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'المصدر: لم يُذكر بعد.',
+                            'المصدر: من المستخدم (محمد) عبر تليجرام، ٢٩ ديسمبر ٢٠٢٦.',
+                            style: t.bodySmall?.copyWith(height: 1.6),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'الأصل: تيك توك، بدون ذكر مصدر أو ترخيص.',
+                            style: t.bodySmall?.copyWith(height: 1.6),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'القرار: المستخدم اختار الاستمرار بالملفين زي ما هما.',
                             style: t.bodySmall?.copyWith(
                               height: 1.6,
                               color: p.warning,
