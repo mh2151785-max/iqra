@@ -1,6 +1,7 @@
 // Shared widgets from the design system. Every screen builds from these.
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
@@ -356,7 +357,14 @@ class PrayerHero extends StatelessWidget {
               : BorderRadius.circular(IqraRadius.rLg),
           splashColor: Colors.transparent,
           highlightColor: Colors.white.withAlpha(18),
-          child: Column(
+          child: Stack(
+            children: <Widget>[
+              if (harnessMotion() == 'C')
+                const Positioned.fill(child: IgnorePointer(child: CardDrift())),
+              if (harnessMotion() == 'D')
+                Positioned.fill(
+                    child: IgnorePointer(child: CardDust(ink: p.heroInk))),
+              Column(
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Padding(
@@ -422,11 +430,25 @@ class PrayerHero extends StatelessWidget {
                 ),
                 if (!isEmpty && !hasError) ...<Widget>[
                   const SizedBox(width: 12),
-                  _Ring(
-                    text: ringText ?? '',
-                    progress: progress,
-                    p: p,
-                    metrics: metrics,
+                  Stack(
+                    alignment: Alignment.center,
+                    children: <Widget>[
+                      _Ring(
+                        text: ringText ?? '',
+                        progress: progress,
+                        p: p,
+                        metrics: metrics,
+                      ),
+                      if (harnessMotion() == 'B')
+                        Positioned.fill(
+                          child: IgnorePointer(
+                            child: RingSheen(
+                              diameter: metrics.diameter,
+                              ink: p.heroInk,
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
               ],
@@ -442,6 +464,8 @@ class PrayerHero extends StatelessWidget {
                   child: footer,
                 ),
               ],
+            ],
+          ),
             ],
           ),
         ),
@@ -986,4 +1010,179 @@ class IqraPill extends StatelessWidget {
       ),
     );
   }
+}
+
+
+// ---------------------------------------------------------------------------
+// Harness motion treatments, web only and off unless `?motion=` is present.
+// The owner asked to see the card alive: a sheen on the arc, a drifting
+// background, or faint dust. None of them ship until he picks one.
+// ---------------------------------------------------------------------------
+
+String? harnessMotion() =>
+    kIsWeb ? Uri.base.queryParameters['motion'] : null;
+
+class _Loop extends StatefulWidget {
+  const _Loop({required this.child});
+  final Widget Function(double flow) child;
+  @override
+  State<_Loop> createState() => _LoopState();
+}
+
+class _LoopState extends State<_Loop> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 6),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: _c,
+        builder: (BuildContext context, Widget? _) => widget.child(_c.value),
+      );
+}
+
+/// A soft sheen walking the ring and a breathing glow at its head.
+class RingSheen extends StatelessWidget {
+  const RingSheen({super.key, required this.diameter, required this.ink});
+  final double diameter;
+  final Color ink;
+
+  @override
+  Widget build(BuildContext context) => _Loop(
+        child: (double flow) => CustomPaint(
+          painter: _SheenPainter(flow: flow, ink: ink),
+          size: Size(diameter, diameter),
+        ),
+      );
+}
+
+class _SheenPainter extends CustomPainter {
+  const _SheenPainter({required this.flow, required this.ink});
+  final double flow;
+  final Color ink;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Offset c = Offset(size.width / 2, size.height / 2);
+    final double k = size.width / 84.0;
+    final double r = size.width / 2 - (1.6 + 3.4) * k / 2 - 1.0 * k;
+    final Rect box = Rect.fromCircle(center: c, radius: r);
+    final double start = -math.pi / 2 + flow * 2 * math.pi;
+    const double sweep = 0.8;
+    canvas.drawArc(
+      box,
+      start,
+      sweep,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 4.0 * k
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          startAngle: start,
+          endAngle: start + sweep,
+          colors: <Color>[
+            Colors.white.withValues(alpha: 0.0),
+            Colors.white.withValues(alpha: 0.55),
+            Colors.white.withValues(alpha: 0.0),
+          ],
+        ).createShader(box),
+    );
+    final double breath = (math.sin(flow * 2 * math.pi) + 1) / 2;
+    final Offset head = Offset(
+      c.dx + r * math.cos(start),
+      c.dy + r * math.sin(start),
+    );
+    canvas.drawCircle(
+      head,
+      (7 + 7 * breath) * k,
+      Paint()
+        ..color = const Color(0xFFFFF3E6).withValues(alpha: 0.18 + 0.30 * breath)
+        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 5 * k),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_SheenPainter old) => old.flow != flow;
+}
+
+/// The card's own light drifting slowly behind everything.
+class CardDrift extends StatelessWidget {
+  const CardDrift({super.key});
+  @override
+  Widget build(BuildContext context) => _Loop(
+        child: (double flow) => DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(-1.4 + 2.0 * flow, -1),
+              end: Alignment(1.0, 1.4 - 2.0 * flow),
+              colors: <Color>[
+                Colors.white.withValues(alpha: 0.0),
+                Colors.white.withValues(alpha: 0.09),
+                Colors.white.withValues(alpha: 0.0),
+              ],
+            ),
+          ),
+        ),
+      );
+}
+
+/// Faint dust: a dozen tiny dots drifting up and fading in and out.
+class CardDust extends StatelessWidget {
+  const CardDust({super.key, required this.ink});
+  final Color ink;
+  @override
+  Widget build(BuildContext context) => _Loop(
+        child: (double flow) => CustomPaint(
+          painter: _DustPainter(flow: flow, ink: ink),
+          size: Size.infinite,
+        ),
+      );
+}
+
+class _DustPainter extends CustomPainter {
+  const _DustPainter({required this.flow, required this.ink});
+  final double flow;
+  final Color ink;
+
+  // Fixed seeds, so the dust is the same dust on every frame and in every
+  // capture: no randomness at paint time.
+  static const List<double> _x = <double>[
+    0.08, 0.17, 0.26, 0.35, 0.44, 0.53, 0.62, 0.71, 0.80, 0.89, 0.13, 0.68,
+  ];
+  static const List<double> _y = <double>[
+    0.15, 0.62, 0.34, 0.78, 0.22, 0.55, 0.86, 0.28, 0.66, 0.44, 0.90, 0.08,
+  ];
+  static const List<double> _r = <double>[
+    1.6, 1.1, 2.0, 1.3, 1.7, 1.0, 1.5, 1.2, 1.8, 1.1, 1.4, 1.9,
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (int i = 0; i < _x.length; i++) {
+      // Each dot rises a little and breathes; nothing pops.
+      final double t = (flow + i * 0.13) % 1.0;
+      final double dy = -size.height * 0.10 * t;
+      final double fade = math.sin(math.pi * t);
+      final Offset p = Offset(
+        _x[i] * size.width,
+        _y[i] * size.height + dy,
+      );
+      canvas.drawCircle(
+        p,
+        _r[i],
+        Paint()..color = Colors.white.withValues(alpha: 0.05 + 0.10 * fade),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DustPainter old) => old.flow != flow;
 }

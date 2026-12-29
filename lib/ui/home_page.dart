@@ -9,6 +9,7 @@ import '../data/hijri_date.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
 import '../data/khatma.dart';
+import '../data/daily_message.dart';
 import '../data/prayer.dart';
 import '../data/daily_message.dart' show slotFor, slotTitle;
 import '../data/update_check.dart';
@@ -238,7 +239,12 @@ class _HomePageState extends State<HomePage> {
               // fact about our implementation, not the app's own heading
               // (owner's frame of the shipped home, 29 December).
               SectionHeader(
-                Tr.t('آية اليوم — تتبدل مع وقتك'),
+                // The heading names the prayer the verse came with, ten
+                // minutes after its adhan - «آية صلاة الفجر» (owner,
+                // 30 December). It used to be the old app's own line.
+                Tr.t('آية صلاة {slot}', <String, String>{
+                  'slot': Tr.t(slotTitle(slotFor(now, pr.today))),
+                }),
               ),
               HomeAyahSection(now: now),
               const SizedBox(height: IqraSpace.s3),

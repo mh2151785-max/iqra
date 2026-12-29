@@ -216,7 +216,9 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
       text: a.text,
       surahName: _surahName,
       ayahNumber: a.ayah,
-      caption: _caption,
+      // The prayer is named in the section heading above the card, so the
+      // small label under the verse would say the same thing twice.
+      caption: null,
       onTap: () => openReader(context, page: a.page, surah: a.surah, ayah: a.ayah),
     );
   }
