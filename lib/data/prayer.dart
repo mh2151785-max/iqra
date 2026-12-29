@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/settings.dart';
 import 'params_doc.dart';
+import '../core/clock.dart';
 
 enum PrayerSlot { fajr, sunrise, dhuhr, asr, maghrib, isha }
 
@@ -30,12 +31,12 @@ class PrayerService extends ChangeNotifier {
   static final PrayerService instance = PrayerService._();
 
   Timer? _ticker;
-  DateTime _now = DateTime.now();
+  DateTime _now = appNow();
 
   /// The app's single clock seam: every read of "now" in this service goes
   /// through it, so a harness can pin the moment and a golden stops depending
   /// on when it was rendered.
-  static DateTime Function() clock = DateTime.now;
+  static DateTime Function() clock = appNow;
   Map<PrayerSlot, DateTime> today = const {};
   Map<PrayerSlot, DateTime> tomorrow = const {};
   String? error;

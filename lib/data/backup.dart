@@ -21,6 +21,7 @@ import 'bookmarks.dart';
 import 'hifz.dart';
 import 'khatma.dart';
 import 'notes.dart';
+import '../core/clock.dart';
 
 const String kBackupApp = 'iqra';
 const String kBackupKind = 'backup';
@@ -97,7 +98,7 @@ class BackupService {
     for (final String key in prefs.getKeys()) {
       raw[key] = prefs.get(key);
     }
-    final DateTime at = now ?? DateTime.now();
+    final DateTime at = now ?? appNow();
     final Map<String, Object> body = <String, Object>{
       'app': kBackupApp,
       'kind': kBackupKind,

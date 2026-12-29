@@ -18,6 +18,7 @@ import 'package:adhan/adhan.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/clock.dart';
 
 /// Where a newer parameter document can be fetched. Empty means never fetch:
 /// this is the only place a URL is ever written, and an empty string is a
@@ -286,7 +287,7 @@ class ParamsService {
     // Production always passes nothing and therefore uses [kParamsUrl].
     final String target = url ?? kParamsUrl;
     if (target.isEmpty) return false; // no URL: never fetch, by design
-    final DateTime today = now ?? DateTime.now();
+    final DateTime today = now ?? appNow();
     final String stamp = '${today.year}-${today.month}-${today.day}';
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();

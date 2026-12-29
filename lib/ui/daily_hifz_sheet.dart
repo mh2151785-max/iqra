@@ -9,6 +9,7 @@ import '../data/daily_hifz.dart';
 import '../data/daily_message.dart';
 import '../data/home_ayah.dart';
 import 'quran_page.dart' show openReader, surahNameFor;
+import '../core/clock.dart';
 
 /// Shows the day's question, once. Returns when the sheet is closed, however it
 /// was closed: dismissing it is an answer too, and it does not come back today.
@@ -18,7 +19,7 @@ import 'quran_page.dart' show openReader, surahNameFor;
 /// to. Before 27 December the day was written down first, so a cold start with
 /// no content lost the question silently.
 Future<void> maybeShowDailyHifz(BuildContext context) async {
-  final DateTime now = DateTime.now();
+  final DateTime now = appNow();
   final DailyHifz hifz = DailyHifz.instance;
   if (!hifz.shouldAsk(now)) return;
   final HifzSession? session = await hifz.session(now);

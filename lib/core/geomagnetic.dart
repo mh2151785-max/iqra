@@ -11,6 +11,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'clock.dart';
 
 const MethodChannel _channel = MethodChannel('app.iqra/notifications');
 
@@ -27,7 +28,7 @@ Future<double?> magneticDeclination({
       'lat': lat,
       'lng': lng,
       'altitude': altitude,
-      'time': (at ?? DateTime.now()).millisecondsSinceEpoch,
+      'time': (at ?? appNow()).millisecondsSinceEpoch,
     });
     if (v == null || !v.isFinite) return null;
     return v;

@@ -70,29 +70,18 @@ class _RootShellState extends State<RootShell> {
       // shipped app never carries this parameter; on a phone Uri.base has no
       // query string and the branch never runs.
       if (kIsWeb) {
-        // Web harness only: `?now=HH:MM` pins the prayer clock to that minute
-        // of today, so the strip's and the card's states can be photographed
-        // at an adhan, five minutes later, and so on, without waiting for the
-        // hour to come round. It prints the day's computed times so the
-        // harness can aim at the real ones instead of guessing.
-        final String? nowParam = Uri.base.queryParameters['now'];
-        if (nowParam != null) {
-          final List<String> hm = nowParam.split(':');
-          if (hm.length == 2) {
-            final DateTime d = DateTime.now();
-            final int hh = int.tryParse(hm[0]) ?? 0;
-            final int mm = int.tryParse(hm[1]) ?? 0;
-            final PrayerService ps = PrayerService.instance;
-            ps.debugSetNow(DateTime(d.year, d.month, d.day, hh, mm));
-            ps.compute();
-            String two(int v) => v.toString().padLeft(2, '0');
-            final String dump = ps.today.entries
-                .map((MapEntry<PrayerSlot, DateTime> e) =>
-                    '${e.key.name}=${two(e.value.hour)}:${two(e.value.minute)}')
-                .join(' ');
-            // ignore: avoid_print
-            print('IQRA_TIMES $nowParam $dump');
-          }
+        // Web harness only: after `?now=HH:MM` pinned the clock in main, the
+        // day's computed times are printed so a review can aim at the real
+        // ones instead of guessing them.
+        if (Uri.base.queryParameters['now'] != null) {
+          final PrayerService ps = PrayerService.instance;
+          String two(int v) => v.toString().padLeft(2, '0');
+          final String dump = ps.today.entries
+              .map((MapEntry<PrayerSlot, DateTime> e) =>
+                  '${e.key.name}=${two(e.value.hour)}:${two(e.value.minute)}')
+              .join(' ');
+          // ignore: avoid_print
+          print('IQRA_TIMES ${Uri.base.queryParameters['now']} $dump');
         }
         final String? design = Uri.base.queryParameters['design'];
         final int? variant = design == null ? null : int.tryParse(design);

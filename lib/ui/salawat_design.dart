@@ -22,6 +22,7 @@ import '../core/strings.dart';
 import '../data/notifications.dart';
 import 'adhkar_page.dart' show dhikrSpan;
 import 'widgets.dart';
+import '../core/clock.dart';
 
 /// The full form the owner named: the Bukhari wording, and its source under it.
 const String kSalawatFull =
@@ -87,7 +88,7 @@ class SalawatCard extends StatelessWidget {
     final Settings s = Settings.instance;
     final bool on = s.salawatEnabled;
     final int set = s.salawatTimes.length;
-    final String? next = nextSalawatTime(s, DateTime.now());
+    final String? next = nextSalawatTime(s, appNow());
     return IqraCard(
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(builder: (_) => const SalawatSettingsPage()),

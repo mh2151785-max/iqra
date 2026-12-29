@@ -15,6 +15,7 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
+import 'core/clock.dart';
 import 'core/settings.dart';
 import 'core/strings.dart';
 import 'data/audio.dart';
@@ -37,6 +38,18 @@ import 'data/hijri_date.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Web harness only: `?now=HH:MM` pins the app's clock to that minute of
+  // today before anything reads it, so every screen can be photographed at a
+  // chosen moment. The shipped app never carries this parameter.
+  if (kIsWeb) {
+    final String? nowParam = Uri.base.queryParameters['now'];
+    final List<String> hm = nowParam?.split(':') ?? const <String>[];
+    if (hm.length == 2) {
+      final DateTime d = DateTime.now();
+      pinAppClock(DateTime(d.year, d.month, d.day,
+          int.tryParse(hm[0]) ?? 0, int.tryParse(hm[1]) ?? 0));
+    }
+  }
   SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);

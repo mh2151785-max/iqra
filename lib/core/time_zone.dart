@@ -12,6 +12,7 @@
 // an hour wrong for half the year.
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
+import 'clock.dart';
 
 bool _ready = false;
 
@@ -69,7 +70,7 @@ tz.TZDateTime wallClock(DateTime at, String id) {
 String zoneLabel(String id, {DateTime? at, bool latin = false}) {
   initTimeZones();
   if (!zoneExists(id)) return id;
-  final tz.TZDateTime t = tz.TZDateTime.from(at ?? DateTime.now(), tz.getLocation(id));
+  final tz.TZDateTime t = tz.TZDateTime.from(at ?? appNow(), tz.getLocation(id));
   final int minutes = t.timeZoneOffset.inMinutes;
   final String sign = minutes < 0 ? '-' : '+';
   final int abs = minutes.abs();

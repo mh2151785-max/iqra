@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/clock.dart';
 
 class ReadingLog extends ChangeNotifier {
   ReadingLog._();
@@ -60,7 +61,7 @@ class ReadingLog extends ChangeNotifier {
   /// A page was on screen. Called from the one place a position is saved, so
   /// every way of turning a page counts and nothing has to remember to log.
   Future<void> record(int page, {DateTime? at}) async {
-    final DateTime now = at ?? DateTime.now();
+    final DateTime now = at ?? appNow();
     final String key = dayKey(now);
     _since ??= key;
     final Set<int> pages = _byDay.putIfAbsent(key, () => <int>{});

@@ -15,6 +15,7 @@ import '../data/daily_message.dart';
 import '../data/saved_messages.dart';
 import 'quran_page.dart' show shareAyah, openReader, TafsirPage;
 import 'widgets.dart';
+import '../core/clock.dart';
 
 class DailyMessagePage extends StatefulWidget {
   const DailyMessagePage({
@@ -66,7 +67,7 @@ class _DailyMessagePageState extends State<DailyMessagePage> {
   SavedMessage get _saved => SavedMessage(
         surah: widget.ayah?.surah ?? 0,
         ayah: widget.ayah?.ayah ?? 0,
-        savedAt: DateTime.now(),
+        savedAt: appNow(),
       );
 
   Future<void> _toggleSave() async {

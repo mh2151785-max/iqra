@@ -21,6 +21,7 @@ import 'home_ayah_card.dart';
 import 'salawat_design.dart';
 import 'widgets.dart';
 import 'direction.dart';
+import '../core/clock.dart';
 
 class PrayerPage extends StatelessWidget {
   const PrayerPage({super.key});
@@ -2841,7 +2842,7 @@ class _AdhanSoundsCardState extends State<AdhanSoundsCard>
 String _fireLabel(DateTime at) {
   final s = Settings.instance;
   final t = wallClock(at, s.effectiveTimeZone);
-  final now = wallClock(DateTime.now(), s.effectiveTimeZone);
+  final now = wallClock(appNow(), s.effectiveTimeZone);
   final sameDay =
       t.year == now.year && t.month == now.month && t.day == now.day;
   // The one formatter. This line used to convert the hour and leave the
