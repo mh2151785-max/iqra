@@ -2608,20 +2608,10 @@ class _AdhanSoundsCardState extends State<AdhanSoundsCard>
                               style: t.bodyLarge,
                             ),
                           ),
-                          if (i >= AdhanSoundsCard.bundledRecordings)
-                            // No file to play: a play button that does nothing
-                            // is worse than a word that says so.
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              child: Text(
-                                Tr.t('قريبًا'),
-                                style:
-                                    t.bodySmall?.copyWith(color: p.inkTertiary),
-                              ),
-                            )
-                          else
-                            IconButton(
+                          // All five recordings ship in res/raw, so every row
+                          // plays. There is no «قريبًا» row left to fall back
+                          // to; the fifth file is the owner's own.
+                          IconButton(
                             tooltip:
                                 PrayerNotifications.instance.previewing == i
                                 ? Tr.t('إيقاف')
