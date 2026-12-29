@@ -125,59 +125,10 @@ class PrayerPage extends StatelessWidget {
                 onErrorAction: () => _push(context, const CalculationPage()),
               ),
               const SizedBox(height: IqraSpace.s3),
-              // The honest alerts page had no door: it existed, and the only
-              // row in the menu led to a retired page that still said
-              // notifications were not connected. One page, one door, on the
-              // tab the alerts belong to.
-              IqraCard(
-                onTap: () async {
-                  final n = PrayerNotifications.instance;
-                  // When the card is already saying the notifications are off,
-                  // the tap goes straight to the system page that can turn them
-                  // on. Opening a page that also cannot grant them is a dead
-                  // end, and a silent adhan is the complaint this card exists
-                  // for.
-                  if (!n.notificationsAllowed) {
-                    await n.openNotificationSettings();
-                    await n.refreshPermissions();
-                    await n.refreshArmed();
-                    return;
-                  }
-                  // Otherwise he walks this path: tap the card, grant in the
-                  // page, come back. The row must say the new truth without him
-                  // leaving the tab, so the state is re-read on the way back.
-                  await _push(context, const AlertsPage());
-                  await n.refreshPermissions();
-                  await n.refreshArmed();
-                },
-                child: Row(
-                  children: <Widget>[
-                    Icon(
-                      PrayerNotifications.instance.notificationsAllowed
-                          ? Icons.notifications_active_outlined
-                          : Icons.notifications_off_outlined,
-                      size: 20,
-                      color: PrayerNotifications.instance.notificationsAllowed
-                          ? p.prayerNext
-                          : p.warning,
-                    ),
-                    const SizedBox(width: IqraSpace.s3),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text('التنبيهات والأذان', style: t.bodyLarge),
-                          Text(
-                            _alertsSummary(),
-                            style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                          ),
-                        ],
-                      ),
-                    ),
-                    chevronForward(context, size: 18),
-                  ],
-                ),
-              ),
+              // The strip that sets all five at once, the way the shipped
+              // table does: one row of choices above a table of six rows, so
+              // changing every prayer is one tap instead of five.
+              const _BulkModesStrip(),
               IqraCard(
                 // Ten, not fourteen: the three fixed columns and the name need
                 // the width more than the card needs the inset, and at fourteen
@@ -224,7 +175,6 @@ class PrayerPage extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: IqraSpace.s2),
               // The muezzin chooser used to sit here as a second, collapsed
               // copy of the one inside التنبيهات والأذان - three places
               // governing the adhan on one tab, which he called duplication and
@@ -296,6 +246,60 @@ class PrayerPage extends StatelessWidget {
                   ],
                 ),
               ),
+              // The honest alerts page had no door: it existed, and the only
+              // row in the menu led to a retired page that still said
+              // notifications were not connected. One page, one door, on the
+              // tab the alerts belong to.
+              IqraCard(
+                onTap: () async {
+                  final n = PrayerNotifications.instance;
+                  // When the card is already saying the notifications are off,
+                  // the tap goes straight to the system page that can turn them
+                  // on. Opening a page that also cannot grant them is a dead
+                  // end, and a silent adhan is the complaint this card exists
+                  // for.
+                  if (!n.notificationsAllowed) {
+                    await n.openNotificationSettings();
+                    await n.refreshPermissions();
+                    await n.refreshArmed();
+                    return;
+                  }
+                  // Otherwise he walks this path: tap the card, grant in the
+                  // page, come back. The row must say the new truth without him
+                  // leaving the tab, so the state is re-read on the way back.
+                  await _push(context, const AlertsPage());
+                  await n.refreshPermissions();
+                  await n.refreshArmed();
+                },
+                child: Row(
+                  children: <Widget>[
+                    Icon(
+                      PrayerNotifications.instance.notificationsAllowed
+                          ? Icons.notifications_active_outlined
+                          : Icons.notifications_off_outlined,
+                      size: 20,
+                      color: PrayerNotifications.instance.notificationsAllowed
+                          ? p.prayerNext
+                          : p.warning,
+                    ),
+                    const SizedBox(width: IqraSpace.s3),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text('التنبيهات والأذان', style: t.bodyLarge),
+                          Text(
+                            _alertsSummary(),
+                            style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                          ),
+                        ],
+                      ),
+                    ),
+                    chevronForward(context, size: 18),
+                  ],
+                ),
+              ),
+              const SizedBox(height: IqraSpace.s2),
               Padding(
                 padding: const EdgeInsets.fromLTRB(
                   IqraSpace.s2,
@@ -613,7 +617,7 @@ class _PrayerRow extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: p.hairline)),
       ),
-      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2),
+      padding: const EdgeInsets.symmetric(vertical: IqraSpace.s1),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // The bar sits inside the row's own padding, and only on the row it
@@ -1408,6 +1412,107 @@ IconData adhanModeIcon(AdhanMode m) => switch (m) {
   AdhanMode.adhan => Icons.volume_up_outlined,
 };
 
+/// The strip above the table: one row of choices that sets all five prayers at
+/// once. The shipped table has it, and without it the pill in each row is the
+/// only way to change anything, five taps for one decision.
+class _BulkModesStrip extends StatelessWidget {
+  const _BulkModesStrip();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.midad;
+    final t = Theme.of(context).textTheme;
+    final s = Settings.instance;
+    final List<AdhanMode> five = <AdhanMode>[
+      for (final PrayerSlot sl in PrayerSlot.values)
+        if (sl.isPrayer) s.adhanModes[sl.key] ?? AdhanMode.vibrate,
+    ];
+    // Nothing is chosen while the five disagree: a strip that shows one mode
+    // selected when the prayers are not all on it is a control that lies about
+    // what one tap will do.
+    final AdhanMode? shared = five.every((AdhanMode m) => m == five.first)
+        ? five.first
+        : null;
+    final bool armed = PrayerNotifications.instance.notificationsAllowed;
+    return Container(
+      key: const ValueKey<String>('prayer-bulk-strip'),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: p.surfaceSunken,
+        borderRadius: BorderRadius.circular(IqraRadius.rCard),
+      ),
+      child: Row(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 10, end: 6),
+            child: Text(
+              'لكل الصلوات',
+              style: t.bodySmall?.copyWith(color: p.inkSecondary),
+            ),
+          ),
+          for (final AdhanMode m in <AdhanMode>[
+            AdhanMode.adhan,
+            AdhanMode.vibrate,
+            AdhanMode.silent,
+          ])
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsetsDirectional.only(end: 4),
+                child: Semantics(
+                  selected: shared == m,
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    onTap: () async {
+                      final n = PrayerNotifications.instance;
+                      if (m == AdhanMode.adhan && !n.notificationsAllowed) {
+                        await n.openNotificationSettings();
+                        await n.refreshPermissions();
+                        await n.refreshArmed();
+                        return;
+                      }
+                      for (final PrayerSlot sl in PrayerSlot.values) {
+                        if (!sl.isPrayer) continue;
+                        await s.setAdhanMode(sl.key, m);
+                      }
+                      await n.reschedule();
+                    },
+                    child: Container(
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: shared == m ? p.surfaceRaised : Colors.transparent,
+                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                        boxShadow: shared == m
+                            ? <BoxShadow>[
+                                BoxShadow(
+                                  color: p.ink.withValues(alpha: 0.10),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        adhanModeLabel(m),
+                        style: t.labelLarge?.copyWith(
+                          color: shared == m
+                              ? (armed ? p.ink : p.warning)
+                              : p.inkSecondary,
+                          fontWeight: shared == m ? FontWeight.w600 : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 /// One pill per prayer row: the mode it will use, and a menu of the other two.
 /// The table used to carry three chips per row; the shipped design is one
 /// control that opens the rest, so the row reads as a prayer, a time, a state
@@ -1462,22 +1567,27 @@ class _ModeMenu extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         decoration: BoxDecoration(
-          // No fill: the shipped row is an outline with the mode written in
-          // it, so the table stays quiet and only the next prayer carries
-          // colour. A warning tint is the one exception - a mode that cannot
-          // fire has to look different from one that can.
-          color: armed
-              ? Colors.transparent
-              : p.warning.withValues(alpha: dimmed ? 0.08 : 0.14),
+          // A white face and a hairline border, the way the shipped row draws
+          // it. A mode that cannot fire keeps that shape and says so in its
+          // ink and its edge instead of changing its fill.
+          color: p.surfaceRaised,
           borderRadius: BorderRadius.circular(IqraRadius.rSm),
           border: Border.all(
-            color: dimmed ? p.borderControl.withValues(alpha: 0.55) : p.borderControl,
+            // An ended row is grey throughout, its control included: the
+            // edge keeps the warning colour only while the row is live.
+            color: armed
+                ? (dimmed
+                      ? p.borderControl.withValues(alpha: 0.55)
+                      : p.borderControl)
+                : (dimmed ? p.warning.withValues(alpha: 0.55) : p.warning),
           ),
         ),
+        // Right to left: the mode's icon, its name, then the chevron that says
+        // there is a menu behind it - the order the shipped row uses.
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Icon(Icons.expand_more, size: 14, color: ink),
+            Icon(icon, size: 15, color: ink),
             Flexible(
               child: Text(
                 label,
@@ -1492,7 +1602,7 @@ class _ModeMenu extends StatelessWidget {
                 ),
               ),
             ),
-            Icon(icon, size: 15, color: ink),
+            Icon(Icons.expand_more, size: 14, color: ink),
           ],
         ),
       ),

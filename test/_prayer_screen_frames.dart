@@ -18,6 +18,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:iqra/core/settings.dart';
 import 'package:iqra/data/content.dart';
+import 'package:iqra/data/notifications.dart';
 import 'package:iqra/data/prayer.dart';
 import 'package:iqra/ui/prayer_page.dart';
 
@@ -68,6 +69,10 @@ void main() {
     PrayerService.clock = () => DateTime(2026, 12, 28, 12, 5);
     PrayerService.instance.debugSetNow(DateTime(2026, 12, 28, 12, 5));
     PrayerService.instance.compute();
+    // The shipped frame is a phone whose notifications are on. Without this the
+    // frame shows the unarmed state and every control wears the warning
+    // colour, which is a different screen from the one being compared.
+    PrayerNotifications.instance.notificationsAllowed = true;
     Directory(_out).createSync(recursive: true);
   });
 

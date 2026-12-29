@@ -203,18 +203,11 @@ class _HomePageState extends State<HomePage> {
               const SizedBox(height: IqraSpace.s3),
               // The header obeys the same rule as the button: it names
               // continuing only when there is something to continue.
-              SectionHeader(
-                Tr.t(s.lastSurah == null ? 'القراءة' : 'متابعة القراءة'),
-                // The link gives way when the title is long: «متابعة القراءة»
-                // beside «المصحف» overflowed a 390 dp row by 26 px. The card
-                // below is itself a link to the same place, so nothing is lost
-                // - and the header keeps its meaning instead of shrinking to
-                // one word to fit a second control.
-                action: s.lastSurah == null ? Tr.t('المصحف') : null,
-                onAction: s.lastSurah == null
-                    ? () => RootShellJump.toQuran(context)
-                    : null,
-              ),
+              // One title, always the same word: the shipped screen names the
+              // section «متابعة القراءة» whether or not there is a page to
+              // continue, and it carries no second link beside it. The card
+              // itself is the way in.
+              SectionHeader(Tr.t('متابعة القراءة')),
               // Not a tap target: the card carries its own button, and a card
               // with a visible button is not itself pressable. Two ways to
               // leave one card, one of them invisible, is how a tap on the
@@ -299,6 +292,67 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: IqraCard(
+                      onTap: () => RootShellJump.toAdhkar(context),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Icon(
+                            Icons.format_quote_outlined,
+                            color: p.onAccentContainer,
+                          ),
+                          const SizedBox(height: IqraSpace.s3),
+                          Text(
+                            now.hour >= 4 && now.hour < 16
+                                ? Tr.t('أذكار الصباح')
+                                : Tr.t('أذكار المساء'),
+                            style: t.titleLarge,
+                          ),
+                          const SizedBox(height: 2),
+                          Text('متابعة أذكار اليوم', style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: IqraSpace.s3),
+                  Expanded(
+                    child: IqraCard(
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TasbihPage(),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: <Widget>[
+                              Icon(Icons.blur_circular, color: p.prayerNext),
+                              // Count first, target second, isolated LTR: in an
+                              // RTL paragraph «٣٣ / ٠» printed backwards.
+                              Text(
+                                ltrRun(
+                                  '${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}',
+                                ),
+                                style: tabular(t.titleLarge!),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: IqraSpace.s3),
+                          Text('المسبحة', style: t.titleLarge),
+                          const SizedBox(height: 2),
+                          Text(s.tasbihDhikr, style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
               SectionHeader('الختمة'),
               ListenableBuilder(
@@ -405,67 +459,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   );
                 },
-              ),
-              const SizedBox(height: IqraSpace.s3),
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: IqraCard(
-                      onTap: () => RootShellJump.toAdhkar(context),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Icon(
-                            Icons.format_quote_outlined,
-                            color: p.onAccentContainer,
-                          ),
-                          const SizedBox(height: IqraSpace.s3),
-                          Text(
-                            now.hour >= 4 && now.hour < 16
-                                ? Tr.t('أذكار الصباح')
-                                : Tr.t('أذكار المساء'),
-                            style: t.titleLarge,
-                          ),
-                          const SizedBox(height: 2),
-                          Text('متابعة أذكار اليوم', style: t.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: IqraSpace.s3),
-                  Expanded(
-                    child: IqraCard(
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const TasbihPage(),
-                        ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: <Widget>[
-                              Icon(Icons.blur_circular, color: p.prayerNext),
-                              // Count first, target second, isolated LTR: in an
-                              // RTL paragraph «٣٣ / ٠» printed backwards.
-                              Text(
-                                ltrRun(
-                                  '${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}',
-                                ),
-                                style: tabular(t.titleLarge!),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: IqraSpace.s3),
-                          Text('المسبحة', style: t.titleLarge),
-                          const SizedBox(height: 2),
-                          Text(s.tasbihDhikr, style: t.bodySmall),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
               ),
               const SizedBox(height: IqraSpace.s7),
             ],
