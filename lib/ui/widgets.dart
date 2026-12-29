@@ -359,9 +359,9 @@ class PrayerHero extends StatelessWidget {
           highlightColor: Colors.white.withAlpha(18),
           child: Stack(
             children: <Widget>[
-              if (harnessMotion() == 'C')
+              if (harnessHas('C'))
                 const Positioned.fill(child: IgnorePointer(child: CardDrift())),
-              if (harnessMotion() == 'D')
+              if (harnessHas('D'))
                 Positioned.fill(
                     child: IgnorePointer(child: CardDust(ink: p.heroInk))),
               Column(
@@ -439,7 +439,7 @@ class PrayerHero extends StatelessWidget {
                         p: p,
                         metrics: metrics,
                       ),
-                      if (harnessMotion() == 'B')
+                      if (harnessHas('B'))
                         Positioned.fill(
                           child: IgnorePointer(
                             child: RingSheen(
@@ -1021,6 +1021,10 @@ class IqraPill extends StatelessWidget {
 
 String? harnessMotion() =>
     kIsWeb ? Uri.base.queryParameters['motion'] : null;
+
+/// True when the `motion` query names this letter, so `?motion=BC` asks for
+/// B and C together on the same card.
+bool harnessHas(String k) => harnessMotion()?.contains(k) ?? false;
 
 class _Loop extends StatefulWidget {
   const _Loop({required this.child});
