@@ -725,6 +725,24 @@ class _ReaderPageState extends State<ReaderPage> {
     if (moved && _following && page != _page) _goTo(page, follow: true);
   }
 
+  /// What the pill says. The page number alone was read as the reader's own
+  /// page: he stood on page fifty-eight, the recitation was on the second page
+  /// of the Opening, and «متابعة التلاوة · صفحة ٢» looked like the app had
+  /// forgotten where he was. The number is the recitation's page, so the pill
+  /// names the verse it is on as well - surah, then ayah, then page - and the
+  /// page can only mean one thing. His word on it, 29 December: «موافق على
+  /// الصياغة».
+  String _recitationLabel() {
+    final String page = Settings.instance.n(_audioPage!);
+    final int? surah = _audioSurah;
+    final int? ayah = _audioAyah;
+    if (surah == null || ayah == null) {
+      return 'متابعة التلاوة · صفحة $page';
+    }
+    return 'متابعة التلاوة · ${surahNameFor(surah)} '
+        '${Settings.instance.n(ayah)} · صفحة $page';
+  }
+
   /// The ayah the player moved to while the page was turning, applied as soon
   /// as the page it belongs to is the page on screen.
   int? _heldSurah;
@@ -1092,8 +1110,7 @@ class _ReaderPageState extends State<ReaderPage> {
                         _goTo(_audioPage!, follow: true);
                       },
                       icon: const Icon(Icons.graphic_eq, size: 18),
-                      label: Text(
-                          'متابعة التلاوة · صفحة ${Settings.instance.n(_audioPage!)}'),
+                      label: Text(_recitationLabel()),
                     ),
                   ),
                 ),

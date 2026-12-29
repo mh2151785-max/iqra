@@ -145,6 +145,14 @@ void main() {
         'texts=${tester.widgetList<Text>(find.byType(Text)).map((Text t) => t.data).where((String? d) => d != null && d.contains('تلاوة')).toList()}');
     expect(away, isNot(recitingPage));
     expect(find.textContaining('متابعة التلاوة'), findsOneWidget);
+    // The number is the recitation's page, not the reader's, so the pill names
+    // the verse it is on: surah, then ayah, then page. «صفحة ٢» alone, with the
+    // reader standing on page fifty-eight, read as the app losing his place.
+    expect(
+        find.text('متابعة التلاوة · '
+            '${Content.instance.surahNameOf(36)} ١ · صفحة '
+            '${Settings.instance.n(recitingPage)}'),
+        findsOneWidget);
 
     // The bars down, which is how the reader sits while reading: one tap on
     // the page puts them away, and the pill is then the only control on it.
