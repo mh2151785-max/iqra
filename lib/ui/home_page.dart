@@ -96,13 +96,6 @@ class _HomePageState extends State<HomePage> {
                                   '${hd.anchored ? '' : Tr.t(' · محسوب')}',
                                   style: t.bodySmall,
                                 ),
-                                if (!hd.anchored)
-                                  Text(
-                                    _hijriNote(HijriService.instance.outcome),
-                                    style: t.bodySmall?.copyWith(
-                                      color: context.midad.inkTertiary,
-                                    ),
-                                  ),
                               ],
                             );
                           },
@@ -498,26 +491,6 @@ class RootShellJump {
   static void toAdhkar(BuildContext context) => RootShell.tab.value = 3;
   static void toMore(BuildContext context) => RootShell.tab.value = 4;
 }
-
-/// What the app says about where the date comes from. A label, not a status
-/// report: the authority's route has never answered from any network tried, and
-/// a home screen that announces that failure every day reads as a broken app
-/// for a reason nobody can act on. The attempt still happens; when it succeeds
-/// the label simply changes.
-String _hijriNote(HijriOutcome outcome) {
-  switch (outcome) {
-    case HijriOutcome.reached:
-      return Tr.t('حسب إعلان دار الإفتاء المصرية');
-    case HijriOutcome.reachedNoAnnouncement:
-    case HijriOutcome.unreachable:
-    case HijriOutcome.none:
-      // The Hijri calendar's own source, named as such: this line is about the
-      // date, not about the prayer method, and «حسب أم القرى» next to an
-      // Egyptian method read as if the times were Umm al-Qura's.
-      return Tr.t('التاريخ الهجري على تقويم أم القرى');
-  }
-}
-
 
 /// A quiet line, not a dialog. The app works exactly as it did with this on
 /// screen or off it: the only thing it adds is a way to get the newer file.
