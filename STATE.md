@@ -12,10 +12,14 @@ Repo has **no git remote** (blocked from the shell). Work with local commits; ha
 - «آيه الجديد»: the page was drafted and **deleted** — it failed analyze on the wrong import paths for `Tr` and `IqraSpace` (find them with `grep -rn "class IqraSpace" lib`, and `Tr` is imported by `more_page.dart`). The row is still missing. Next agent: write the page with the real imports, add it as the FIRST row of «عن التطبيق» (icon `auto_awesome_outlined`), screenshot it.
 
 ## Remaining, in the parent's order
-1. «آيه الجديد» row wired + verified; «المساعدة والأسئلة الشائعة» stays last until the rest of the frame is seen (parent's decision).
-2. Visual system, remaining screens: **prayer / quran / adhkar / tasbih** comparisons at the video's own size (bg, card colour, radius, shadow, inner padding, card gap, type sizes) → fix → **one batch** to main, not screen by screen.
-3. Intro: 5-screen walkthrough, «آية الأمس» sheet, «أحسنت بارك الله فيك» sheet.
-4. Screen order / navigation.
+1. **«آيه الجديد» — done** (commit 75e1c1d): `lib/ui/whats_new_page.dart`, first row of «عن التطبيق», shot at `/downloads/d390/whatsnew.png`.
+2. **Quran tab — continue card rebuilt** (commit fe90efa) to the frame: surah name right, «المصحف» left, page words, footer sentence + round page badge, paper tone.
+3. **Measured gaps still open** (1170px width, same scale both sides):
+   - background: video `#F3F2F7`, ours `#F2F3F8` (1-2 per channel).
+   - prayer hero: video starts at y=93 with the title at/inside the top, 19dp side margin, 140dp tall; ours has a title row above it, 24dp margin, 162dp tall.
+   - adhkar category cards: video 47dp tall, 32dp icon well, ~11dp gaps; ours 77dp, 40dp well, 8dp gaps.
+   - quran header: the frame has a search icon beside the title; ours does not.
+   - tasbih: circle 444 vs 449px, navy `#2B3276` vs `#2E3478`, ours ~57px lower.
 
 ## Evidence
 - Video frames: `/downloads/frames/f001..f054.jpg` (sheet `/downloads/frames/sheet1.png`), `/downloads/frames2/f001..f055.jpg`. Home f002/f003 (date line + moon chip, card at y=128), f004/f005 scrolled; Quran tab f016/f017; mushaf f023; More f031 (reference) to f035; adhkar list f036.
