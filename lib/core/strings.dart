@@ -118,6 +118,7 @@ class Tr {
 
 
     'اقرأ': 'iqra',
+    'تابعنا على تيك توك': 'Follow us on TikTok',
     'عن اقرأ': 'About iqra',
     'متابعة أذكار اليوم': "Continue today's adhkar",
     'صفحة': 'page',

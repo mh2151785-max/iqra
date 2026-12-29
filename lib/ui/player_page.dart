@@ -123,7 +123,15 @@ class MiniPlayer extends StatelessWidget {
     // time readout beside it. The mushaf text, which is content, is untouched.
     return MediaQuery.withClampedTextScaling(
       maxScaleFactor: IqraLayout.miniPlayerMaxScale,
-      child: AnimatedBuilder(
+      child: Builder(builder: (BuildContext context) {
+    // The scale the bar actually draws at, after its own clamp: the arrangement
+    // below is decided on it, not on the setting, because past the clamp the
+    // bar no longer grows.
+    final double scale = MediaQuery.textScalerOf(context).scale(1);
+    // Past this size the name and the time cannot share a row without one of
+    // them clipping, so the time takes a row of its own underneath.
+    final bool stack = scale >= IqraLayout.miniPlayerStackScale;
+    return AnimatedBuilder(
       animation: a,
       builder: (context, _) => Material(
         color: Colors.transparent,
@@ -141,8 +149,14 @@ class MiniPlayer extends StatelessWidget {
               border: Border.all(color: p.hairline),
             ),
             // One compact row, as the reference keeps it: the bar sits over the
-            // page and must not eat it.
-            child: Row(
+            // page and must not eat it. Above the stack threshold the time
+            // leaves the row for one of its own, so the name keeps its width
+            // instead of being squeezed.
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
               children: <Widget>[
                 // A rounded square, not a circle: the app has one shape
                 // language and a round transport button was the loudest
@@ -188,6 +202,10 @@ class MiniPlayer extends StatelessWidget {
                       // card stays within a stated height.
                       Text(
                         a.recitation?.name ?? '',
+                        // Two lines is the whole budget: the longest name in
+                        // the catalogue fits in two at every scale the bar
+                        // draws at, and a third would make the card a wall.
+                        maxLines: 2,
                         style: t.bodyMedium,
                       ),
                       Text(
@@ -208,32 +226,7 @@ class MiniPlayer extends StatelessWidget {
                 // in Latin digits - a playback position is a control value, not
                 // content, the same rule that makes the speed 1x - and a thin
                 // line under them. No button: the bar keeps three controls.
-                if (a.ayahProgress != null)
-                  Builder(builder: (BuildContext context) {
-                    final ({Duration elapsed, Duration total}) pr =
-                        a.ayahProgress!;
-                    final double frac = pr.total.inMilliseconds == 0
-                        ? 0
-                        : pr.elapsed.inMilliseconds / pr.total.inMilliseconds;
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.only(
-                          start: IqraSpace.s2h),
-                      child: Text(
-                        // One left-to-right run: two clock values either side
-                        // of a neutral slash reorder inside an RTL paragraph,
-                        // and «0:00 / 0:49» printed as «0:49 / 0:00» on the
-                        // first frame.
-                        ltrRun(
-                          '${fmtPosition(pr.elapsed, latin: true)} / '
-                          '${fmtPosition(pr.total, latin: true)}',
-                        ),
-                        maxLines: 1,
-                        style: tabular(
-                          t.bodySmall!.copyWith(color: p.inkSecondary),
-                        ),
-                      ),
-                    );
-                  }),
+                if (!stack) _time(a, t, p.inkSecondary),
                 if (a.loading)
                   const Padding(
                     padding: EdgeInsets.only(left: IqraSpace.s2h),
@@ -244,11 +237,25 @@ class MiniPlayer extends StatelessWidget {
                     ),
                   ),
               ],
+                ),
+                if (stack)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                      start: IqraSpace.s1,
+                      top: IqraSpace.s1,
+                    ),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: _time(a, t, p.inkSecondary),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),
       ),
-      ),
+      );
+      }),
     );
   }
 

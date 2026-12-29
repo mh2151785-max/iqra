@@ -116,6 +116,14 @@ class MorePage extends StatelessWidget {
                 );
               },
             ),
+            // The account the app posts from: the row says where it goes, and
+            // the browser opens it - nothing is loaded inside the app.
+            _row(
+              context,
+              Icons.music_note_outlined,
+              Tr.t('تابعنا على تيك توك'),
+              () => openLink('https://www.tiktok.com/@iqraappofficial'),
+            ),
           ]),
           _group(context, Tr.t('عن التطبيق'), <Widget>[
             _row(

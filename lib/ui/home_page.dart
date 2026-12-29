@@ -532,6 +532,9 @@ class _UpdateLine extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: IqraSpace.s3),
           child: IqraCard(
+            // The card the frame test measures: it is the notice, and the test
+            // finds it by this key rather than by its words.
+            key: const ValueKey<String>('updateCard'),
             child: Row(
               children: <Widget>[
                 Icon(Icons.system_update_alt, size: 18, color: p.accent),
