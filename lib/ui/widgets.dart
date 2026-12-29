@@ -1161,7 +1161,7 @@ class _DustPainter extends CustomPainter {
     0.15, 0.62, 0.34, 0.78, 0.22, 0.55, 0.86, 0.28, 0.66, 0.44, 0.90, 0.08,
   ];
   static const List<double> _r = <double>[
-    1.6, 1.1, 2.0, 1.3, 1.7, 1.0, 1.5, 1.2, 1.8, 1.1, 1.4, 1.9,
+    2.2, 1.6, 2.6, 1.9, 2.3, 1.5, 2.1, 1.8, 2.4, 1.6, 2.0, 2.5,
   ];
 
   @override
@@ -1178,7 +1178,7 @@ class _DustPainter extends CustomPainter {
       canvas.drawCircle(
         p,
         _r[i],
-        Paint()..color = Colors.white.withValues(alpha: 0.05 + 0.10 * fade),
+        Paint()..color = Colors.white.withValues(alpha: 0.12 + 0.26 * fade),
       );
     }
   }
