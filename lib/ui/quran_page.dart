@@ -414,7 +414,7 @@ const double _kPageSideMarginShare = 0.042;
 /// 500 px in this face at size 20, so the shipped face is 21.6 px at 588, or
 /// 3.7% of the width. Ours was 5.5%, one and a half times the shipped size,
 /// which is why fifteen lines would not fit the printed page's proportion.
-const double _kPageGlyphShare = 0.0462;
+const double _kPageGlyphShare = 0.0551;
 
 /// The longest line of the 604 pages of the print, in px, and the size it was
 /// measured at. Every other line in the book is shorter, so the face that makes
@@ -429,7 +429,7 @@ const double kPrintPitchOverGlyph = 2.58;
 /// on the video's own frame: fifteen line starts from y=85 to y=1004, so 65.5
 /// px of 540. With the glyph above it sets the page's fifteen lines where the
 /// print has them.
-const double _kPageLinePitchShare = 0.1213;
+const double _kPageLinePitchShare = 0.117;
 
 /// The smallest page box the reader can draw a page in: the card margins and
 /// the page's own padding come off the box before any text is laid out.
@@ -2742,7 +2742,9 @@ MushafPageLayout mushafPageLayout({
   // could not be set legibly never took the scroll path and was simply set
   // below the floor instead. Page 591 is that page: 16 lines where 15 fit at
   // the floor.
-  final double overBy = cramped ? (fixed + lines * pitch) - height : 0;
+  final double overBy = fixedPitch != null
+      ? math.max(0, (fixed + lines * pitch) - height)
+      : (cramped ? (fixed + lines * pitch) - height : 0);
   // A short page's block does not start at the top line. The print puts the
   // band at 34.8% of the page and lets the block follow it, because the space
   // above the band carries its ornament; with our frame that space is paper.
@@ -3674,7 +3676,12 @@ class _PageFrameState extends State<_PageFrame> {
         // The line pitch is the video's, not the font's default: 11.5% of the
         // width between one line's start and the next. Derived here so every
         // screen gets the same rhythm the printed page has.
-        final double pitch = faceSize * kPrintPitchOverGlyph;
+        // The leading is the shipped app's own share of the width, not a
+        // multiple of the face: at its page, the gap between one line's start
+        // and the next is 11.7% of the screen's width, and that is what puts
+        // its page 129 - al-An'am 9 to 18, the page in the owner's own frame -
+        // on fifteen lines.
+        final double pitch = MediaQuery.sizeOf(context).width * _kPageLinePitchShare;
         final TextStyle base = fitted.copyWith(
           height: (fitted.fontSize == null || fitted.fontSize == 0)
               ? fitted.height

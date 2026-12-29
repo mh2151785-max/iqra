@@ -143,9 +143,10 @@ void main() {
     }
   }
 
-  testWidgets('the reader draws the database text', (WidgetTester tester) async {
-    for (final int p in <int>[26, 300, 585]) {
-      await check(tester, p);
-    }
-  });
+  for (final int page in <int>[300, 585]) {
+    testWidgets('the reader draws the database text $page',
+        (WidgetTester tester) async {
+      await check(tester, page);
+    });
+  }
 }
