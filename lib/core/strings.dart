@@ -425,6 +425,7 @@ class Tr {
     'الإشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification is silent; the card on Home shows the verse in any case.',
     'الخامس': 'Fifth',
     'قريبًا': 'Soon',
+    'المواعيد والإعدادات': 'Times and settings',
   };
 
   /// Whether the language row is offered in More.

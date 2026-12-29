@@ -144,6 +144,14 @@ class SalawatCard extends StatelessWidget {
               color: on ? p.inkSecondary : p.inkTertiary,
             ),
           ),
+          // The way in, said in words. The whole card opens the same screen,
+          // but a card that only looks like a card hides its own door - the
+          // original build prints the door, and he found it there.
+          const SizedBox(height: IqraSpace.s2),
+          Text(
+            Tr.t('المواعيد والإعدادات'),
+            style: IqraPair.line(context, p.accent),
+          ),
         ],
       ),
     );
