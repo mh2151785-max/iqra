@@ -262,52 +262,79 @@ class MorePage extends StatelessWidget {
     );
   }
 
-  /// The app's own language, as two choices in one row. Choosing one changes
-  /// every word the app says about itself and flips the chrome's direction;
-  /// the mushaf and the adhkar stay Arabic in both, because they are content.
-  /// Each option is written in its own language, the way a language list is
-  /// always written - an English option labelled in Arabic is a puzzle.
+  /// The app's own language, as a row like every other row on this screen:
+  /// the name, the language it is set to underneath it, the same icon and the
+  /// same chevron. It used to be two bare text labels inline in the row with
+  /// no container and no control shape, so it read as text dropped into a card
+  /// rather than a setting (owner, 31 December).
   Widget _languageRow(BuildContext context) {
     final t = Theme.of(context).textTheme;
     final s = Settings.instance;
+    final String current = s.language == 'en' ? 'English' : 'العربية';
     return AnimatedBuilder(
       animation: s,
-      builder: (BuildContext context, _) => Padding(
-        padding: const EdgeInsetsDirectional.fromSTEB(
-            IqraSpace.s4, IqraSpace.s1, IqraSpace.s3, IqraSpace.s1),
-        child: Row(
-          children: <Widget>[
-            const Icon(Icons.translate, size: 22),
-            const SizedBox(width: IqraSpace.s3),
-            Expanded(child: Text(Tr.t('اللغة'), style: t.bodyLarge)),
-            for (final (String code, String label) in <(String, String)>[
-              ('ar', 'العربية'),
-              ('en', 'English'),
-            ])
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: IqraSpace.s1),
-                child: TextButton(
-                  onPressed: () => s.language = code,
-                  style: TextButton.styleFrom(
-                    minimumSize: const Size(0, 32),
-                    padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s2),
-                    // The family comes from the theme: a bare TextStyle drops
-                    // it, and the default face has no Arabic - which is how
-                    // «العربية» came out as boxes in the first frame.
-                    textStyle: (t.bodyMedium ?? const TextStyle()).copyWith(
-                      fontWeight:
-                          s.language == code ? FontWeight.w700 : FontWeight.w500,
+      builder: (BuildContext context, _) => _row(
+        context,
+        Icons.translate,
+        Tr.t('اللغة'),
+        () => _pickLanguage(context),
+        subtitle: Text(current, style: t.bodySmall),
+      ),
+    );
+  }
+
+  /// The choice itself: the same equal-segment control the khatma form uses,
+  /// in a sheet, so the app has one way of showing a two-way choice.
+  Future<void> _pickLanguage(BuildContext context) async {
+    final Settings s = Settings.instance;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (BuildContext ctx) {
+        final IqraPalette p = ctx.midad;
+        final TextTheme t = Theme.of(ctx).textTheme;
+        return StatefulBuilder(builder: (BuildContext ctx, StateSetter setSheet) {
+          return SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(IqraSpace.s4),
+              child: Container(
+                padding: const EdgeInsets.all(IqraSpace.s4),
+                decoration: BoxDecoration(
+                  color: p.surface,
+                  borderRadius: BorderRadius.circular(IqraRadius.rCard),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(Tr.t('اللغة'), style: t.titleMedium),
+                    const SizedBox(height: IqraSpace.s3),
+                    SegmentChoice<String>(
+                      options: const <(String, String)>[
+                        ('ar', 'العربية'),
+                        ('en', 'English'),
+                      ],
+                      value: s.language,
+                      onChanged: (String code) {
+                        s.language = code;
+                        setSheet(() {});
+                      },
                     ),
-                    foregroundColor: s.language == code
-                        ? context.midad.accent
-                        : context.midad.inkSecondary,
-                  ),
-                  child: Text(label),
+                    const SizedBox(height: IqraSpace.s3),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        onPressed: () => Navigator.of(ctx).pop(),
+                        child: Text(Tr.t('تم')),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
+          );
+        });
+      },
     );
   }
 
@@ -1500,35 +1527,48 @@ class _AboutPageState extends State<AboutPage> {
 
 class PrivacyPage extends StatelessWidget {
   const PrivacyPage({super.key});
+
+  /// One card per idea, the heading inside its own card. The page was plain
+  /// paragraphs on the bare background while every other screen in the app is
+  /// built from cards, and the third paragraph had no heading at all so it read
+  /// as a continuation of the second (owner, 31 December). The words are
+  /// unchanged; only the layout is.
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context).textTheme;
+    final TextTheme t = Theme.of(context).textTheme;
+    Widget section(String heading, String body) => IqraCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(Tr.t(heading), style: t.titleMedium),
+              const SizedBox(height: IqraSpace.s2),
+              Text(body, style: t.bodyLarge?.copyWith(height: 1.7)),
+            ],
+          ),
+        );
     return Scaffold(
-      appBar: AppBar(title: const Text('الخصوصية')),
+      appBar: AppBar(title: Text(Tr.t('الخصوصية'))),
       body: ListView(
         padding: const EdgeInsets.all(IqraSpace.s5),
         children: <Widget>[
-          Text(Tr.t('ما يُحفظ على جهازك'), style: t.titleLarge),
-          const SizedBox(height: 6),
-          Text(
+          section(
+            'ما يُحفظ على جهازك',
             Tr.t('موضع القراءة، إعدادات العرض، تقدم الأذكار، عدد المسبحة، وتفضيلات التنبيه، كلها محفوظة محليًا.'),
-            style: t.bodyLarge?.copyWith(height: 1.7),
           ),
-          const SizedBox(height: IqraSpace.s5),
-          Text(Tr.t('ما يخرج من جهازك'), style: t.titleLarge),
-          const SizedBox(height: 6),
-          Text(
+          const SizedBox(height: IqraSpace.s3),
+          section(
+            'ما يخرج من جهازك',
             Tr.t('لا يُرسل شيء عن قراءتك. التلاوات تُبثّ من MP3Quran عند التشغيل، '
                 'ويُطلب توقيت الآيات من نفس الخدمة عند الحاجة. الموقع يُستخدم على الجهاز فقط.'),
-            style: t.bodyLarge?.copyWith(height: 1.7),
           ),
-          const SizedBox(height: IqraSpace.s4),
-          Text(
+          const SizedBox(height: IqraSpace.s3),
+          section(
+            'التاريخ الهجري',
             Tr.t('ويُطلب التاريخ الهجري مرة واحدة في اليوم من موقع دار الإفتاء المصرية '
                 '(dar-alifta.org) لقراءة التاريخ المعلن. الطلب لا يحمل أي شيء عنك: لا اسم ولا موقع '
                 'ولا معرّف جهاز، وإن تعذّر الطلب يعمل التطبيق كما هو بالتاريخ المحسوب.'),
-            style: t.bodyLarge?.copyWith(height: 1.7),
           ),
+          const SizedBox(height: IqraSpace.s5),
         ],
       ),
     );

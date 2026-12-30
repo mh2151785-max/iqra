@@ -1743,3 +1743,89 @@ Future<void> showHelpSheet(
     },
   );
 }
+
+/// A choice of two or more, as one control: a sunken container split into equal
+/// segments with the chosen one raised.
+///
+/// One shape for every such choice in the app, so a person learns it once: the
+/// khatma form's method, the language sheet, and anything else that is a pick
+/// between a few named things rather than a list of options.
+class SegmentChoice<T> extends StatelessWidget {
+  const SegmentChoice({
+    super.key,
+    required this.options,
+    required this.value,
+    required this.onChanged,
+    this.height = 40,
+  });
+
+  /// The value and the word shown for it, in order.
+  final List<(T, String)> options;
+  final T value;
+  final ValueChanged<T> onChanged;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: p.surfaceSunken,
+        borderRadius: BorderRadius.circular(IqraRadius.rCard),
+      ),
+      child: Row(
+        children: <Widget>[
+          for (int i = 0; i < options.length; i++)
+            Expanded(
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                    end: i == options.length - 1 ? 0 : 4),
+                child: Semantics(
+                  selected: value == options[i].$1,
+                  button: true,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    onTap: () => onChanged(options[i].$1),
+                    child: Container(
+                      height: height,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: value == options[i].$1
+                            ? p.surfaceRaised
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                        boxShadow: value == options[i].$1
+                            ? <BoxShadow>[
+                                BoxShadow(
+                                  color: p.ink.withValues(alpha: 0.10),
+                                  blurRadius: 4,
+                                  offset: const Offset(0, 1),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Text(
+                        options[i].$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.labelLarge?.copyWith(
+                          color: value == options[i].$1
+                              ? p.ink
+                              : p.inkSecondary,
+                          fontWeight: value == options[i].$1
+                              ? FontWeight.w600
+                              : null,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
