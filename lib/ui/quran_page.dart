@@ -716,39 +716,6 @@ class _ReaderPageState extends State<ReaderPage> {
   double _pageFootInset(BuildContext context) =>
       math.max(70.0, MediaQuery.viewPaddingOf(context).bottom);
 
-  /// Whether the page on screen opens a surah, and so carries the band and its
-  /// ornament at the top. The bar draws that ornament itself while it is up.
-  bool get _pageStartsSurah => _ayahs.isNotEmpty && _ayahs.first.ayah == 1;
-
-  /// The surah band's rule, drawn at the foot of the top bar: a hairline either
-  /// side of a small diamond, in the page tone's mark colour and at the same
-  /// weights the page uses, inset by the page's own side margin so it lines up
-  /// with the band it stands in for.
-  Widget _readerBarOrnament(BuildContext context) {
-    final IqraPageTone tone = context.pageTone;
-    final double side =
-        MediaQuery.sizeOf(context).width * _kPageSideMarginShare;
-    final Color rubric = tone.marker;
-    return Container(
-      color: tone.page,
-      padding: EdgeInsets.only(
-          left: side, right: side, top: IqraSpace.s0, bottom: IqraSpace.s2),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: Container(height: 1, color: rubric.withOpacity(0.45))),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3),
-            child: Transform.rotate(
-              angle: 0.785398,
-              child: Container(width: 4, height: 4, color: rubric.withOpacity(0.7)),
-            ),
-          ),
-          Expanded(child: Container(height: 1, color: rubric.withOpacity(0.45))),
-        ],
-      ),
-    );
-  }
-
   /// How far the top bar's opaque backing reaches past the bar to land in a gap
   /// between two lines. Zero when the page's lines are not known yet: a bar
   /// that stops at its own edge for one frame is better than a bar that jumps.
@@ -1388,15 +1355,6 @@ class _ReaderPageState extends State<ReaderPage> {
           ),
         ],
               ),
-              // The page's own ornament, carried by the bar. With the page
-              // drawn from the top of the screen the ornament of a page that
-              // opens a surah sits under the bar while the bar is up, and the
-              // owner saw it vanish there («الزخرفة ... بتختفي خالص ورا البانر
-              // العلوي»). So the bar carries the same mark at its own foot: it
-              // rides with the bar, and the ornament is on screen in both
-              // states - under the safe area with the bars away, under the bar
-              // with them up.
-              if (_pageStartsSurah) _readerBarOrnament(context),
             ],
           ),
         ),
@@ -1483,8 +1441,12 @@ class _ReaderPageState extends State<ReaderPage> {
             // own top safe area, a constant, so the surah head's ornament never
             // lands under the status bar or the camera.
             child: Padding(
+              // The safe area plus a step of air: sitting exactly on the
+              // safe-area boundary puts the ornament's own line at the edge of
+              // the camera cutout, where a rounded corner still eats it (owner,
+              // 30 December: «عاليين جدًا وبيقعوا تحت الكاميرا»).
               padding: EdgeInsets.only(
-                  top: MediaQuery.viewPaddingOf(context).top),
+                  top: MediaQuery.viewPaddingOf(context).top + IqraSpace.s2),
               // The page box is measured here, in the slot the page really has,
               // so the pagination and the drawing can never disagree about how
               // much room there is.
