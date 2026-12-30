@@ -138,8 +138,8 @@ class MorePage extends StatelessWidget {
                   SnackBar(
                     content: Text(
                       shared
-                          ? 'الرابط جاهز للمشاركة'
-                          : 'تعذّرت المشاركة على هذا الجهاز',
+                          ? Tr.t('الرابط جاهز للمشاركة')
+                          : Tr.t('تعذّرت المشاركة على هذا الجهاز'),
                     ),
                   ),
                 );
@@ -780,10 +780,10 @@ class _SourcesPageState extends State<SourcesPage> {
               padding: const EdgeInsets.all(IqraSpace.s5),
               children: <Widget>[
                 Text(
-                  'كل محتوى في التطبيق موثّق بمصدره وترخيصه.',
+                  Tr.t('كل محتوى في التطبيق موثّق بمصدره وترخيصه.'),
                   style: t.bodySmall,
                 ),
-                SectionHeader('التلاوة وخريطة الوقت'),
+                SectionHeader(Tr.t('التلاوة وخريطة الوقت')),
                 IqraCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -797,12 +797,12 @@ class _SourcesPageState extends State<SourcesPage> {
                     ],
                   ),
                 ),
-                SectionHeader('القرآن الكريم'),
+                SectionHeader(Tr.t('القرآن الكريم')),
                 IqraCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('نص المصحف — Tanzil Project', style: t.titleLarge),
+                      Text(Tr.t('نص المصحف — Tanzil Project'), style: t.titleLarge),
                       const SizedBox(height: 6),
                       Directionality(
                         textDirection: TextDirection.ltr,
@@ -824,9 +824,9 @@ class _SourcesPageState extends State<SourcesPage> {
                                 );
                                 if (!ok && context.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
+                                    SnackBar(
                                       content: Text(
-                                        'لم يُفتح المتصفح. العنوان: https://tanzil.net',
+                                        Tr.t('لم يُفتح المتصفح. العنوان: https://tanzil.net'),
                                       ),
                                     ),
                                   );
@@ -847,12 +847,12 @@ class _SourcesPageState extends State<SourcesPage> {
                     ],
                   ),
                 ),
-                SectionHeader('التاريخ الهجري'),
+                SectionHeader(Tr.t('التاريخ الهجري')),
                 IqraCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('دار الإفتاء المصرية', style: t.titleLarge),
+                      Text(Tr.t('دار الإفتاء المصرية'), style: t.titleLarge),
                       const SizedBox(height: 6),
                       Text(
                         'التاريخ الهجري المعلن. يُطلب مرة واحدة في اليوم، ويُحفظ التاريخ '
@@ -988,7 +988,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       ),
                     ),
                   ),
-                SectionHeader('التلاوات'),
+                SectionHeader(Tr.t('التلاوات')),
                 IqraCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1003,18 +1003,18 @@ class _SourcesPageState extends State<SourcesPage> {
                       // mosques or the production houses, and a screen that
                       // stopped at "all rights are available" would read as
                       // though it did.
-                      Text('التلاوات وخريطة وقت الآيات', style: t.titleLarge),
+                      Text(Tr.t('التلاوات وخريطة وقت الآيات'), style: t.titleLarge),
                       const SizedBox(height: 6),
                       Text(
-                        'المصدر: MP3Quran.net — https://www.mp3quran.net',
+                        Tr.t('المصدر: MP3Quran.net — https://www.mp3quran.net'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Text(
-                        'الصوت يُبثّ من مضيف MP3Quran ولا يُضمَّن داخل التطبيق.',
+                        Tr.t('الصوت يُبثّ من مضيف MP3Quran ولا يُضمَّن داخل التطبيق.'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Text(
-                        'خرائط وقت الآيات مبنية على بيانات MP3Quran ومضمّنة داخل التطبيق.',
+                        Tr.t('خرائط وقت الآيات مبنية على بيانات MP3Quran ومضمّنة داخل التطبيق.'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Text(
@@ -1031,11 +1031,11 @@ class _SourcesPageState extends State<SourcesPage> {
                         ),
                       ),
                       Text(
-                        'تاريخ التحقق: 25 ديسمبر 2026',
+                        Tr.t('تاريخ التحقق: 25 ديسمبر 2026'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Text(
-                        'التلاوات بأصوات قرّائها، وحقوق التسجيلات لأصحابها.',
+                        Tr.t('التلاوات بأصوات قرّائها، وحقوق التسجيلات لأصحابها.'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       const SizedBox(height: 8),
@@ -1069,7 +1069,7 @@ class _SourcesPageState extends State<SourcesPage> {
                   ),
                 ),
                 const SizedBox(height: IqraSpace.s3),
-                SectionHeader('الخطوط'),
+                SectionHeader(Tr.t('الخطوط')),
                 IqraCard(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1085,7 +1085,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       // app, or that the face is ours or was adapted. It is
                       // theirs, shipped unmodified.
                       _LicenseRow(
-                        title: 'الخط العثماني حفص — مجمع الملك فهد',
+                        title: Tr.t('الخط العثماني حفص — مجمع الملك فهد'),
                         note:
                             'الخط العثماني حفص من إنتاج مجمع الملك فهد لطباعة '
                             'المصحف الشريف، المدينة المنورة، ويُوزَّع هنا دون '
@@ -1130,7 +1130,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       ),
                       const Divider(height: IqraSpace.s5),
                       _LicenseRow(
-                        title: 'Iqra Naskh — رخصة OFL 1.1',
+                        title: Tr.t('Iqra Naskh — رخصة OFL 1.1'),
                         note:
                             'نسخة معدّلة من خط Scheherazade New: اختُصر الخط '
                             'لتقليل حجم التطبيق، ورخصة OFL لا تسمح لنسخة معدّلة '
@@ -1139,8 +1139,8 @@ class _SourcesPageState extends State<SourcesPage> {
                       ),
                       const Divider(height: IqraSpace.s5),
                       _LicenseRow(
-                        title: 'IBM Plex Sans Arabic — رخصة OFL 1.1',
-                        note: 'خط الواجهة، كما هو من IBM دون تعديل.',
+                        title: Tr.t('IBM Plex Sans Arabic — رخصة OFL 1.1'),
+                        note: Tr.t('خط الواجهة، كما هو من IBM دون تعديل.'),
                         asset: 'assets/licenses/OFL-IBMPlexSansArabic.txt',
                       ),
                     ],
@@ -1188,7 +1188,7 @@ class _SourcesPageState extends State<SourcesPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'نص المصدر كما ورد:',
+                            Tr.t('نص المصدر كما ورد:'),
                             style: t.labelSmall?.copyWith(color: p.inkTertiary),
                           ),
                           const SizedBox(height: 4),
@@ -1206,7 +1206,7 @@ class _SourcesPageState extends State<SourcesPage> {
                           ),
                           const SizedBox(height: 8),
                           Text(
-                            'لا يُعرض عدد التكرار إلا حيث نصّ المصدر عليه.',
+                            Tr.t('لا يُعرض عدد التكرار إلا حيث نصّ المصدر عليه.'),
                             style: t.bodySmall?.copyWith(
                               height: 1.7,
                               color: p.inkTertiary,
@@ -1323,7 +1323,8 @@ class _AboutPageState extends State<AboutPage> {
     // His own words on the date line are the same rule: «2026 بالانجلش مش
     // بالعربي». The digit form is fixed here, so no locale and no setting can
     // move it.
-    setState(() => _version = 'الإصدار ${ar(AppVersion.label, latin: true)}');
+    setState(() => _version = Tr.t('الإصدار {v}',
+          <String, String>{'v': ar(AppVersion.label, latin: true)}));
   }
 
   @override
@@ -1478,14 +1479,14 @@ class PrivacyPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(IqraSpace.s5),
         children: <Widget>[
-          Text('ما يُحفظ على جهازك', style: t.titleLarge),
+          Text(Tr.t('ما يُحفظ على جهازك'), style: t.titleLarge),
           const SizedBox(height: 6),
           Text(
-            'موضع القراءة، إعدادات العرض، تقدم الأذكار، عدد المسبحة، وتفضيلات التنبيه — كلها محفوظة محليًا.',
+            Tr.t('موضع القراءة، إعدادات العرض، تقدم الأذكار، عدد المسبحة، وتفضيلات التنبيه — كلها محفوظة محليًا.'),
             style: t.bodyLarge?.copyWith(height: 1.7),
           ),
           const SizedBox(height: IqraSpace.s5),
-          Text('ما يخرج من جهازك', style: t.titleLarge),
+          Text(Tr.t('ما يخرج من جهازك'), style: t.titleLarge),
           const SizedBox(height: 6),
           Text(
             'لا يُرسل شيء عن قراءتك. التلاوات تُبثّ من MP3Quran عند التشغيل، '
@@ -1513,7 +1514,7 @@ String _sizeLabel(Settings s, double size) =>
 /// Which recitation is playing, in the reader's own words.
 String _timingTitle() {
   final Recitation? r = AudioService.instance.recitation;
-  if (r == null) return 'لا تلاوة قيد التشغيل الآن';
+  if (r == null) return Tr.t('لا تلاوة قيد التشغيل الآن');
   final int? surah = AudioService.instance.surah;
   final String name = AudioService.instance.surahName;
   return surah == null ? r.label : '$name · ${r.label}';
@@ -1539,7 +1540,7 @@ String _timingLine() {
       return 'خريطة الوقت تغطي أول السورة فقط، فلا تظليل بعد آخر آية فيها. '
           'الصوت يعمل إلى نهاية السورة.';
     case 'failed':
-      return 'لم تُثبَّت خريطة وقت لهذه التلاوة، فلا تظليل. الصوت يعمل، والتظليل متوقف.';
+      return Tr.t('لم تُثبَّت خريطة وقت لهذه التلاوة، فلا تظليل. الصوت يعمل، والتظليل متوقف.');
     default:
       return 'خرائط وقت الآيات تأتي مع التطبيق لكل قارئ معروض. '
           'شغّل تلاوة ثم عُد إلى هنا لترى حالتها.';
@@ -1633,7 +1634,7 @@ class _LicenseRow extends StatelessWidget {
                 builder: (_) => LicenseTextPage(title: title, asset: asset),
               ),
             ),
-            child: const Text('نص الرخصة كاملًا'),
+            child: Text(Tr.t('نص الرخصة كاملًا')),
           ),
         ),
       ],
@@ -1682,7 +1683,7 @@ class _LicenseTextPageState extends State<LicenseTextPage> {
               child: Padding(
                 padding: const EdgeInsets.all(IqraSpace.s5),
                 child: Text(
-                  'تعذّر فتح نص الرخصة داخل التطبيق.',
+                  Tr.t('تعذّر فتح نص الرخصة داخل التطبيق.'),
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
               ),
