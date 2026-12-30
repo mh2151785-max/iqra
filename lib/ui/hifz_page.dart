@@ -517,11 +517,16 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                   borderRadius: BorderRadius.circular(IqraRadius.rMd),
                 ),
                 child: Text(
-                  Tr.t('سيُسجَّل: {s} {r} · {n} آيات · أول مراجعة غدًا',
+                  // The count carries its own Arabic number word: «١ آية»,
+                  // «٢ آيتان», «٣–١٠ آيات», «١١ فأكثر آية». A single «آيات»
+                  // printed «١ آيات» and «٢ آيات» for a one- and a two-ayah
+                  // range, and this line ships to people.
+                  Tr.t('سيُسجَّل: {s} {r} · {n} {w} · أول مراجعة غدًا',
                       <String, String>{
                         's': _surah.displayName,
                         'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
                         'n': st.n(n),
+                        'w': _ayahWord(n),
                       }),
                   textAlign: TextAlign.center,
                   style: Theme.of(c).textTheme.bodySmall?.copyWith(
@@ -530,10 +535,14 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                 ),
               );
             }),
-            // The range these two fields live in, under the pair they describe.
+            // The line that stood here repeated the block above it in other
+            // words - «الفاتحة: ٧ آية، من ١ إلى ٧» after «الفاتحة ١-٧ · ٧ آيات»
+            // - so it says the one thing the block does not: how many ayahs
+            // the surah has in all, which is what bounds the two fields.
             Text(
-              '${_surah.displayName}: ${s.n(_surah.ayahCount)} آية، '
-              'من ${s.n(1)} إلى ${s.n(_surah.ayahCount)}',
+              Tr.t('عدد آيات السورة {n}', <String, String>{
+                'n': s.n(_surah.ayahCount),
+              }),
               style: t.bodySmall?.copyWith(color: p.inkSecondary),
             ),
             const SizedBox(height: IqraSpace.s3),
@@ -600,3 +609,12 @@ String hifzRangeText(HifzItem item, Settings s) => item.fromAyah == item.toAyah
     : Tr.t('الآيات {r}', <String, String>{
         'r': '${s.n(item.fromAyah)}\u200E–\u200E${s.n(item.toAyah)}',
       });
+
+/// The Arabic number word that goes with a count of ayahs: one ayah, two
+/// ayahs, three to ten ayahs, then the singular again from eleven up.
+String _ayahWord(int n) {
+  if (n == 1) return 'آية';
+  if (n == 2) return 'آيتان';
+  if (n >= 3 && n <= 10) return 'آيات';
+  return 'آية';
+}
