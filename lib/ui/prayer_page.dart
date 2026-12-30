@@ -65,13 +65,12 @@ class PrayerPage extends StatelessWidget {
             children: <Widget>[
               Row(
                 children: <Widget>[
+                  // The title alone. The tune icon here opened the very same
+                  // «إعدادات المواقيت» the «طريقة الحساب» card at the foot of
+                  // the page opens, so it was a second way into one screen in
+                  // the one place the eye lands first (owner, 31 December).
                   Text(Tr.t('الصلاة'), style: t.displaySmall),
                   const Spacer(),
-                  IconButton(
-                    tooltip: 'إعدادات المواقيت',
-                    onPressed: () => _push(context, const CalculationPage()),
-                    icon: const Icon(Icons.tune, size: 23),
-                  ),
                 ],
               ),
               InkWell(
