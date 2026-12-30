@@ -60,6 +60,38 @@ Future<void> main() async {
   try {
     final session = await AudioSession.instance;
     await session.configure(const AudioSessionConfiguration.music());
+    // A call, another app taking the audio, or the headphones coming out: the
+    // recitation pauses instead of playing on into nothing. Nothing was
+    // listening to these two streams, so the player kept running through a
+    // phone call (owner, 31 December).
+    bool wasPlayingBeforeInterruption = false;
+    session.interruptionEventStream.listen((AudioInterruptionEvent event) async {
+      if (event.begin) {
+        wasPlayingBeforeInterruption = AudioService.instance.isPlaying;
+        if (wasPlayingBeforeInterruption) {
+          await AudioService.instance.player.pause();
+        }
+        return;
+      }
+      // The interruption is over. Resume only the kind that was meant to be
+      // temporary, and only if it was playing when it started: a permanent
+      // loss of focus (another app took the audio for good) must not start
+      // the recitation back up behind his back.
+      final bool transient = event.type == AudioInterruptionType.pause ||
+          event.type == AudioInterruptionType.duck;
+      if (transient && wasPlayingBeforeInterruption) {
+        // Through the player, not through the reader's own start path: the
+        // recitation resumes exactly where it stopped.
+        unawaited(AudioService.instance.player.play());
+      }
+      wasPlayingBeforeInterruption = false;
+    });
+    session.becomingNoisyEventStream.listen((_) {
+      // Headphones unplugged: the sound must not move to the phone's speaker.
+      if (AudioService.instance.isPlaying) {
+        unawaited(AudioService.instance.player.pause());
+      }
+    });
     final handler = await audio.AudioService.init(
       builder: IqraAudioHandler.new,
       config: const audio.AudioServiceConfig(

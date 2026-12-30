@@ -16,7 +16,9 @@ import 'package:flutter/services.dart';
 import 'package:audio_service/audio_service.dart' as audio;
 import 'package:just_audio/just_audio.dart';
 
+import '../core/settings.dart';
 import 'content.dart';
+import '../ui/mushaf_pagination.dart' show MushafLayout;
 
 /// One recitation offered by the reader. Every entry comes from the host that
 /// publishes the audio and its per-verse timings together, so there is no
@@ -819,8 +821,23 @@ class AudioService extends ChangeNotifier {
         player.seek(Duration(milliseconds: t.startMs));
         currentAyah = previous;
       }
+      // The verse the recitation has reached is the verse he stopped at, and
+      // the recitation now outlives the reader screen: the position is saved
+      // here, where the ayah changes, so the home card and the next open are
+      // right even if he never opens the reader again during this recitation.
+      _saveRecitationPosition(found);
       notifyListeners();
     }
+  }
+
+  /// Saves the ayah the recitation is on, and the page that holds it.
+  void _saveRecitationPosition(int ayah) {
+    final int? s = surah;
+    if (s == null) return;
+    final int page = MushafLayout.instance.ready
+        ? MushafLayout.instance.pageOfAyah(s, ayah)
+        : Settings.instance.lastPage;
+    unawaited(Settings.instance.setReadingPosition(page, s, ayah));
   }
 
   void setRepeatAyah(bool v) {
@@ -875,12 +892,19 @@ class IqraAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
 
   final AudioPlayer player = AudioPlayer();
 
-  audio.PlaybackState _state(PlaybackEvent event) {
+  audio.PlaybackState _state(PlaybackEvent event) => _stateNow();
+
+  /// What the notification shows right now, read from the player itself.
+  audio.PlaybackState _stateNow() {
     final hasAyahs = AudioService.instance.hasHighlight;
     final controls = <audio.MediaControl>[
       if (hasAyahs) audio.MediaControl.skipToPrevious,
       player.playing ? audio.MediaControl.pause : audio.MediaControl.play,
       if (hasAyahs) audio.MediaControl.skipToNext,
+      // A stop he can reach without opening the app: the recitation now lives
+      // past the reader screen, so the notification has to be able to end it
+      // (owner, 31 December).
+      audio.MediaControl.stop,
     ];
     return audio.PlaybackState(
       controls: controls,
@@ -902,6 +926,10 @@ class IqraAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
       speed: player.speed,
     );
   }
+
+  /// The state the notification would show, for a headless test.
+  @visibleForTesting
+  audio.PlaybackState debugStateForTest() => _stateNow();
 
   void nowPlaying({required String surah, required String reciter}) {
     mediaItem.add(

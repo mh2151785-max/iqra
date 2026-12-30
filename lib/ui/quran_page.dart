@@ -839,15 +839,12 @@ class _ReaderPageState extends State<ReaderPage> {
     // The system bars always come back: a reader left immersive would take the
     // status bar away from every screen after it.
     _setImmersive(false);
-    // The recitation belongs to this screen: leaving it stops it, and clears
-    // the state so the bar on the Qur'an tab cannot outlive the reader.
-    // Not synchronously: the clear notifies its listeners, and a notify during
-    // unmount marks a widget that listens to the player (the bar on the Qur'an
-    // tab) as needing to build while the tree is locked. That threw as
-    // "setState() called when widget tree was locked" on the densest pages.
-    // A microtask runs after the unmount, so the clear still happens on the
-    // same frame boundary and nothing is left playing.
-    scheduleMicrotask(() => unawaited(AudioService.instance.stopAndClear()));
+    // The recitation does not belong to this screen any more: it keeps playing
+    // when he leaves the reader, and the notification carries the stop. It
+    // used to be stopped here on the reasoning that a recitation he could not
+    // see was one he had to hunt for - and the owner's answer, on 31 December,
+    // is that a recitation which dies when he leaves the page is worse: he
+    // wants it to continue while he reads elsewhere or the screen is off.
     ReaderPage.isOpen = false;
     if (identical(ReaderPage.jump, _jumpHandler)) ReaderPage.jump = null;
     _arrivalTimer?.cancel();
@@ -1082,10 +1079,16 @@ class _ReaderPageState extends State<ReaderPage> {
     // and redrawn when it arrives. Awaiting it here held the whole reader
     // behind a 1.6 MB asset on every cold open.
     if (!mounted) return;
+    // A recitation that is running is where he is, so the reader opens on the
+    // verse it has reached rather than on wherever the stored position was
+    // when he left. The ayah is lit like an arrival, because it is one.
+    final AudioService audio = AudioService.instance;
+    final int? liveSurah = audio.isPlaying ? audio.surah : null;
+    final int? liveAyah = audio.isPlaying ? audio.currentAyah : null;
     final int wanted = widget.page ??
         MushafLayout.instance.pageOfAyah(
-          widget.surah ?? Settings.instance.lastSurah ?? 1,
-          widget.ayah ?? Settings.instance.lastAyah ?? 1,
+          widget.surah ?? liveSurah ?? Settings.instance.lastSurah ?? 1,
+          widget.ayah ?? liveAyah ?? Settings.instance.lastAyah ?? 1,
         );
     final int page = wanted.clamp(1, MushafLayout.instance.count);
     // The header names the surah and its revelation place from the cache the
@@ -1117,6 +1120,10 @@ class _ReaderPageState extends State<ReaderPage> {
       if (widget.ayah != null) {
         _arrivalSurah = widget.surah;
         _arrivalAyah = widget.ayah;
+      } else if (liveSurah != null && liveAyah != null) {
+        _arrivalSurah = liveSurah;
+        _arrivalAyah = liveAyah;
+        litFromStore = true;
       } else {
         final int? keptSurah = Settings.instance.lastSurah;
         final int? keptAyah = Settings.instance.lastAyah;
