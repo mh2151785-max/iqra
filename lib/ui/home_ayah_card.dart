@@ -178,9 +178,10 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
         HomeAyahCache.instance.forDay(widget.now);
     if (held != null) {
       _ayah = held.ayah;
-      _surahName = Tr.isEnglish
-          ? surahNameEn(held.message.ayah.surah)
-          : held.surahName;
+      // The Arabic name only. Which name the card draws is decided in build,
+      // from the language at that moment: a name latched here kept the old
+      // language on screen after the switch (owner's screen, 30 December).
+      _surahName = held.surahName;
       _caption = slotTitle(held.message.slot);
       return;
     }
@@ -205,11 +206,7 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
     if (!mounted) return;
     // From the cache the content fills when it opens, not a second query: the
     // card already knows which surah it is showing.
-    final String name = a == null
-        ? ''
-        : (Tr.isEnglish
-            ? surahNameEn(a.surah)
-            : Content.instance.surahNameOf(a.surah));
+    final String name = a == null ? '' : Content.instance.surahNameOf(a.surah);
     if (!mounted) return;
     setState(() {
       _ayah = a;
@@ -225,7 +222,10 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
     if (a == null) return const SizedBox(height: kHomeAyahHeight);
     return HomeAyahCard(
       text: a.text,
-      surahName: _surahName,
+      // Read in build, not held in state: switching the interface language
+      // redraws this card, and the name has to change with it instead of
+      // waiting for the app to be reopened.
+      surahName: Tr.isEnglish ? surahNameEn(a.surah) : _surahName,
       ayahNumber: a.ayah,
       // The prayer is named in the section heading above the card, so the
       // small label under the verse would say the same thing twice.
