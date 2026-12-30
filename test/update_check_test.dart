@@ -1,9 +1,10 @@
-// The update notice, headless.
+// The update check, headless.
 //
 // Every case here is one the person would notice if it were wrong: a notice
 // that never appears, a notice that appears for the version they already have,
-// a dismissed notice that comes back, and a failed request that turns into a
-// loop of requests or an error on screen.
+// a dismissed notice that comes back on the next launch, a failed request that
+// turns into a loop of requests - and, the one that shipped broken in 1.3.24,
+// a screen saying «محدّث» when the app had not actually compared anything.
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -53,21 +54,28 @@ void main() {
     UpdateCheck.instance.available = null;
     UpdateCheck.instance.snoozedVersion = null;
     UpdateCheck.instance.snoozedUntil = null;
+    UpdateCheck.instance.state = UpdateState.unknown;
+    UpdateCheck.instance.latestSeen = null;
   });
 
-  // A check that happened yesterday, so today's run is not the first day.
-  Map<String, Object> lastDay() => <String, Object>{
+  /// A check that happened [ago], so a run now is or is not inside the window.
+  Map<String, Object> checked(Duration ago) => <String, Object>{
         'updateCheckedAt':
-            DateTime.now().subtract(const Duration(hours: 25)).millisecondsSinceEpoch,
+            DateTime.now().subtract(ago).millisecondsSinceEpoch,
       };
 
-  test('a newer release shows the line', () async {
+  Map<String, Object> lastDay() => checked(const Duration(hours: 25));
+
+  test('a newer release shows the line and says so', () async {
     SharedPreferences.setMockInitialValues(lastDay());
     final _FakeClient c = _FakeClient(body: _release('v1.3.6'));
     await UpdateCheck.instance.maybeCheck(client: c);
     expect(c.calls, 1);
     expect(UpdateCheck.instance.available, '1.3.6');
     expect(UpdateCheck.instance.showing, isTrue);
+    expect(UpdateCheck.instance.state, UpdateState.update,
+        reason: 'the row reads the state, so the check has to set it');
+    expect(UpdateCheck.instance.rowSubtitle, contains('1.3.6'));
   });
 
   test('the version already installed shows nothing', () async {
@@ -76,6 +84,7 @@ void main() {
         .maybeCheck(client: _FakeClient(body: _release('v1.3.5')));
     expect(UpdateCheck.instance.available, isNull);
     expect(UpdateCheck.instance.showing, isFalse);
+    expect(UpdateCheck.instance.state, UpdateState.current);
   });
 
   test('an older tag on the release shows nothing', () async {
@@ -84,65 +93,101 @@ void main() {
         .maybeCheck(client: _FakeClient(body: _release('v1.3.4+17')));
     expect(UpdateCheck.instance.available, isNull);
     expect(UpdateCheck.instance.showing, isFalse);
+    expect(UpdateCheck.instance.state, UpdateState.current);
   });
 
-  test('a dismissed version does not come back', () async {
-    SharedPreferences.setMockInitialValues(<String, Object>{
-      ...lastDay(),
-      'updateDismissed': '1.3.6',
-    });
-    await UpdateCheck.instance
-        .maybeCheck(client: _FakeClient(body: _release('v1.3.6')));
+  test('a check ten minutes old is not repeated: a quarter of an hour is the '
+      'window', () async {
+    SharedPreferences.setMockInitialValues(checked(const Duration(minutes: 10)));
+    final _FakeClient c = _FakeClient(body: _release('v1.3.6'));
+    await UpdateCheck.instance.maybeCheck(client: c);
+    expect(c.calls, 0, reason: 'inside the window the answer still stands');
+  });
+
+  test('a check twenty minutes old is repeated', () async {
+    // The rule that was wrong: a day of silence meant a release published
+    // while the app was open was invisible until tomorrow.
+    SharedPreferences.setMockInitialValues(checked(const Duration(minutes: 20)));
+    final _FakeClient c = _FakeClient(body: _release('v1.3.6'));
+    await UpdateCheck.instance.maybeCheck(client: c);
+    expect(c.calls, 1);
     expect(UpdateCheck.instance.available, '1.3.6');
-    expect(UpdateCheck.instance.showing, isFalse,
-        reason: 'he has already said no to this version');
   });
 
-  test('dismissing stores the version and hides the line', () async {
+  test('a package that will not report its version is «could not check», never '
+      '«up to date»', () async {
+    // The defect he hit: the comparison ran against an empty string, decided
+    // the app was current, and stamped the window - so the truth stayed hidden
+    // even after the platform answered.
+    AppVersion.name = '';
+    AppVersion.code = '';
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final _FakeClient c = _FakeClient(body: _release('v99.0.0'));
+    await UpdateCheck.instance.maybeCheck(client: c);
+    expect(c.calls, 1);
+    expect(UpdateCheck.instance.state, UpdateState.failed);
+    expect(UpdateCheck.instance.available, isNull);
+    expect(UpdateCheck.instance.rowSubtitle, 'تعذّر الفحص');
+    final SharedPreferences p = await SharedPreferences.getInstance();
+    expect(p.getInt('updateCheckedAt'), isNull,
+        reason: 'nothing was compared, so no success may be recorded');
+  });
+
+  test('before any check the row does not claim to be current', () {
+    UpdateCheck.instance.state = UpdateState.unknown;
+    expect(UpdateCheck.instance.rowSubtitle, 'لم يُفحص بعد');
+  });
+
+  test('dismissing hides the line for this session only', () async {
     SharedPreferences.setMockInitialValues(lastDay());
     await UpdateCheck.instance
         .maybeCheck(client: _FakeClient(body: _release('v1.3.6')));
     expect(UpdateCheck.instance.showing, isTrue);
-    await UpdateCheck.instance.dismiss();
+    UpdateCheck.instance.dismiss();
     expect(UpdateCheck.instance.showing, isFalse);
     final SharedPreferences p = await SharedPreferences.getInstance();
-    expect(p.getString('updateDismissed'), '1.3.6');
+    expect(p.getString('updateDismissed'), isNull,
+        reason: '«لاحقًا» is not «never»: the card returns on the next launch');
+    // The next launch is a fresh process, which is a fresh in-memory state.
+    UpdateCheck.instance.snoozedVersion = null;
+    expect(UpdateCheck.instance.showing, isTrue);
   });
 
-  test('a failure is not a check: the stamp stays and an hour later it retries',
+  test('a failure is not a check: no stamp, and it retries after five minutes',
       () async {
-    // The rule this pins is the one that was wrong: a dropped request must not
-    // buy a day of silence.
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final _FakeClient c = _FakeClient(throwIt: true);
     await UpdateCheck.instance.maybeCheck(client: c);
     expect(UpdateCheck.instance.available, isNull);
     expect(UpdateCheck.instance.showing, isFalse);
+    expect(UpdateCheck.instance.state, UpdateState.failed);
     expect(c.calls, 1);
     final SharedPreferences p = await SharedPreferences.getInstance();
     expect(p.getInt('updateCheckedAt'), isNull,
         reason: 'a failed request must not be recorded as a successful check');
 
-    // Within the hour it must not reach the network again.
+    // Inside the retry window it must not reach the network again.
     await UpdateCheck.instance.maybeCheck(client: c);
-    expect(c.calls, 1, reason: 'at most one attempt an hour');
+    expect(c.calls, 1, reason: 'at most one attempt per five minutes');
 
-    // An hour later it is allowed to try, and a success now counts.
+    // Past it, it is allowed to try, and a success now counts.
     await p.setInt('updateAttemptAt',
-        DateTime.now().subtract(const Duration(minutes: 61)).millisecondsSinceEpoch);
+        DateTime.now().subtract(const Duration(minutes: 6)).millisecondsSinceEpoch);
     final _FakeClient ok = _FakeClient(body: _release('v99.0.0'));
     await UpdateCheck.instance.maybeCheck(client: ok);
-    expect(ok.calls, 1, reason: 'the retry after an hour must reach the network');
+    expect(ok.calls, 1, reason: 'the retry must reach the network');
     expect(p.getInt('updateCheckedAt'), isNotNull,
-        reason: 'a successful answer is what gets recorded');
+        reason: 'a successful comparison is what gets recorded');
+    expect(UpdateCheck.instance.state, UpdateState.update);
   });
 
   test('a 404 while no release exists says nothing', () async {
     SharedPreferences.setMockInitialValues(lastDay());
-    await UpdateCheck.instance
-        .maybeCheck(client: _FakeClient(status: 404, body: '{"message":"Not Found"}'));
+    await UpdateCheck.instance.maybeCheck(
+        client: _FakeClient(status: 404, body: '{"message":"Not Found"}'));
     expect(UpdateCheck.instance.available, isNull);
     expect(UpdateCheck.instance.showing, isFalse);
+    expect(UpdateCheck.instance.state, UpdateState.failed);
   });
 
   test('a malformed body says nothing', () async {
@@ -151,11 +196,10 @@ void main() {
         .maybeCheck(client: _FakeClient(body: 'not json at all'));
     expect(UpdateCheck.instance.available, isNull);
     expect(UpdateCheck.instance.showing, isFalse);
+    expect(UpdateCheck.instance.state, UpdateState.failed);
   });
 
   test('a fresh install asks on its first launch', () async {
-    // There is no day-long silence any more: the card never blocks anything, so
-    // a new install that is offered a newer version is being told the truth.
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final _FakeClient c = _FakeClient(body: _release('v99.0.0'));
     await UpdateCheck.instance.maybeCheck(client: c);
@@ -163,6 +207,14 @@ void main() {
     final SharedPreferences p = await SharedPreferences.getInstance();
     expect(p.getInt('updateCheckedAt'), isNotNull);
     expect(UpdateCheck.instance.showing, isTrue);
+  });
+
+  test('checkNow always asks, and it is a real check', () async {
+    SharedPreferences.setMockInitialValues(checked(const Duration(minutes: 1)));
+    final _FakeClient c = _FakeClient(body: _release('v1.3.6'));
+    await UpdateCheck.instance.checkNow(client: c);
+    expect(c.calls, 1, reason: 'a press that does nothing is not a check');
+    expect(UpdateCheck.instance.state, UpdateState.update);
   });
 
   test('the version comparison reads tags the way releases are named', () {
@@ -174,5 +226,9 @@ void main() {
     expect(UpdateCheck.isNewer('v1.3.10', '1.3.9'), isTrue);
     expect(UpdateCheck.isNewer('v2.0.0', '1.99.99'), isTrue);
     expect(UpdateCheck.isNewer('v1.2.9', '1.3.0'), isFalse);
+    // Numeric, not textual: a string comparison calls 1.3.10 older than 1.3.9.
+    expect(UpdateCheck.isNewer('v1.10.0', '1.9.9'), isTrue);
+    expect(UpdateCheck.isNewer('v1.3.24', '1.3.24'), isFalse);
+    expect(UpdateCheck.isNewer('v1.3.100', '1.3.99'), isTrue);
   });
 }

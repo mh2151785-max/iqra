@@ -189,6 +189,13 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    // The first look at a new release happens when the app is opened, not only
+    // when it comes back from the background (owner, 30 December: the card did
+    // not appear quickly after 1.3.24 shipped). It runs after the first frame
+    // so nothing on the launch path waits for a network answer.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(UpdateCheck.instance.maybeCheck());
+    });
   }
 
   @override
@@ -205,9 +212,10 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
     // the next time he looks at it.
     if (state == AppLifecycleState.resumed) {
       unawaited(PrayerNotifications.instance.ensureArmed());
-      // The update check is throttled to once an hour inside, so coming back to
-      // the app is the natural moment to look again - and the moment the owner
-      // is actually looking at the screen.
+      // The check itself is throttled (a quarter of an hour for a good answer,
+      // five minutes after a failure), so coming back to the app is the natural
+      // moment to look again - and the moment the owner is looking at the
+      // screen.
       unawaited(UpdateCheck.instance.maybeCheck());
     }
   }

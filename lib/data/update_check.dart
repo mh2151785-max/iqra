@@ -1,11 +1,23 @@
 // Whether a newer release of the app is published.
 //
 // The app is installed from a file, not from a store, so nothing tells a person
-// on an old build that a newer one exists. This asks GitHub's public API once a
-// day, compares the release's tag against the version the installed package
+// on an old build that a newer one exists. This asks GitHub's public API,
+// compares the release's tag against the version the installed package
 // reports, and says nothing at all in every other case: offline, rate-limited,
 // a 404 while no release exists yet, or a body that is not the JSON we expect.
 // A check that can show an error is worse than no check.
+//
+// The owner's report on 30 December, after 1.3.24 shipped: the card did not
+// appear quickly, More said «التطبيق محدّث» while it was not, and the manual
+// press took a long time. Three causes, all fixed here:
+//
+//  * a successful check was good for a day, and the only call site was the
+//    app's resume callback - a phone left open never looked again;
+//  * the comparison read the installed version without asking for it, so a
+//    check that ran before the platform had answered compared against nothing
+//    and concluded "up to date", then stamped the day;
+//  * «محدّث» was the answer for "not checked yet" as well as for a successful
+//    comparison, so the screen claimed a fact it did not have.
 import 'dart:async';
 import 'dart:convert';
 
@@ -16,7 +28,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/strings.dart';
 import '../core/version.dart';
 
-enum UpdateState { unknown, current, update, failed }
+enum UpdateState {
+  /// Nothing has been asked yet in this install, or the answer never came.
+  /// It is not «محدّث»: that word is a fact, and this state has none.
+  unknown,
+
+  /// A request is in flight.
+  checking,
+
+  /// A check came back and the published version is the one installed.
+  current,
+
+  /// A check came back and the published version is newer.
+  update,
+
+  /// A check was tried and did not establish anything.
+  failed,
+}
 
 class UpdateCheck extends ChangeNotifier {
   UpdateCheck._();
@@ -34,41 +62,45 @@ class UpdateCheck extends ChangeNotifier {
   /// The last time the network was tried at all, whether or not it answered.
   /// It is what stops a broken connection from becoming a request a second.
   static const String _kAttempt = 'updateAttemptAt';
-  /// The version the person said no to. Kept as a version, not a flag: saying
-  /// no to 1.3.6 must not hide 1.4.0.
-  static const String _kDismissed = 'updateDismissed';
 
-  /// How long a check is good for.
-  static const Duration _period = Duration(hours: 24);
+  /// How long a check is good for. Minutes, not a day (owner, 30 December): a
+  /// release published while the app is open has to be seen while it is open.
+  static const Duration _period = Duration(minutes: 15);
 
   /// How long a failed attempt keeps the next one away.
-  static const Duration _retryPeriod = Duration(hours: 1);
+  static const Duration _retryPeriod = Duration(minutes: 5);
+
+  /// The longest a request may take before it is called a failure. Without it
+  /// the press in More waited on the socket, which is the lag he reported.
+  static const Duration _timeout = Duration(seconds: 8);
 
   /// The newer version published upstream, or null when there is nothing to
   /// say. Never set to a version that is not newer than this build.
   String? available;
 
-  /// The version the person dismissed. The line stays away for that version
-  /// and comes back for a newer one, which is what «إخفاء» means: the notice is
-  /// information about a release, not about the app in general.
+  /// The version the person dismissed in this session. The notice is
+  /// information about a release, and «لاحقًا» means "not now", not "never":
+  /// it comes back the next time the app is opened (owner, 30 December), so it
+  /// is held in memory and never written to disk.
   String? snoozedVersion;
 
-  /// When it was dismissed. Nothing decides on it - a newer release is what
-  /// brings the line back - it is kept so the row can say how long ago.
+  /// When it was dismissed, so the row can say how long ago if it ever needs to.
   DateTime? snoozedUntil;
 
   /// The clock, so a test can move a day without waiting for one.
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
-  /// What the last check actually established. The row in More reads this and
-  /// nothing else, so it can never claim to be current when the check failed.
+  /// What the last check actually established. The row in More and the card on
+  /// home read this and nothing else, so neither can claim to be current when
+  /// the check failed or has not run.
   UpdateState state = UpdateState.unknown;
 
   /// The newest version the check has ever seen, whether or not it is newer.
   String? latestSeen;
 
-  /// What the More row says under «التحديثات».
+  /// What the More row says under «التحديثات». Only a completed comparison is
+  /// allowed to say «أنت على أحدث إصدار».
   String get rowSubtitle {
     switch (state) {
       case UpdateState.update:
@@ -77,12 +109,11 @@ class UpdateCheck extends ChangeNotifier {
       case UpdateState.current:
         return Tr.t('أنت على أحدث إصدار');
       case UpdateState.failed:
-        return Tr.t('تعذّر الفحص الآن — تحقق من اتصالك');
+        return Tr.t('تعذّر الفحص');
+      case UpdateState.checking:
+        return Tr.t('جارٍ الفحص…');
       case UpdateState.unknown:
-        // A row that says «لم يُفحص بعد» tells a person nothing he can use.
-        // Before the first check the honest, plain line is the same one the
-        // app shows when it knows it is current.
-        return Tr.t('التطبيق محدّث');
+        return Tr.t('لم يُفحص بعد');
     }
   }
 
@@ -92,32 +123,26 @@ class UpdateCheck extends ChangeNotifier {
     return v != null && v != snoozedVersion;
   }
 
-  /// Reads what was already dismissed. Cheap, and safe to call on every start.
+  /// Kept for callers that used to load the dismissed version from disk. There
+  /// is nothing to read any more: the dismissal is this session's only.
   Future<void> init() async {
-    try {
-      final SharedPreferences p = await SharedPreferences.getInstance();
-      _readDismissed(p);
-    } catch (_) {
-      snoozedVersion = null;
-    }
     notifyListeners();
   }
 
-  /// At most one successful check a day, and at most one attempt an hour.
+  /// At most one successful check every [_period], and at most one attempt
+  /// every [_retryPeriod].
   ///
-  /// A fresh install asks on its first launch: the card blocks nothing, so
-  /// there is no reason to keep the truth from a new user. A failed attempt is
-  /// NOT recorded as a check - a dropped request must not buy a day of silence -
-  /// but it does stamp the attempt, so an offline phone is not asked again
-  /// inside the same hour.
+  /// A failed attempt is NOT recorded as a check - a dropped request must not
+  /// buy a period of silence - but it does stamp the attempt, so an offline
+  /// phone is not asked again inside the retry window.
   Future<void> maybeCheck({http.Client? client}) async {
-    SharedPreferences p;
+    if (state == UpdateState.checking) return;
+    final SharedPreferences p;
     try {
       p = await SharedPreferences.getInstance();
     } catch (_) {
       return;
     }
-    _readDismissed(p);
     final DateTime now = clock();
     final int last = p.getInt(_kChecked) ?? 0;
     if (last != 0) {
@@ -129,14 +154,45 @@ class UpdateCheck extends ChangeNotifier {
       final DateTime attemptAt = DateTime.fromMillisecondsSinceEpoch(attempt);
       if (now.difference(attemptAt) < _retryPeriod) return;
     }
-    await p.setInt(_kAttempt, now.millisecondsSinceEpoch);
+    await _run(p: p, now: now, client: client);
+  }
+
+  /// Checks now, whatever the period says: the row in More is a button a person
+  /// presses, and a press that does nothing is not a check.
+  Future<void> checkNow({http.Client? client}) async {
+    if (state == UpdateState.checking) return;
+    final SharedPreferences p;
+    try {
+      p = await SharedPreferences.getInstance();
+    } catch (_) {
+      return;
+    }
+    await _run(p: p, now: clock(), client: client);
+  }
+
+  /// One request, one verdict, and a state that always says which of the two it
+  /// is. Nothing here writes a success stamp unless a comparison was actually
+  /// made against a version the package reported.
+  Future<void> _run({
+    required SharedPreferences p,
+    required DateTime now,
+    http.Client? client,
+  }) async {
+    state = UpdateState.checking;
+    notifyListeners();
+
+    // The version the installed package carries, asked for before the
+    // comparison. It is normally already answered by the footer; on a cold
+    // start it may not be, and an empty string is not a version.
+    await AppVersion.ensure();
+    final String installed = AppVersion.name;
 
     String? tag;
     try {
       final http.Response res = await (client ?? http.Client())
           .get(Uri.parse(endpoint), headers: const <String, String>{
         'Accept': 'application/vnd.github+json',
-      });
+      }).timeout(_timeout);
       if (res.statusCode == 200) {
         final Object? body = jsonDecode(res.body);
         if (body is Map<String, dynamic>) {
@@ -148,72 +204,45 @@ class UpdateCheck extends ChangeNotifier {
       // Offline, rate-limited, malformed, a timeout: all the same answer.
       tag = null;
     }
-    // Only an answer that came back is a check. A failure leaves the day's
-    // stamp alone and is throttled by the attempt stamp instead.
-    if (tag != null) await p.setInt(_kChecked, now.millisecondsSinceEpoch);
-    final String installed = AppVersion.name;
-    available = (tag != null && installed.isNotEmpty && isNewer(tag, installed))
-        ? _clean(tag)
-        : null;
-    notifyListeners();
-  }
 
-  /// Checks now, whatever the 24-hour period says: the row in More is a button
-  /// a person presses, and a press that does nothing is not a check. Every
-  /// outcome still writes the timestamp, so a failure cannot become a loop.
-  Future<void> checkNow({http.Client? client}) async {
-    SharedPreferences p;
-    try {
-      p = await SharedPreferences.getInstance();
-    } catch (_) {
+    // An attempt was made, whatever came back. This is what stops a broken
+    // connection from becoming a request a second; it is not a success stamp.
+    await p.setInt(_kAttempt, now.millisecondsSinceEpoch);
+
+    if (installed.isEmpty) {
+      // The package did not say which build this is, so no comparison was made.
+      // Saying «محدّث» here is the defect the owner reported: the answer is
+      // that the check could not tell, and no success stamp is written.
+      available = null;
+      latestSeen = tag;
+      state = UpdateState.failed;
+      notifyListeners();
       return;
     }
-    _readDismissed(p);
-    String? tag;
-    try {
-      final http.Response res = await (client ?? http.Client())
-          .get(Uri.parse(endpoint), headers: const <String, String>{
-        'Accept': 'application/vnd.github+json',
-      });
-      if (res.statusCode == 200) {
-        final Object? body = jsonDecode(res.body);
-        if (body is Map<String, dynamic>) {
-          final Object? t = body['tag_name'];
-          if (t is String && t.trim().isNotEmpty) tag = t.trim();
-        }
-      }
-    } catch (_) {
-      tag = null;
+
+    if (tag == null) {
+      available = null;
+      state = UpdateState.failed;
+      notifyListeners();
+      return;
     }
-    await p.setInt(_kChecked, clock().millisecondsSinceEpoch);
-    final String installed = AppVersion.name;
-    available = (tag != null && installed.isNotEmpty && isNewer(tag, installed))
-        ? _clean(tag)
-        : null;
+
+    // Only an answer that came back, and could be compared, is a check.
+    await p.setInt(_kChecked, now.millisecondsSinceEpoch);
     latestSeen = tag;
-    state = available != null
-        ? UpdateState.update
-        : (tag == null ? UpdateState.failed : UpdateState.current);
+    available = isNewer(tag, installed) ? _clean(tag) : null;
+    state = available != null ? UpdateState.update : UpdateState.current;
     notifyListeners();
   }
 
-  /// Takes the line off for this version. A newer release brings it back.
-  Future<void> dismiss() async {
+  /// Takes the line off for this version, for this session. A newer release, or
+  /// the next launch, brings it back.
+  void dismiss() {
     final String? v = available;
     if (v == null) return;
     snoozedVersion = v;
     snoozedUntil = clock();
     notifyListeners();
-    try {
-      final SharedPreferences p = await SharedPreferences.getInstance();
-      await p.setString(_kDismissed, v);
-    } catch (_) {
-      // The dismissal still holds for this session.
-    }
-  }
-
-  void _readDismissed(SharedPreferences p) {
-    snoozedVersion = p.getString(_kDismissed);
   }
 
   /// A leading «v» and a build suffix are both dropped, so a tag, a tag
@@ -228,12 +257,14 @@ class UpdateCheck extends ChangeNotifier {
 
   /// Whether [tag] names a version newer than [installed], compared as dotted
   /// numbers - the same string the About page reads from the package, so a
-  /// release tag and an installed build are compared in one language.
+  /// release tag and an installed build are compared in one language. It is a
+  /// numeric comparison, not a string one: 1.3.10 is newer than 1.3.9.
   static bool isNewer(String tag, String installed) {
     final List<int> a = _parts(tag);
     final List<int> b = _parts(installed);
     if (a.isEmpty || b.isEmpty) return false;
-    for (int i = 0; i < 3; i++) {
+    final int n = a.length > b.length ? a.length : b.length;
+    for (int i = 0; i < n; i++) {
       final int x = i < a.length ? a[i] : 0;
       final int y = i < b.length ? b[i] : 0;
       if (x != y) return x > y;

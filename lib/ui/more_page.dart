@@ -157,20 +157,33 @@ class MorePage extends StatelessWidget {
               builder: (BuildContext context, _) {
                 final UpdateCheck u = UpdateCheck.instance;
                 final bool hasUpdate = u.state == UpdateState.update;
+                final bool busy = u.state == UpdateState.checking;
                 return _row(
                   context,
                   Icons.system_update_alt,
                   Tr.t('التحديثات'),
                   () async {
+                    if (busy) return;
                     if (hasUpdate) {
                       openLink(UpdateCheck.downloadUrl);
                       return;
                     }
+                    // The press answers on the same frame with a spinner: the
+                    // request has a timeout of its own, and nothing on this
+                    // screen waits for it (owner, 30 December: the press felt
+                    // laggy and gave no sign it had been heard).
                     await u.checkNow();
                     if (u.state == UpdateState.update) {
                       openLink(UpdateCheck.downloadUrl);
                     }
                   },
+                  trailing: busy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : null,
                   subtitle: Text(
                     u.rowSubtitle,
                     key: const ValueKey<String>('updatesRowState'),
@@ -300,6 +313,7 @@ class MorePage extends StatelessWidget {
     VoidCallback onTap, {
     Widget? subtitle,
     Widget? title,
+    Widget? trailing,
   }) {
     final t = Theme.of(context).textTheme;
     return ListTile(
@@ -307,7 +321,7 @@ class MorePage extends StatelessWidget {
       leading: Icon(icon, size: 22),
       title: title ?? Text(Tr.t(label), style: t.bodyLarge),
       subtitle: subtitle,
-      trailing: chevronForward(context, size: 20),
+      trailing: trailing ?? chevronForward(context, size: 20),
     );
   }
 

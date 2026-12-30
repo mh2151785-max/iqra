@@ -587,24 +587,65 @@ class _UpdateLine extends StatelessWidget {
             // The card the frame test measures: it is the notice, and the test
             // finds it by this key rather than by its words.
             key: const ValueKey<String>('updateCard'),
-            child: Row(
+            // A notice, not another card: the accent tint and edge are what
+            // make it read as news instead of as one more row of the page. He
+            // could not see the old one - a 12 sp sentence in the same white
+            // card as everything else, squeezed between two buttons (owner,
+            // 30 December).
+            color: p.accent.withValues(alpha: 0.08),
+            borderColor: p.accent.withValues(alpha: 0.45),
+            padding: const EdgeInsets.all(IqraSpace.s4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Icon(Icons.system_update_alt, size: 18, color: p.accent),
-                const SizedBox(width: IqraSpace.s2),
-                Expanded(
-                  child: Text(Tr.t('صدرت نسخة جديدة من التطبيق'), style: t.bodySmall),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 34,
+                      height: 34,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: p.accent.withValues(alpha: 0.16),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.system_update_alt,
+                          size: 20, color: p.accent),
+                    ),
+                    const SizedBox(width: IqraSpace.s3),
+                    Expanded(
+                      child: Text(
+                        Tr.t('صدرت نسخة جديدة من التطبيق'),
+                        style: t.bodyLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: p.ink,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                TextButton(
-                  onPressed: () => openLink(UpdateCheck.downloadUrl),
-                  child: Text(Tr.t('تحميل')),
-                ),
-                // Two named choices instead of a download button and a bare
-                // cross: «تحميل» now, or «لاحقًا» - which is what he asked for.
-                // The cross said nothing about what dismissing meant; the word
-                // does, and the notice comes back with the next release.
-                TextButton(
-                  onPressed: u.dismiss,
-                  child: Text(Tr.t('لاحقًا')),
+                const SizedBox(height: IqraSpace.s2),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        Tr.t('إصدار جديد متاح: {v}',
+                            <String, String>{'v': u.available ?? ''}),
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                      ),
+                    ),
+                    const SizedBox(width: IqraSpace.s2),
+                    // One action, and one word for "not now". «لاحقًا» takes
+                    // the line off for this session, and it returns the next
+                    // time the app is opened (owner, 30 December).
+                    FilledButton(
+                      onPressed: () => openLink(UpdateCheck.downloadUrl),
+                      child: Text(Tr.t('تحميل')),
+                    ),
+                    TextButton(
+                      onPressed: u.dismiss,
+                      child: Text(Tr.t('لاحقًا')),
+                    ),
+                  ],
                 ),
               ],
             ),

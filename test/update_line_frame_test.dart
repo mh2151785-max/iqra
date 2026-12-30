@@ -102,9 +102,9 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 500)));
     await tester.pump(const Duration(milliseconds: 200));
 
-    expect(find.text('فيه نسخة جديدة من التطبيق'), findsOneWidget);
+    expect(find.text('صدرت نسخة جديدة من التطبيق'), findsOneWidget);
     expect(find.text('تحميل'), findsOneWidget);
-    final Rect line = tester.getRect(find.text('فيه نسخة جديدة من التطبيق'));
+    final Rect line = tester.getRect(find.text('صدرت نسخة جديدة من التطبيق'));
     final Rect date = tester.getRect(find.textContaining('ديسمبر').first);
     expect(line.top, lessThan(date.top),
         reason: 'the notice sits above the date, at the top of home');
@@ -114,7 +114,8 @@ void main() {
     final Rect card =
         tester.getRect(find.byKey(const ValueKey<String>('updateCard')));
     final ScrollableState sc = tester.state<ScrollableState>(
-        find.ancestor(of: find.byKey(titleKey), matching: find.byType(Scrollable)).first);
+        find.ancestor(of: find.byKey(const ValueKey<String>('updateCard')),
+            matching: find.byType(Scrollable)).first);
     final double viewport = tester.getSize(find.byType(RootShell)).height;
     // ignore: avoid_print
     print('CARD top=${card.top.toStringAsFixed(1)} '
@@ -123,6 +124,13 @@ void main() {
         'viewport=$viewport offset=${sc.position.pixels.toStringAsFixed(1)}');
     expect(card.top, greaterThanOrEqualTo(24),
         reason: 'the card starts below the status bar, not under it');
+    // It has to be seen. The old one was a 12 sp sentence in the same white
+    // card as the rest of the page, about 80 dp tall, and he could not see it
+    // (owner, 30 December). The notice now carries a title line and an action
+    // row, and this pins that it cannot shrink back to a footnote.
+    expect(card.height, greaterThanOrEqualTo(88),
+        reason: 'the notice is a card with a title and an action row, not a line');
+    expect(find.text('لاحقًا'), findsOneWidget);
     expect(card.bottom, lessThanOrEqualTo(viewport),
         reason: 'the whole card is inside the viewport at rest');
     expect(sc.position.pixels, 0);
@@ -164,7 +172,7 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('فيه نسخة جديدة من التطبيق'), findsNothing);
+    expect(find.text('صدرت نسخة جديدة من التطبيق'), findsNothing);
     expect(find.text('تحميل'), findsNothing);
     await tester.pump(const Duration(seconds: 11));
   });

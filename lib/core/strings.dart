@@ -415,6 +415,10 @@ class Tr {
     'إصدار جديد متاح: {v}': 'New version available: {v}',
     'أنت على أحدث إصدار': 'You are on the newest version',
     'تعذّر الفحص الآن — تحقق من اتصالك': 'Could not check just now - check your connection',
+    // «محدّث» is a fact, so it is only said after a comparison. Before that,
+    // and after a failure, the row says what it knows (owner, 30 December).
+    'تعذّر الفحص': 'Could not check',
+    'جارٍ الفحص…': 'Checking…',
     'لم يُفحص بعد': 'Not checked yet',
 
 
