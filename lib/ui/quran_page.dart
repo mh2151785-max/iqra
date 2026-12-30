@@ -746,7 +746,7 @@ class _ReaderPageState extends State<ReaderPage> {
     // it stops, the index computation reads that as the surah's first ayah, and
     // the page was moved to it again - so picking another surah after a stop
     // landed on the recitation's page instead of the one he asked for.
-    if (!a.isPlaying || surah == null || ayah == null || !a.hasHighlight) {
+    if (surah == null || ayah == null || !a.hasHighlight) {
       if (_audioAyah != null && mounted) {
         setState(() {
           _audioSurah = null;
@@ -754,6 +754,19 @@ class _ReaderPageState extends State<ReaderPage> {
           _audioPage = null;
         });
       }
+      return;
+    }
+    // A pause is not a stop (owner's ruling, 30 December): the ayah he stopped
+    // on stays lit, and only a real stop - the player cleared, which nulls the
+    // surah above - or leaving the page takes the highlight away. It was
+    // cleared on any !isPlaying, so pausing blanked the page.
+    if (!a.isPlaying) {
+      if (_audioAyah != null) return;
+      if (!mounted) return;
+      setState(() {
+        _audioSurah = surah;
+        _audioAyah = ayah;
+      });
       return;
     }
     if (surah == _audioSurah && ayah == _audioAyah) return;
