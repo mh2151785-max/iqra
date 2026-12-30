@@ -885,6 +885,14 @@ class Tr {
     'دليل المستخدم: صفحة لكل جزء من التطبيق، من أول صف في «المزيد».': 'The user guide: a page for each part of the app, from the first row in «More».',
     '«المزيد» في مجموعات، وصفّ «ما الجديد» هذا.': '«More» in groups, and this «What’s new» row.',
     'خمسة أخطاء أبلغت عنها، وتنقيح السطر الثاني في البطاقات.': 'Five bugs you reported, and the second line on the cards tightened up.',
+    'مستحق للمراجعة': 'Due for review',
+    '{n} آية': '{n} verses',
+    'آخر مراجعة {d}': 'Last review {d}',
+    'المراجعة {d}': 'Review {d}',
+    'الآيات {a}–{b}': 'Verses {a}–{b}',
+    '{n} صفحة': '{n} pages',
+    'ختمات أتممتها': 'Khatmas you finished',
+    '{a} من {b}': '{a} of {b}',
   };
 
   /// Whether the language row is offered in More.

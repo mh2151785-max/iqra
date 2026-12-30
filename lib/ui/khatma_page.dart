@@ -65,7 +65,7 @@ class KhatmaPage extends StatelessWidget {
                               style: t.bodyMedium,
                             ),
                           ),
-                          Text(Tr.t('${Settings.instance.n(day.count)} صفحة'),
+                          Text(Tr.t('{n} صفحة', <String, String>{'n': Settings.instance.n(day.count)}),
                               style: t.bodySmall),
                         ],
                       ),
@@ -73,7 +73,7 @@ class KhatmaPage extends StatelessWidget {
                   ),
               if (k.history.isNotEmpty) ...<Widget>[
                 const SizedBox(height: IqraSpace.s4),
-                const SectionHeader('ختمات أتممتها'),
+                SectionHeader(Tr.t('ختمات أتممتها')),
                 for (final h in k.history)
                   Padding(
                     padding: const EdgeInsets.only(bottom: IqraSpace.s2),
@@ -218,8 +218,13 @@ class KhatmaPage extends StatelessWidget {
             LayoutBuilder(
               builder: (BuildContext context, BoxConstraints c) {
                 final List<Widget> stats = <Widget>[
-                  _stat(t, Tr.t('قرأت'), '${s.n(k.pagesRead)} من ${s.n(plan.totalPages)}'),
-                  _stat(t, Tr.t('بقي'), '${s.n(k.remainingPages)} صفحة'),
+                  _stat(t, Tr.t('قرأت'),
+          Tr.t('{a} من {b}', <String, String>{
+            'a': s.n(k.pagesRead),
+            'b': s.n(plan.totalPages),
+          })),
+                  _stat(t, Tr.t('بقي'),
+          Tr.t('{n} صفحة', <String, String>{'n': s.n(k.remainingPages)})),
                   _stat(t, Tr.t('بقي من الأيام'), dayCountPhrase(k.daysLeft, latin: s.latinDigits)),
                   // Non-breaking spaces: a date split across two lines reads
                   // as damage, and «٢٠٢٧» alone on a line is not a date.

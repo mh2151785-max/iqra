@@ -226,7 +226,7 @@ class _ItemCardState extends State<_ItemCard> {
                 // reviewed. Two statements that disagree on one card are worse
                 // than one that is merely old.
                 child: Text(
-                  late > 0 ? 'مستحق للمراجعة' : item.state.label,
+                  late > 0 ? Tr.t('مستحق للمراجعة') : item.state.label,
                   style: t.bodySmall?.copyWith(
                       color: gold ? IqraPageColors.goldNight : null),
                 ),
@@ -237,13 +237,19 @@ class _ItemCardState extends State<_ItemCard> {
           const SizedBox(height: 4),
           Text(
             <String>[
-              '${s.n(item.ayahCount)} آية',
+              Tr.t('{n} آية', <String, String>{'n': s.n(item.ayahCount)}),
               if (item.lastReviewedAt != null)
-                'آخر مراجعة ${fmtGregorian(item.lastReviewedAt!, latin: s.latinDigits)}',
+                Tr.t('آخر مراجعة {d}', <String, String>{
+            'd': fmtGregorian(item.lastReviewedAt!, latin: s.latinDigits),
+          }),
               if (showLateness && late > 0)
-                'متأخر ${dayCountPhrase(late, latin: s.latinDigits)}',
+                Tr.t('متأخر {d}', <String, String>{
+            'd': dayCountPhrase(late, latin: s.latinDigits),
+          }),
               if (!showLateness && item.nextReviewAt != null)
-                'المراجعة ${fmtGregorian(item.nextReviewAt!, latin: s.latinDigits)}',
+                Tr.t('المراجعة {d}', <String, String>{
+            'd': fmtGregorian(item.nextReviewAt!, latin: s.latinDigits),
+          }),
             ].join(' · '),
             style: t.bodySmall?.copyWith(
                 color: late > 0 ? p.ink : p.inkTertiary),
@@ -296,8 +302,11 @@ class _ItemCardState extends State<_ItemCard> {
   }
 
   static String _range(HifzItem item, Settings s) => item.fromAyah == item.toAyah
-      ? 'الآية ${s.n(item.fromAyah)}'
-      : 'الآيات ${s.n(item.fromAyah)}–${s.n(item.toAyah)}';
+      ? Tr.t('الآية {n}', <String, String>{'n': s.n(item.fromAyah)})
+      : Tr.t('الآيات {a}–{b}', <String, String>{
+            'a': s.n(item.fromAyah),
+            'b': s.n(item.toAyah),
+          });
 
   Future<void> _confirmDelete(BuildContext context) async {
     final bool? ok = await showDialog<bool>(
@@ -617,6 +626,9 @@ String hifzRangeText(HifzItem item, Settings s) => item.fromAyah == item.toAyah
 /// The Arabic number word that goes with a count of ayahs: one ayah, two
 /// ayahs, three to ten ayahs, then the singular again from eleven up.
 String _ayahWord(int n) {
+  // Arabic counts its verses in three forms; English has two, and the plural
+  // is right from two upwards.
+  if (Tr.isEnglish) return n == 1 ? 'verse' : 'verses';
   if (n == 1) return 'آية';
   if (n == 2) return 'آيتان';
   if (n >= 3 && n <= 10) return 'آيات';
