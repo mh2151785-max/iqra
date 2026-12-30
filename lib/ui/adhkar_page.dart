@@ -157,8 +157,17 @@ class AdhkarPage extends StatelessWidget {
                             // run: without it the neutral slash flips them in
                             // an RTL paragraph and «٠ / ٣٣» reads as 33 of 0.
                             s.tasbihTarget == 0
-                                ? Tr.t('{c} · بدون هدف · {d}', <String, String>{'c': s.n(s.tasbihCount), 'd': s.tasbihDhikr})
-                                : '${ltrRun('${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}')} · ${s.tasbihDhikr}',
+                                ? Tr.t('{c} · بدون هدف · {d}', <String, String>{
+                                    'c': s.n(s.tasbihCount),
+                                    // The dhikr goes through the same
+                                    // translation as the name over the counter:
+                                    // in English the line used to carry the
+                                    // Arabic dhikr, which read as a stray line
+                                    // of Arabic under an English screen
+                                    // (owner, 30 December).
+                                    'd': Tr.t(s.tasbihDhikr),
+                                  })
+                                : '${ltrRun('${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}')} · ${Tr.t(s.tasbihDhikr)}',
                             style: t.bodySmall,
                           ),
                         ],
