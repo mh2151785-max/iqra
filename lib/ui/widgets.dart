@@ -334,6 +334,11 @@ class PrayerHero extends StatelessWidget {
         // hand-picked hexes: the card is on every tab, and a colour that lives
         // in one file and nowhere else is the kind of thing that drifts the
         // moment the palette moves.
+        //
+        // The owner's pick, 30 December: both steps sit one further step
+        // darker than the palette's own gradient (+18%), which is the depth he
+        // chose after seeing 0 / +6 / +12 / +18 / +25 side by side. Light:
+        // #33386B -> #1F2351, dark: #2B2F53 -> #181B3B. One gradient, no switch.
         gradient: LinearGradient(
           begin: const Alignment(0.6, -1),
           end: const Alignment(-0.4, 1),
@@ -1210,28 +1215,12 @@ class _MihrabPainter extends CustomPainter {
   bool shouldRepaint(_MihrabPainter old) => old.color != color;
 }
 
-/// Harness only: `?card=1` and `?card=2` push the card's own gradient a step
-/// darker so the owner can compare the three side by side. Nothing is shipped:
-/// with no query the card is exactly the palette's gradient.
-double harnessCardDark() {
-  if (!kIsWeb) return 0;
-  switch (Uri.base.queryParameters['card']) {
-    case '1':
-      return 0.06;
-    case '2':
-      return 0.12;
-    case '3':
-      return 0.18;
-    case '4':
-      return 0.25;
-  }
-  return 0;
-}
-
-Color _darken(Color c) {
-  final double d = harnessCardDark();
-  return d == 0 ? c : Color.lerp(c, Colors.black, d)!;
-}
+/// The card's own step, applied to both stops of its gradient.
+///
+/// 0.18 is the owner's pick of 30 December, made from a real-size comparison
+/// of the card at 0 / +18 / +25: it is the depth he chose, and it is the only
+/// depth the app has. There is no query parameter and no second value.
+Color _darken(Color c) => Color.lerp(c, Colors.black, 0.18)!;
 
 class _Loop extends StatefulWidget {
   const _Loop({required this.child, this.seconds = 6});
