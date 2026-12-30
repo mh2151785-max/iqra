@@ -702,6 +702,51 @@ class _ReaderPageState extends State<ReaderPage> {
   /// moves every few seconds.
   final Map<String, int> _pageOfAyah = <String, int>{};
 
+  /// The pages either side as pictures.
+  ///
+  /// A page of Uthmani text costs a full text layout the first time it is
+  /// shown, and that layout used to land on a frame of the turn itself - the
+  /// lag he reported twice. A picture of the page costs nothing to move, so a
+  /// page that is not the one he is reading is drawn from its picture, and the
+  /// page he is on stays live and interactive. Only the pages next to him are
+  /// held; anything further is released.
+  final Map<int, _PagePicture> _pagePictures = <int, _PagePicture>{};
+
+  /// What a picture is a picture of: the same page in another size, step, tone
+  /// or language is not the same picture and must not be shown.
+  String get _pictureKey => <String>[
+        '${Settings.instance.mushafStep}',
+        MediaQuery.textScalerOf(context).scale(100).toStringAsFixed(2),
+        '${context.pageTone.page.toARGB32()}',
+        Tr.isEnglish ? 'en' : 'ar',
+      ].join('|');
+
+  void _storePicture(int page, ui.Image image, String key) {
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
+    final _PagePicture? old = _pagePictures[page];
+    setState(() => _pagePictures[page] = _PagePicture(image, key));
+    if (old != null) _disposeAfterFrame(old.image);
+    _releaseFarPictures();
+  }
+
+  /// A picture is only disposed once no frame can still be painting it.
+  void _disposeAfterFrame(ui.Image image) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => image.dispose());
+  }
+
+  void _releaseFarPictures() {
+    final List<int> far = _pagePictures.keys
+        .where((int p) => (p - _page).abs() > 1)
+        .toList(growable: false);
+    for (final int p in far) {
+      final _PagePicture? gone = _pagePictures.remove(p);
+      if (gone != null) _disposeAfterFrame(gone.image);
+    }
+  }
+
   /// The tear-off [openReader] calls, held in a field so dispose can tell
   /// whether the hook on the class is still this reader's.
   late final void Function({int? page, int? surah, int? ayah}) _jumpHandler =
@@ -1669,18 +1714,33 @@ class _ReaderPageState extends State<ReaderPage> {
               allowImplicitScrolling: true,
               itemCount: MushafLayout.instance.count,
               onPageChanged: _onPageChanged,
-              itemBuilder: (BuildContext context, int i) => _PageFrame(
-                key: ValueKey<int>(i + 1),
-                page: i + 1,
-                highlightSurah: _audioSurah ?? _arrivalSurah,
-                highlightAyah: _audioAyah ?? _arrivalAyah,
-                onAyahTap: _showAyahSheet,
-                onLoaded: _onFrameLoaded,
-                onOverflow: (int p, bool over) {
-                  if (!mounted || p != _page || over == _pageScrolls) return;
-                  setState(() => _pageScrolls = over);
-                },
-              ),
+              itemBuilder: (BuildContext context, int i) {
+                final int p = i + 1;
+                final _PagePicture? picture = _pagePictures[p];
+                final String key = _pictureKey;
+                if (p != _page && picture != null && picture.key == key) {
+                  // A picture of a page he is not on: the turn moves it instead
+                  // of laying the page out again.
+                  return RepaintBoundary(
+                    child: RawImage(image: picture.image, fit: BoxFit.fill),
+                  );
+                }
+                return _PageFrame(
+                  key: ValueKey<int>(p),
+                  page: p,
+                  current: p == _page,
+                  pictureKey: key,
+                  onPicture: _storePicture,
+                  highlightSurah: _audioSurah ?? _arrivalSurah,
+                  highlightAyah: _audioAyah ?? _arrivalAyah,
+                  onAyahTap: _showAyahSheet,
+                  onLoaded: _onFrameLoaded,
+                  onOverflow: (int q, bool over) {
+                    if (!mounted || q != _page || over == _pageScrolls) return;
+                    setState(() => _pageScrolls = over);
+                  },
+                );
+              },
             ),
         ]);
         }),
@@ -4098,6 +4158,13 @@ class AyahHighlightPainter extends CustomPainter {
       old.spans != spans;
 }
 
+/// A page of the mushaf, kept as pixels: the image and what it is an image of.
+class _PagePicture {
+  const _PagePicture(this.image, this.key);
+  final ui.Image image;
+  final String key;
+}
+
 /// One page of the mushaf, as the pager shows it: the page frame, that page's
 /// own ayahs, the surah header and the recitation highlight. The reader turns
 /// these left and right; each frame loads only its own page.
@@ -4111,12 +4178,25 @@ class _PageFrame extends StatefulWidget {
     required this.onLoaded,
     this.onLineEdges,
     this.onOverflow,
+    this.current = true,
+    this.pictureKey = '',
+    this.onPicture,
   });
   final int page;
   final int? highlightSurah;
   final int? highlightAyah;
   final void Function(BuildContext context, Ayah ayah) onAyahTap;
   final void Function(int page, List<Ayah> ayahs) onLoaded;
+
+  /// True for the page he is reading. That one stays live; the others are
+  /// photographed so a turn does not have to lay them out.
+  final bool current;
+
+  /// What a picture of this page would be a picture of, in this size and tone.
+  final String pictureKey;
+
+  /// Hands the page's own pixels up, to be kept for the next turn.
+  final void Function(int page, ui.Image image, String key)? onPicture;
 
   /// Where each line of this page ends, in global coordinates, top to bottom.
   /// The chrome uses them to end its opaque edge in a gap between two lines
@@ -4296,6 +4376,39 @@ class _PageFrameState extends State<_PageFrame> {
   /// Every line box on this page, bottom edge, in global coordinates, top to
   /// bottom. A bar whose opaque edge lands on one of these hides whole lines
   /// and shows whole lines, with no row of glyph tops peeking out under it.
+  bool _pictureAsked = false;
+
+  /// Photographs this page once it has been laid out, so the page can be moved
+  /// as a picture next time instead of being laid out again on the finger's
+  /// frame. Only a page he is not reading: the one he is on stays live.
+  void _askForPicture() {
+    if (_pictureAsked || widget.onPicture == null || widget.current) return;
+    _pictureAsked = true;
+    Timer(const Duration(milliseconds: 220), () async {
+      if (!mounted) return;
+      final RenderObject? ro = context.findRenderObject();
+      if (ro is! RenderRepaintBoundary) return;
+      // A boundary that has not painted since its last change has nothing to
+      // photograph: ask again on a later frame instead of taking a picture of
+      // a page mid-change.
+      bool dirty = false;
+      assert(() {
+        dirty = ro.debugNeedsPaint;
+        return true;
+      }());
+      if (dirty) {
+        _pictureAsked = false;
+        return;
+      }
+      final ui.Image image = await ro.toImage(pixelRatio: 3.0);
+      if (!mounted) {
+        image.dispose();
+        return;
+      }
+      widget.onPicture!(widget.page, image, widget.pictureKey);
+    });
+  }
+
   void _reportLineEdges() {
     final void Function(int, List<double>)? report = widget.onLineEdges;
     if (report == null) return;
@@ -4365,6 +4478,11 @@ class _PageFrameState extends State<_PageFrame> {
     // the page that is not changing keeps the layer it already has, and the
     // turn moves layers instead of redrawing text (owner, 31 December: the lag
     // between one page and the next).
+    if (_ayahs.isNotEmpty && !_loading) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _askForPicture();
+      });
+    }
     return RepaintBoundary(
       child: Container(
         decoration: BoxDecoration(color: tone.page),
