@@ -1234,6 +1234,14 @@ class _ReaderPageState extends State<ReaderPage> {
     // يتماشى مع نفس اللون».
     final Color paper = context.pageTone.page;
     return Scaffold(
+      // The page does not resize for the keyboard. A note is written over the
+      // mushaf, and the mushaf is a printed page: shrinking the body to the
+      // keyboard's height re-fits the page in a smaller box, so the whole page
+      // scaled down and slid up while he typed, then jumped back when the
+      // dialog closed (owner, 30 December: «الشاشة راح زي بتتقص وبتطلع معايا
+      // لفوق شوية، وبعد ما أكتب وأسجل بترجع طبيعية»). The dialog carries its
+      // own inset and sits above the keyboard by itself.
+      resizeToAvoidBottomInset: false,
       backgroundColor: paper,      body: ReaderChrome(
         key: _chromeKey,
         // The bar is the reader's, not a state of one page: it comes up with the
