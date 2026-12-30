@@ -5,6 +5,7 @@
 // size is not in the set - the type is never shrunk for one verse, because a
 // smaller verse beside a larger one tells a reader the words differ in weight.
 import 'package:flutter/material.dart';
+import '../core/strings.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/format.dart';
@@ -118,7 +119,10 @@ class HomeAyahCard extends StatelessWidget {
                       // The reference line belongs to the page, not to the
                       // chrome: the ayah number keeps the digits the mushaf
                       // draws, in English too.
-                      '$surahName · الآية ${ar('$ayahNumber', latin: false)}',
+                      Tr.t('{s} · الآية {n}', <String, String>{
+          's': surahName,
+          'n': ar('$ayahNumber', latin: false),
+        }),
                       style: t.labelSmall?.copyWith(color: p.inkTertiary),
                     ),
                     const SizedBox(width: IqraSpace.s2),

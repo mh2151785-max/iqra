@@ -395,7 +395,7 @@ class PrayerHero extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        isEmpty ? 'المواقيت' : label,
+                        isEmpty ? Tr.t('المواقيت') : label,
                         style: t.bodySmall?.copyWith(color: p.heroMuted),
                       ),
                       const SizedBox(height: 2),

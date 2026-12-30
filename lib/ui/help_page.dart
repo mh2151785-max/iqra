@@ -158,7 +158,10 @@ class HelpPage extends StatelessWidget {
       city: s.cityName,
     );
     final String subject =
-        'بلاغ عن مشكلة — iqra ${AppVersion.name} (${AppVersion.code})';
+        Tr.t('بلاغ عن مشكلة — iqra {n} ({c})', <String, String>{
+        'n': AppVersion.name,
+        'c': AppVersion.code,
+      });
     final ReportOutcome outcome = await sendReport(
       subject: subject,
       body: body,

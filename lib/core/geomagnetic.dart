@@ -9,6 +9,7 @@
 // app already uses. When the platform cannot answer, this returns null and the
 // qibla screen says the needle is on magnetic north instead of pretending.
 import 'dart:math' as math;
+import 'strings.dart';
 
 import 'package:flutter/services.dart';
 import 'clock.dart';
@@ -55,7 +56,7 @@ String? compassCaption({
   required double? declination,
 }) {
   if (sensorMissing || !declinationTried || declination != null) return null;
-  return 'السهم على الشمال المغناطيسي، والرقم على الشمال الحقيقي.';
+  return Tr.t('السهم على الشمال المغناطيسي، والرقم على الشمال الحقيقي.');
 }
 
 /// The compass azimuth of the phone's own forward direction, in degrees from

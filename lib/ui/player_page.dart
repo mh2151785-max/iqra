@@ -243,7 +243,7 @@ class MiniPlayer extends StatelessWidget {
                         // Ayah 0 is the basmala the timing maps carry before
                         // ayah 1 (owner's fix, 30 December): the bar names it
                         // rather than printing «الآية ٠», which is not a verse.
-                        '${a.surahName}${a.currentAyah == null ? '' : (a.currentAyah == 0 ? ' · البسملة' : ' · الآية ${Settings.instance.n(a.currentAyah!)}')}',
+                        '${a.surahName}${a.currentAyah == null ? '' : (a.currentAyah == 0 ? Tr.t(' · البسملة') : Tr.t(' · الآية {n}', <String, String>{'n': Settings.instance.n(a.currentAyah!)}))}',
                         style: t.bodySmall,
                       ),
                     ],

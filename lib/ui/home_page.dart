@@ -502,7 +502,7 @@ class _HomePageState extends State<HomePage> {
                               if (!done)
                                 FilledButton.tonal(
                                   onPressed: () => Khatma.instance.markToday(),
-                                  child: const Text('تمّ'),
+                                  child: Text(Tr.t('تمّ')),
                                 ),
                             ],
                           ),

@@ -10,6 +10,7 @@
 // "put it back the way it was", and a merge would leave records from the
 // current state mixed into the restored one.
 import 'dart:convert';
+import '../core/strings.dart';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -156,7 +157,7 @@ class BackupService {
   Future<Map<String, dynamic>> read(String path) async {
     final File f = File(path);
     if (!await f.exists()) {
-      throw const BackupException('الملف غير موجود.');
+      throw BackupException(Tr.t('الملف غير موجود.'));
     }
     return validate(await f.readAsString());
   }
@@ -168,18 +169,18 @@ class BackupService {
     try {
       json = jsonDecode(text) as Map<String, Object?>;
     } catch (_) {
-      throw const BackupException('الملف ليس نسخة احتياطية صالحة.');
+      throw BackupException(Tr.t('الملف ليس نسخة احتياطية صالحة.'));
     }
     if (json['app'] != kBackupApp || json['kind'] != kBackupKind) {
-      throw const BackupException('هذا الملف ليس نسخة من التطبيق.');
+      throw BackupException(Tr.t('هذا الملف ليس نسخة من التطبيق.'));
     }
     final int version = (json['version'] as num?)?.toInt() ?? 0;
     if (version > kBackupVersion) {
-      throw const BackupException('النسخة أحدث من هذا الإصدار من التطبيق.');
+      throw BackupException(Tr.t('النسخة أحدث من هذا الإصدار من التطبيق.'));
     }
     final Object? prefs = json['prefs'];
     if (prefs is! Map) {
-      throw const BackupException('النسخة لا تحتوي بيانات.');
+      throw BackupException(Tr.t('النسخة لا تحتوي بيانات.'));
     }
     return <String, dynamic>{
       'createdAt': '${json['createdAt']}',

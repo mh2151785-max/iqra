@@ -600,7 +600,7 @@ Future<void> reschedule({int days = 30}) async {
           'id': i.id,
           'at': i.at.millisecondsSinceEpoch,
           'title': '${i.slot.ar} — ${_clock(i.at)}',
-          'body': 'حان وقت صلاة ${i.slot.ar}',
+          'body': Tr.t('حان وقت صلاة {s}', <String, String>{'s': Tr.t(i.slot.ar)}),
           'mode': i.mode.name,
           // Which bundled recording the أذان mode plays; the platform side
           // needs it to pick that recording's channel.
@@ -773,7 +773,7 @@ Future<void> reschedule({int days = 30}) async {
         out.add(<String, Object>{
           'id': salawatIdBase + d * 10 + i,
           'at': at.millisecondsSinceEpoch,
-          'title': 'صلِّ على النبي',
+          'title': Tr.t('صلِّ على النبي'),
           'body': 'اللهم صل على محمد وعلى آل محمد',
           'mode': 'salawat',
         });

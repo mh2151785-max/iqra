@@ -8,6 +8,7 @@
 //    loaded (last ayah end vs the real duration). A set that does not fit is
 //    discarded rather than used to drive a highlight that has drifted.
 import 'dart:async';
+import '../core/strings.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -619,7 +620,7 @@ class AudioService extends ChangeNotifier {
         _intentGuard = Timer(const Duration(seconds: 2), () {
           if (_intent == true && !player.playing) {
             _intent = null;
-            error = 'تعذّر تشغيل التلاوة';
+            error = Tr.t('تعذّر تشغيل التلاوة');
             notifyListeners();
           }
         });
