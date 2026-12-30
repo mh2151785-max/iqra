@@ -22,16 +22,16 @@ class ReleaseNote {
 class WhatsNewPage extends StatelessWidget {
   const WhatsNewPage({super.key});
 
+  /// The current release only. The page answers «ما الجديد في هذا الإصدار» -
+  /// this release - so a past version's lines are history, not news, and he
+  /// read them as two releases offered side by side (30 December). The older
+  /// entry stays in git history, not on the page.
   static const List<ReleaseNote> notes = <ReleaseNote>[
     ReleaseNote('1.3.22', <String>[
       'صفحة المصحف بمقاس الورق الأصلي: نفس عدد السطور ونفس مواضع الآيات.',
       'شاشة تعريف بخمس صفحات عند أول تشغيل.',
       'شيت «آية الأمس» وشيت «أحسنت بارك الله فيك».',
       '«المزيد» أقسام أوضح، وصفحة «التراخيص».',
-    ]),
-    ReleaseNote('1.3.20', <String>[
-      'وضع الحفظ: تتبّع الورد اليومي وتذكير بالمراجعة.',
-      'إشعارات الصلاة والأذان بمصدر صوتي محلي.',
     ]),
   ];
 

@@ -18,7 +18,12 @@ import 'settings.dart';
 /// About page and the OS's own record of the app cannot disagree. The year is
 /// written here, not computed: a computed year would change on its own in
 /// January while the manifest's copy stayed behind.
-const String kCopyright = '© 2026 M.Hossam — جميع الحقوق محفوظة';
+///
+/// One Arabic sentence, in the order Arabic reads it: the owner's decision on
+/// 30 December, after the Latin name, the year, a dash and the version all
+/// collided in one right-to-left line («© 2026 M.Hossam — جميع الحقوق محفوظة ·
+/// iqra 1.3.22»). No Latin run sits inside it, so no bidi pass can reorder it.
+const String kCopyright = 'جميع الحقوق محفوظة © محمد حسام ٢٠٢٦';
 
 class Tr {
   Tr._();

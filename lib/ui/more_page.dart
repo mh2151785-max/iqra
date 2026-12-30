@@ -620,69 +620,77 @@ class _SizeRow extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     final s = Settings.instance;
-    // One height for all five rows. They used to grow with the sample's own
-    // size (60, 60, 64, 70, 75 dp), so the column read as a staircase; the
-    // shipped page keeps every row at ~57.5 dp and lets the sample shrink into
-    // it. The FittedBox below is what makes that possible.
-    return SizedBox(
-      height: 57.5,
+    // The row is the sample, and the sample is drawn at the size it chooses.
+    //
+    // Two versions came before this one and both were wrong in the same way.
+    // The first grew each row with its sample (60, 60, 64, 70, 75 dp) and the
+    // column read as a staircase. The second pinned every row to 57.5 dp and
+    // put the sample in a FittedBox that scaled it DOWN to fit - so all five
+    // samples came out the same apparent size and the row told the reader a
+    // number instead of showing him the size (owner, 30 December: «الصورة مش
+    // بتعكس حجم الخط خالص»). A box that scales the sample cannot show a size.
+    //
+    // So: the sample is laid out at its own size, the row is at least as tall
+    // as the shipped card and taller when the sample needs it, and the name
+    // block keeps its own column on the far side with the same gutter the card
+    // has on the other edge.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 57.5),
       child: InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(IqraRadius.rSm),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: IqraSpace.s3,
-          vertical: IqraSpace.s2h,
-        ),
-        decoration: BoxDecoration(
-          color: p.surface,
-          borderRadius: BorderRadius.circular(IqraRadius.rSm),
-          border: Border.all(
-            color: selected ? p.prayerNext : p.hairline,
-            // 1.4 dp: the shipped card's own frame, measured at ~3 px.
-            width: selected ? 1.4 : 1,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+        child: Container(
+          padding: const EdgeInsets.symmetric(
+            horizontal: IqraSpace.s3,
+            vertical: IqraSpace.s2h,
           ),
-        ),
-        // The shipped row reads right to left: the verse starts at the right
-        // edge, its tick sits just to the left of it, and the size's name and
-        // number hold the far left. The row had these the other way round.
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: Row(
-                // start, which in Arabic is the RIGHT edge: the verse there,
-                // and the tick immediately to its left.
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: <Widget>[
-                  // Flexible, not Expanded: the tick belongs beside the verse
-                  // it marks, not at the far end of an empty box. With the
-                  // sample stretched across the row the tick was pushed to the
-                  // row's left edge, next to the size's name - «علامة ✓ جنب
-                  // الآية مش جنب الاسم» (29 December, against the shipped
-                  // frame).
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: Text(
-                        'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
-                        maxLines: 1,
-                        textDirection: TextDirection.rtl,
-                        style: IqraMushafText.at(step, color: p.ink),
-                      ),
-                    ),
-                  ),
-                  if (selected) ...<Widget>[
-                    const SizedBox(width: IqraSpace.s2),
-                    Icon(Icons.check, size: 18, color: p.prayerNext),
-                  ],
-                ],
-              ),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(IqraRadius.rSm),
+            border: Border.all(
+              color: selected ? p.prayerNext : p.hairline,
+              // 1.4 dp: the shipped card's own frame, measured at ~3 px.
+              width: selected ? 1.4 : 1,
             ),
-            const SizedBox(width: IqraSpace.s2),
-            SizedBox(
-              width: 64,
-              child: Column(
+          ),
+          // Right to left: the sample at the start (the right edge), its tick
+          // immediately to its left, and the name and its number in one column
+          // at the far end. Both halves sit on the row's centre line, so a
+          // taller row grows around them instead of pushing one up.
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(
+                          'قُلْ هُوَ ٱللَّهُ أَحَدٌ',
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.clip,
+                          textDirection: TextDirection.rtl,
+                          style: IqraMushafText.at(step, color: p.ink),
+                        ),
+                      ),
+                      if (selected) ...<Widget>[
+                        const SizedBox(width: IqraSpace.s2),
+                        Icon(Icons.check, size: 18, color: p.prayerNext),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: IqraSpace.s3),
+              // One block, one edge: the name and its number share the column's
+              // start edge so they read as a pair, and the column is as wide as
+              // its own content - a fixed 64 dp box left the value hanging at
+              // the card's edge, away from everything else on the row.
+              Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -695,10 +703,9 @@ class _SizeRow extends StatelessWidget {
                   ),
                 ],
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -1190,6 +1197,8 @@ class _SourcesPageState extends State<SourcesPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       const _CopyrightLine(),
+                      const SizedBox(height: 2),
+                      const _VersionLine(),
                       const SizedBox(height: 4),
                       Text(
                         Tr.t('هذا بيان ملكية التطبيق، وليس ترخيصًا للمحتوى.'),
@@ -1205,8 +1214,12 @@ class _SourcesPageState extends State<SourcesPage> {
   }
 }
 
-/// The owner's own notice, not a licence. Kept on its own line with the Latin
-/// name in an LTR run so the bidi order cannot move it.
+/// The owner's own notice, not a licence: one Arabic sentence, centred.
+///
+/// It used to be wrapped in a forced LTR run to keep the Latin name in place,
+/// and that is what made the line read as a bidi mess (owner, 30 December).
+/// The sentence is Arabic now and carries no Latin run, so it is drawn in the
+/// ambient direction and nothing can reorder it.
 class _CopyrightLine extends StatelessWidget {
   const _CopyrightLine();
   @override
@@ -1216,21 +1229,38 @@ class _CopyrightLine extends StatelessWidget {
       fontWeight: FontWeight.w600,
       height: 1.5,
     );
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      // A Wrap, not a Row: the two halves are whole phrases and neither can
-      // give way, so at a raised text size on a 320 phone they overflowed by
-      // 5.7. Wrapped, the second phrase takes its own line and stays at the
-      // size the reader asked for; on one line the geometry is the Row's own.
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 4,
-        children: <Widget>[
-          // The notice as one string, the same one the manifest declares: the
-          // About page and the OS must not print two versions of the same line.
-          Text(kCopyright, style: style),
-        ],
+    return SizedBox(
+      width: double.infinity,
+      child: Text(
+        kCopyright,
+        style: style,
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.rtl,
+      ),
+    );
+  }
+}
+
+/// The version, on its own line under the notice and aligned with it: the
+/// owner's decision on 30 December is two lines, the sentence and then the
+/// build, never one line holding both.
+class _VersionLine extends StatelessWidget {
+  const _VersionLine();
+  @override
+  Widget build(BuildContext context) {
+    final t = Theme.of(context).textTheme;
+    final String version = AppVersion.name;
+    if (version.isEmpty) return const SizedBox.shrink();
+    return SizedBox(
+      width: double.infinity,
+      child: Text(
+        'iqra ${ar(version, latin: true)}',
+        style: t.bodySmall?.copyWith(
+          color: context.midad.inkTertiary,
+          height: 1.5,
+        ),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
       ),
     );
   }
@@ -1523,17 +1553,17 @@ class _VersionFooterState extends State<_VersionFooter> {
   Widget build(BuildContext context) {
     final p = context.midad;
     final t = Theme.of(context).textTheme;
-    final String version = AppVersion.name;
 
     return Text(
-      // No version yet is said by leaving it out, never by inventing one.
-      version.isEmpty
-          ? kCopyright
-          : '$kCopyright · iqra ${ar(version, latin: true)}',
+      // The notice alone. The build number is not this footer's business: the
+      // owner's decision on 30 December is that «عن اقرأ» carries the version
+      // on its own line, and a second copy here only made one bidi line out of
+      // two facts.
+      kCopyright,
       style: t.bodySmall?.copyWith(color: p.inkTertiary),
       textAlign: TextAlign.center,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+      textDirection: TextDirection.rtl,
+      maxLines: 2,
     );
   }
 }
