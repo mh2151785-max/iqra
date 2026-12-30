@@ -3848,6 +3848,20 @@ class _PageFrameState extends State<_PageFrame> {
   bool _loading = true;
   String? _error;
 
+  /// The page's measured layout, and the key that says it is still the same
+  /// page in the same box.
+  ///
+  /// [mushafPageLayout] lays the whole page's text out with a TextPainter to
+  /// find its pitch, its gaps and whether it overflows. That work is a
+  /// function of the page and the box it sits in, not of anything that changes
+  /// while a reader reads - but it ran inside build, so every rebuild paid for
+  /// it again: every turn of a page, every time the bars came up or went away,
+  /// and every time the recitation moved the highlight to another ayah (owner,
+  /// 30 December: «تقليب الصفحة بطيء»). It is measured again only when the
+  /// page, the box, the size step, the text scale or the paper changes.
+  MushafPageLayout? _cachedLayout;
+  String? _cachedLayoutKey;
+
   @override
   void initState() {
     super.initState();
@@ -4038,7 +4052,20 @@ class _PageFrameState extends State<_PageFrame> {
         final ShortPagePlacement place = widget.page == 1
             ? ShortPagePlacement.centreAll
             : ShortPagePlacement.top;
-        final MushafPageLayout layout = mushafPageLayout(
+        final String layoutKey = <String>[
+          c.maxWidth.toStringAsFixed(2),
+          c.maxHeight.toStringAsFixed(2),
+          '${Settings.instance.mushafStep}',
+          MediaQuery.textScalerOf(context).scale(100).toStringAsFixed(2),
+          tone.page.toARGB32().toString(),
+          Tr.isEnglish ? 'en' : 'ar',
+        ].join('|');
+        final MushafPageLayout? cached = _cachedLayout;
+        final MushafPageLayout layout;
+        if (cached != null && _cachedLayoutKey == layoutKey) {
+          layout = cached;
+        } else {
+          layout = mushafPageLayout(
           sections: sections,
           base: base,
           width: c.maxWidth,
@@ -4056,7 +4083,10 @@ class _PageFrameState extends State<_PageFrame> {
           // pitch. Every other page keeps that pitch, so the body of the book
           // has one rhythm.
           fixedPitch: widget.page == 1 ? null : pitch,
-        );
+          );
+          _cachedLayout = layout;
+          _cachedLayoutKey = layoutKey;
+        }
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
           final Widget gap = SizedBox(height: layout.topGap);
