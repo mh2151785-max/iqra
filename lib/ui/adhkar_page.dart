@@ -808,6 +808,25 @@ class _TasbihPageState extends State<TasbihPage> {
   /// Whether [dhikr] is one of the presets, by the words counted.
   static bool _isPreset(String dhikr) =>
       _presets.any((List<String> p) => p[1] == dhikr);
+
+  /// The goal a dhikr is given when it is chosen and the counter has none.
+  ///
+  /// The owner, 30 December: «لما بختار ذكر أو ذكر آخر بكتبه بإيدي، مبيتسجلش،
+  /// بيديني بدون هدف برضه». Choosing what to count is choosing a tasbih, and a
+  /// tasbih is counted to a number: the choice was written to the store, but
+  /// the goal was carried over as it was - zero - so the counter went on saying
+  /// «بدون هدف» and the choice read as not saved at all. Thirty-three is the
+  /// number the counter's own first goal chip carries, so the two agree.
+  static const int _defaultTarget = 33;
+
+  /// Records [dhikr] as what the counter counts, and gives it a goal when the
+  /// counter has none. A goal that is already set is never overwritten: a man
+  /// who chose 99 and then changed his words keeps his 99.
+  Future<void> _chooseDhikr(String dhikr) {
+    final Settings s = Settings.instance;
+    final int target = s.tasbihTarget == 0 ? _defaultTarget : s.tasbihTarget;
+    return s.setTasbih(dhikr, s.tasbihCount, target);
+  }
   double _scale = 1;
 
   /// Whether the device would feel a tick right now - a silent ringer is the
@@ -859,7 +878,7 @@ class _TasbihPageState extends State<TasbihPage> {
     // overlay down. It is released once the route is off screen.
     Future<void>.delayed(const Duration(milliseconds: 400), c.dispose);
     if (!mounted || text == null || text.isEmpty) return;
-    await s.setTasbih(text, s.tasbihCount, s.tasbihTarget);
+    await _chooseDhikr(text);
     // The screen names the dhikr it is counting, and the store is not a
     // listenable this screen rebuilds on: without this the counter kept
     // showing the old dhikr until the page was left and reopened.
@@ -935,8 +954,7 @@ class _TasbihPageState extends State<TasbihPage> {
                       IqraPill(
                         label: preset[0],
                         selected: s.tasbihDhikr == preset[1],
-                        onTap: () => s.setTasbih(
-                            preset[1], s.tasbihCount, s.tasbihTarget),
+                        onTap: () => _chooseDhikr(preset[1]),
                       ),
                     IqraPill(
                       label: Tr.t('ذكر آخر…'),
