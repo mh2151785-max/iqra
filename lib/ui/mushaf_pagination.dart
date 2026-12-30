@@ -285,7 +285,20 @@ class MushafLayout {
   List<Ayah> ayahsOfPage(int page) => _byPage[page] ?? const <Ayah>[];
 
   /// The printed page an ayah is on. A column lookup, not a computation.
-  int pageOfAyah(int surah, int ayah) => _pageOf[surah * 1000 + ayah] ?? 1;
+  ///
+  /// Ayah 0 is not a verse: it is the reciter's own basmala window, which the
+  /// timing maps carry so the opening basmala can be timed. It belongs to the
+  /// surah being recited, so it is on that surah's first page. Without this it
+  /// missed the column and fell through to the `?? 1` fallback, and the reader
+  /// jumped to al-Fatiha's page for the length of the basmala and then jumped
+  /// back to the surah he had asked for - the owner's report, 30 December:
+  /// «بيبدأ ببسم الله الرحمن الرحيم من صفحة الفاتحة، بعد كده يقوم مرجعني
+  /// تاني». al-Fatiha itself is unaffected: its first page is its first ayah's
+  /// page, so both answers are the same page.
+  int pageOfAyah(int surah, int ayah) {
+    final int verse = ayah < 1 ? 1 : ayah;
+    return _pageOf[surah * 1000 + verse] ?? 1;
+  }
 
   /// Every page number, for a picker or a jump.
   List<int> get pages => _byPage.keys.toList()..sort();
