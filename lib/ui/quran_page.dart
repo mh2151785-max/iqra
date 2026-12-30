@@ -3966,26 +3966,6 @@ class _PageFrame extends StatefulWidget {
   State<_PageFrame> createState() => _PageFrameState();
 }
 
-/// What a page's fit is measured against: the page, the box, the size step.
-class _FitKey {
-  const _FitKey(this.page, this.width, this.height, this.step);
-  final int page;
-  final double width;
-  final double height;
-  final int step;
-
-  @override
-  bool operator ==(Object other) =>
-      other is _FitKey &&
-      other.page == page &&
-      other.width == width &&
-      other.height == height &&
-      other.step == step;
-
-  @override
-  int get hashCode => Object.hash(page, width, height, step);
-}
-
 class _PageFrameState extends State<_PageFrame> {
   List<Ayah> _ayahs = const [];
   bool _loading = true;
@@ -3994,20 +3974,12 @@ class _PageFrameState extends State<_PageFrame> {
   /// The page's own Column, so its height can be read once it is laid out.
   final GlobalKey _columnKey = GlobalKey();
 
-  /// What the last fit was measured against: the page, the box and the size.
-  /// When any of them changes the prediction is the first guess again.
-  _FitKey? _fitKey;
-
-  /// Whether the page is taller than its frame at the current size, as the
-  /// frame really laid it out.
-  bool _scrolls = false;
-
   /// The page's real height against the box it was given, read after layout.
   ///
   /// The Column's children are laid out at their own natural heights even when
   /// the Column itself is squeezed, so their sum is what the page needs - which
   /// is the number the TextPainter prediction was coming out short of. A page
-  /// over by no more than the absorbed pixels is not made scrollable.
+  /// over by no more than the absorbed pixels is not reported as scrolling.
   void _measureRealFit(double box, void Function(int, bool)? report) {
     final RenderObject? ro = _columnKey.currentContext?.findRenderObject();
     if (ro is! RenderFlex) return;
@@ -4024,7 +3996,6 @@ class _PageFrameState extends State<_PageFrame> {
           'needed=${needed.toStringAsFixed(1)} box=${box.toStringAsFixed(1)} '
           'over=${(needed - box).toStringAsFixed(1)} scrolls=$scrolls');
     }
-    if (scrolls != _scrolls) setState(() => _scrolls = scrolls);
     report?.call(widget.page, scrolls);
   }
 
@@ -4364,54 +4335,36 @@ class _PageFrameState extends State<_PageFrame> {
             ),
           ),
         );
-        // A printed page's ayahs are fixed, so a page that is taller than the
-        // box at the reader's chosen size scrolls inside its own frame. It is
-        // never re-paginated and never shrunk: shrinking it would make the size
+        // A printed page's ayahs are fixed, so a page taller than the box at
+        // the reader's chosen size scrolls inside its own frame. It is never
+        // re-paginated and never shrunk: shrinking it would make the size
         // control lie, because the number would go up while the text did not.
+        //
+        // The scroll wrapper is always there and carries no padding of its own:
+        // with the page shorter than the viewport it cannot scroll and lays out
+        // exactly as it did before, so every ordinary size is untouched, and a
+        // page that does not fit can never be squeezed into a RenderFlex
+        // overflow - which is what used to clip the last lines at 2.0 (29 px on
+        // page 42, 4 px on 28 pages of the first 176).
+        //
+        // Whether the page really fits is measured after layout and only
+        // reported: that is the number the ⇅ mark is drawn from. The TextPainter
+        // prediction comes out short of it, and a page that is clipped without
+        // knowing it is a page whose last line is gone and whose mark never
+        // appears (page 552 at the second size step, 30 December).
         //
         // It must not be wrapped in a FittedBox: that lays its child out with
         // unbounded width, the stretch Column then hands every Text an infinite
         // width, and the subtree either throws or scales to nothing - which is
         // how a page came out blank at the first size step.
-        // Whether the page scrolls is decided from its real height, measured on
-        // the frame after the one that laid it out - not from the TextPainter
-        // prediction above, which comes out short of what the Column really
-        // needs (29 dp on page 42 at 2.0, 4 dp on 28 pages of the first 176).
-        // A page that is clipped without knowing it is a page whose last line
-        // is gone and whose mark never appears: page 552 at the second size
-        // step was exactly that (reader_scroll_mark_test, 30 December).
-        //
-        // The prediction is only the first guess, so the frame the reader opens
-        // on is already right for the pages it does catch; the measurement then
-        // holds the decision on every frame after it.
-        //
-        // A page over by a rounding pixel or two is absorbed by the frame's own
-        // bottom padding: nothing is clipped, and the last line's descenders sit
-        // in the padding rather than below the frame. Wrapping those in a scroll
-        // view would give a page that looks scrollable with nothing to scroll
-        // to. Past the absorption the page really does not fit, and then it
-        // scrolls inside its own frame.
         final double columnBox = c.maxHeight - pagePad.vertical;
-        final _FitKey fitKey =
-            _FitKey(widget.page, c.maxWidth, c.maxHeight, Settings.instance.mushafStep);
-        if (fitKey != _fitKey) {
-          _fitKey = fitKey;
-          _scrolls = layout.overflow && layout.overflowBy > kPageAbsorbDp;
-        }
         final void Function(int, bool)? report = widget.onOverflow;
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _measureRealFit(columnBox, report);
         });
-        if (!_scrolls) return page;
-        // The scroll viewport cuts at the frame's edge, so at rest the first
-        // line's marks and the last line's tails were sliced by it: measured
-        // at 2.0 the content began exactly at the viewport's top, 0.0 dp of
-        // headroom. The padding is headroom, not decoration - it is what stops
-        // a line coming to rest with its ink cut in half.
         return SingleChildScrollView(
           primary: false,
           physics: const ClampingScrollPhysics(),
-          padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2h),
           child: page,
         );
       }),
