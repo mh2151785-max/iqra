@@ -123,7 +123,11 @@ class _HomePageState extends State<HomePage> {
                                 // lives on the date screen, where it can be read
                                 // in full.
                                 Padding(
-                                  padding: const EdgeInsets.only(top: 3),
+                                  // The date line sits a little lower than it
+                                  // did: three dp put it on the header's own
+                                  // top edge, and the owner asked for it moved
+                                  // down slightly (30 December).
+                                  padding: const EdgeInsets.only(top: 8),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
@@ -131,7 +135,12 @@ class _HomePageState extends State<HomePage> {
                                       Text(
                                         key: titleKey,
                                         '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
-                                        style: t.bodySmall,
+                                        // One step up from the caption size,
+                                        // not a jump: the owner asked for the
+                                        // Hijri/Gregorian line a little larger
+                                        // (30 December). Same family, same
+                                        // weight, same order and separator.
+                                        style: (t.bodySmall ?? const TextStyle()).copyWith(fontSize: 13),
                                       ),
                                     ],
                                   ),

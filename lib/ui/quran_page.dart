@@ -460,6 +460,10 @@ const double _kReaderStripHeight = 64;
 /// at a given size without a browser in the loop.
 bool iqraPrintFill = false;
 
+/// Test hook: when set, every page frame prints what its build cost and how
+/// much of it was the page's own layout measurement. Off in the app.
+bool iqraPrintFlip = false;
+
 /// The printed page's own side margin, as a share of the screen's width. The
 /// owner measured it on the video: the text runs from x=23 to x=517 of a 540 px
 /// frame, so 4.2% a side - the paper itself is edge to edge.
@@ -851,6 +855,9 @@ class _ReaderPageState extends State<ReaderPage> {
       _audioAyah = ayah;
       _audioPage = page;
     });
+    // The verse the recitation is on is the verse he stopped at, so it is what
+    // the next open resumes to and what the home card names.
+    _savePosition(page);
     if (moved && _following && page != _page) _goTo(page, follow: true);
   }
 
@@ -939,6 +946,12 @@ class _ReaderPageState extends State<ReaderPage> {
       }
       if (!mounted) return;
     }
+    // A page opened without a verse named - the Quran tab, a plain open - still
+    // resumes where he stopped: the stored position is the ayah the page is lit
+    // on, not the page's first ayah. It was the first ayah every time, because
+    // nothing read the stored one back (owner, 30 December: «بترجع لأول آية في
+    // الصفحة»).
+    bool litFromStore = false;
     setState(() {
       _page = page;
       _controller = PageController(initialPage: page - 1);
@@ -948,12 +961,25 @@ class _ReaderPageState extends State<ReaderPage> {
       if (widget.ayah != null) {
         _arrivalSurah = widget.surah;
         _arrivalAyah = widget.ayah;
+      } else {
+        final int? keptSurah = Settings.instance.lastSurah;
+        final int? keptAyah = Settings.instance.lastAyah;
+        if (keptSurah != null &&
+            keptAyah != null &&
+            MushafLayout.instance.ready &&
+            MushafLayout.instance.pageOfAyah(keptSurah, keptAyah) == page) {
+          _arrivalSurah = keptSurah;
+          _arrivalAyah = keptAyah;
+          litFromStore = true;
+        }
       }
     });
     // The page the reader opened on is the reading position: opening at 100
     // and closing left the app remembering wherever it had been before.
     _notePosition(page);
-    if (_arrivalAyah != null) {
+    // A flash marks a jump he asked for. The verse he stopped at is where he
+    // is reading, so it stays lit instead of going out after six seconds.
+    if (_arrivalAyah != null && !litFromStore) {
       _arrivalTimer?.cancel();
       _arrivalTimer = Timer(const Duration(seconds: 6), () {
         if (mounted) {
@@ -987,26 +1013,55 @@ class _ReaderPageState extends State<ReaderPage> {
   /// 27 December: «ديه دايما ثابته علي صفحه ٥٩٩ وده غلط». One place saves it
   /// now, and every way of arriving at a page calls it: a hand turn, a jump, a
   /// frame landing, and the recitation turning the page.
-  void _notePosition(int page) {
-    // The page is known even when the index is not: a reader that opened before
-    // the layout was ready still remembers where it opened, and the surah and
-    // ayah are filled in by the next turn that can name them.
-    if (MushafLayout.instance.ready) {
-      final List<Ayah> here = MushafLayout.instance.ayahsOfPage(page);
-      if (here.isNotEmpty) {
-        unawaited(Settings.instance
-            .setReadingPosition(page, here.first.surah, here.first.ayah));
-        return;
+  void _notePosition(int page) => _savePosition(page);
+
+  /// Saves where the reader actually is, ayah and all.
+  ///
+  /// This used to write the page's FIRST ayah every time, so the verse inside
+  /// the page was thrown away on every page load: he stopped at the fifth ayah
+  /// of a page, left, came back, and the highlight was on the first one, and
+  /// the home card kept reading «توقفت عند الآية ١» no matter how far he read
+  /// (owner, 30 December). The order here is the reader's own: the ayah the
+  /// recitation is on when it is on this page, else the ayah already stored for
+  /// this page, and only then the top of the page.
+  void _savePosition(int page) {
+    int? surah;
+    int? ayah;
+    if (_audioSurah != null && _audioAyah != null &&
+        _pageOfAyah['$_audioSurah:$_audioAyah'] == page) {
+      surah = _audioSurah;
+      ayah = _audioAyah;
+    }
+    if (surah == null || ayah == null) {
+      final int? keptSurah = Settings.instance.lastSurah;
+      final int? keptAyah = Settings.instance.lastAyah;
+      if (keptSurah != null && keptAyah != null) {
+        final int? keptPage = _pageOfAyah['$keptSurah:$keptAyah'] ??
+            (MushafLayout.instance.ready
+                ? MushafLayout.instance.pageOfAyah(keptSurah, keptAyah)
+                : null);
+        if (keptPage == page) {
+          surah = keptSurah;
+          ayah = keptAyah;
+        }
       }
     }
-    final int surah = Settings.instance.lastSurah ?? 1;
-    final int ayah = Settings.instance.lastAyah ?? 1;
-    unawaited(Settings.instance.setReadingPosition(page, surah, ayah));
+    if ((surah == null || ayah == null) && MushafLayout.instance.ready) {
+      final List<Ayah> here = MushafLayout.instance.ayahsOfPage(page);
+      if (here.isNotEmpty) {
+        surah = here.first.surah;
+        ayah = here.first.ayah;
+      }
+    }
+    unawaited(Settings.instance.setReadingPosition(
+        page, surah ?? Settings.instance.lastSurah ?? 1,
+        ayah ?? Settings.instance.lastAyah ?? 1));
   }
 
   /// The hand turned the page. That is the reader taking the page back from the
   /// recitation, so following stops and the pill offers the way back.
   void _onPageChanged(int index) {
+    final Stopwatch? turnWatch = iqraPrintFlip ? (Stopwatch()..start()) : null;
     final int page = index + 1;
     // A page he actually turned counts toward the khatma, with no arithmetic
     // asked of him. Pages he merely opens the app on are not counted.
@@ -1027,6 +1082,10 @@ class _ReaderPageState extends State<ReaderPage> {
         if (here.isNotEmpty) _ayahs = here;
       }
     });
+    if (turnWatch != null) {
+      // ignore: avoid_print
+      print('IQRA_TURN page=$page ms=${(turnWatch.elapsedMicroseconds / 1000).toStringAsFixed(1)}');
+    }
     // The turn has landed: the page that holds the ayah the player moved to is
     // the page on screen, so its band can be painted now.
     _applyHeldAyah();
@@ -1041,7 +1100,7 @@ class _ReaderPageState extends State<ReaderPage> {
     // A page the recitation turned to is not the reader's own reading
     // position; a page the reader is on is.
     if (!_following && ayahs.isNotEmpty) {
-      Settings.instance.setReadingPosition(page, ayahs.first.surah, ayahs.first.ayah);
+      _savePosition(page);
     }
   }
 
@@ -1502,6 +1561,14 @@ class _ReaderPageState extends State<ReaderPage> {
         return Stack(children: <Widget>[
           PageView.builder(
               controller: _controller,
+              // The page either side is built and laid out before the hand
+              // asks for it. Turning a page used to be the frame that paid for
+              // the incoming page: its ayahs, its line boxes and the shaping
+              // of fifteen lines of Uthmani text all landed in the one frame
+              // the finger was moving the paper in, which is the lag the owner
+              // reported twice (30 December). The work is the same; it now
+              // happens while the page he is on is standing still.
+              allowImplicitScrolling: true,
               itemCount: MushafLayout.instance.count,
               onPageChanged: _onPageChanged,
               itemBuilder: (BuildContext context, int i) => _PageFrame(
@@ -1575,6 +1642,10 @@ class _ReaderPageState extends State<ReaderPage> {
   /// the source, and that ayah's actions. The mushaf stays behind it, so the
   /// reader does not lose the place they were reading.
   Future<void> _showAyahSheet(BuildContext context, Ayah a) {
+    // He tapped this verse, so it is the verse he is on: the next open resumes
+    // to it and the home card names it.
+    unawaited(
+        Settings.instance.setReadingPosition(_page, a.surah, a.ayah));
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -4013,6 +4084,16 @@ class _PageFrameState extends State<_PageFrame> {
   MushafPageLayout? _cachedLayout;
   String? _cachedLayoutKey;
 
+  /// This page's sections, kept until something they are drawn from changes.
+  ///
+  /// The list carries a tap recogniser per ayah, and a recogniser is compared
+  /// by identity, so rebuilding the list made the page's paragraphs look new
+  /// on every frame of a turn - and a paragraph that looks new is laid out
+  /// again, which is the whole cost of turning a page. Held here, an unchanged
+  /// page keeps the paragraphs it already laid out.
+  List<MushafSection>? _sectionsCache;
+  String? _sectionsCacheKey;
+
   /// The factor the page was shrunk by to fit the paper, 1 when it was not.
   /// Reported by the audit so the shrunk pages are counted, not guessed at.
   double _appliedScale = 1;
@@ -4063,6 +4144,7 @@ class _PageFrameState extends State<_PageFrame> {
   void _reportLineEdges() {
     final void Function(int, List<double>)? report = widget.onLineEdges;
     if (report == null) return;
+    final Stopwatch? edgeWatch = iqraPrintFlip ? (Stopwatch()..start()) : null;
     final RenderObject? root = context.findRenderObject();
     if (root == null) return;
     final List<double> edges = <double>[];
@@ -4084,6 +4166,11 @@ class _PageFrameState extends State<_PageFrame> {
     visit(root);
     edges.sort();
     report(widget.page, edges);
+    if (edgeWatch != null) {
+      // ignore: avoid_print
+      print('IQRA_EDGES page=${widget.page} lines=${edges.length} '
+          'ms=${(edgeWatch.elapsedMicroseconds / 1000).toStringAsFixed(1)}');
+    }
   }
 
   @override
@@ -4183,7 +4270,24 @@ class _PageFrameState extends State<_PageFrame> {
               ? fitted.height
               : pitch / fitted.fontSize!,
         );
-        final List<MushafSection> sections = _sections(context, tone, base);
+        final Stopwatch? flipWatch = iqraPrintFlip ? (Stopwatch()..start()) : null;
+        final String sectionsKey = <String>[
+          '${widget.highlightSurah}:${widget.highlightAyah}',
+          '${Settings.instance.mushafStep}',
+          '${tone.page.toARGB32()}',
+          '${Notes.instance.has}',
+          '${base.fontSize}',
+          '${base.color?.toARGB32()}',
+        ].join('|');
+        final List<MushafSection> sections;
+        if (_sectionsCache != null && _sectionsCacheKey == sectionsKey) {
+          sections = _sectionsCache!;
+        } else {
+          sections = _sections(context, tone, base);
+          _sectionsCache = sections;
+          _sectionsCacheKey = sectionsKey;
+        }
+        final int sectionsUs = flipWatch?.elapsedMicroseconds ?? 0;
         // A page whose surah ends on it can be short, and page 1 is the one
         // page the print gives its own composition to: the band sits low and
         // the block follows it, measured off the Madinah scan.
@@ -4304,7 +4408,16 @@ class _PageFrameState extends State<_PageFrame> {
               'topGap=${layout.topGap.toStringAsFixed(1)} '
               'scale=${_appliedScale.toStringAsFixed(2)}');
         }
+        final int layoutUs = flipWatch?.elapsedMicroseconds ?? 0;
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
+        if (flipWatch != null) {
+          // ignore: avoid_print
+          print('IQRA_FLIP page=${widget.page} '
+              'sections=${(sectionsUs / 1000).toStringAsFixed(1)}ms '
+              'measure=${((layoutUs - sectionsUs) / 1000).toStringAsFixed(1)}ms '
+              'flow=${((flipWatch.elapsedMicroseconds - layoutUs) / 1000).toStringAsFixed(1)}ms '
+              'cached=${_cachedLayoutKey == layoutKey}');
+        }
         if (layout.topGap > 0) {
           final Widget gap = SizedBox(height: layout.topGap);
           if (layout.gapAfterBand && flow.isNotEmpty) {

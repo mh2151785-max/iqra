@@ -359,6 +359,14 @@ class PrayerHero extends StatelessWidget {
                 bottom: Radius.circular(IqraRadius.rLg))
             : BorderRadius.circular(IqraRadius.rLg),
       ),
+      // The drifting light is painted by a CustomPaint that draws bands far
+      // wider and taller than the card (they have to overhang, or the band's
+      // own gradient would run out at the edges). A Container does not clip its
+      // children, so those bands painted straight across the page: the owner
+      // saw the gradient spilling over the whole screen on 30 December. The
+      // clip is the card's own rounded rectangle, so the light stays inside the
+      // shape it belongs to and still travels.
+      clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
