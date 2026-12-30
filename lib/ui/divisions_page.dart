@@ -2,6 +2,7 @@
 // table, each one opening the reader at its first ayah. A hizb is four hizb
 // quarters taken from the same table, so nothing here is a computed guess.
 import 'package:flutter/material.dart';
+import '../core/strings.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/settings.dart';
@@ -19,15 +20,15 @@ class DivisionsPage extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('الأجزاء والأحزاب'),
-          bottom: const TabBar(
-            tabs: <Widget>[Tab(text: 'الأجزاء'), Tab(text: 'الأحزاب')],
+          title: Text(Tr.t('الأجزاء والأحزاب')),
+          bottom: TabBar(
+            tabs: <Widget>[Tab(text: Tr.t('الأجزاء')), Tab(text: Tr.t('الأحزاب'))],
           ),
         ),
-        body: const TabBarView(
+        body: TabBarView(
           children: <Widget>[
-            DivisionList(kind: 'juz', label: 'الجزء'),
-            DivisionList(kind: 'hizb', label: 'الحزب'),
+            DivisionList(kind: 'juz', label: Tr.t('الجزء')),
+            DivisionList(kind: 'hizb', label: Tr.t('الحزب')),
           ],
         ),
       ),
@@ -86,10 +87,10 @@ class _DivisionListState extends State<DivisionList> {
         }
         final list = snap.data ?? const <Division>[];
         if (list.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.grid_view_outlined,
-            title: 'التقسيمات غير متاحة',
-            message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+            title: Tr.t('التقسيمات غير متاحة'),
+            message: Tr.t('لم تُثبَّت بيانات المصحف على هذا الجهاز.'),
           );
         }
         return ListView.separated(
@@ -112,8 +113,11 @@ class _DivisionListState extends State<DivisionList> {
               ),
               title: Text('${widget.label} ${s.n(d.index)}', style: t.bodyLarge),
               subtitle: Text(
-                '${surahNameFor(d.startSurah)} · الآية ${s.n(d.startAyah)} · '
-                '${s.n(d.ayahCount)} آية',
+                Tr.t('{s} · الآية {a} · {n} آية', <String, String>{
+                  's': surahNameFor(d.startSurah),
+                  'a': s.n(d.startAyah),
+                  'n': s.n(d.ayahCount),
+                }),
                 style: t.bodySmall,
               ),
               trailing: chevronForward(context, size: 20),

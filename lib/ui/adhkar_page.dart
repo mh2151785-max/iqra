@@ -530,8 +530,13 @@ class _HalfSummary extends StatelessWidget {
             Text(
               // "٢٣ من ٢٤" reads as completion; this is only the size of the
               // half on screen. The chapter's own total stays on the card.
-              '${s.n(items.length)} ذكرًا في $halfLabel'
-              '${done == 0 ? '' : ' · اكتمل ${s.n(done)}'}',
+              Tr.t('{n} ذكرًا في {half}', <String, String>{
+                    'n': s.n(items.length),
+                    'half': halfLabel,
+                  }) +
+                  (done == 0
+                      ? ''
+                      : Tr.t(' · اكتمل {n}', <String, String>{'n': s.n(done)})),
               style: t.bodySmall?.copyWith(color: p.inkTertiary),
             ),
             if (done > 0) ...<Widget>[
@@ -1385,7 +1390,12 @@ class _CategoryCard extends StatelessWidget {
                         Text(
                           items == null
                               ? '…'
-                              : '${s.n(category.itemCount)} ذكرًا · ${done == 0 ? 'لم يبدأ' : '${s.n(done)} مكتمل'}',
+                              : Tr.t('{n} ذكرًا · {state}', <String, String>{
+            'n': s.n(category.itemCount),
+            'state': done == 0
+                ? Tr.t('لم يبدأ')
+                : Tr.t('{n} مكتمل', <String, String>{'n': s.n(done)}),
+          }),
                           style: t.labelSmall?.copyWith(
                               fontSize: 12,
                               color: context.midad.inkTertiary),

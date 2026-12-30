@@ -90,12 +90,15 @@ class KhatmaPage extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: <Widget>[
                                 Text(
-                                  '${Settings.instance.n(h.pages)} صفحة في '
-                                  '${dayCountPhrase(h.days, latin: Settings.instance.latinDigits)}',
+                                  Tr.t('{n} صفحة في {d}', <String, String>{
+                                    'n': Settings.instance.n(h.pages),
+                                    'd': dayCountPhrase(h.days,
+                                        latin: Settings.instance.latinDigits),
+                                  }),
                                   style: t.bodyMedium,
                                 ),
                                 Text(
-                                  'أُتمّت في ${fmtGregorian(h.finishedAt, latin: Settings.instance.latinDigits)}',
+                                  Tr.t('أُتمّت في {d}', <String, String>{'d': fmtGregorian(h.finishedAt, latin: Settings.instance.latinDigits)}),
                                   style: t.bodySmall?.copyWith(color: p.inkTertiary),
                                 ),
                               ],
@@ -125,7 +128,7 @@ class KhatmaPage extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               _mushafPages == 0
-                  ? 'افتح المصحف مرة واحدة ليُحسب عدد صفحاته، ثم ابدأ الختمة.'
+                  ? Tr.t('افتح المصحف مرة واحدة ليُحسب عدد صفحاته، ثم ابدأ الختمة.')
                   : Tr.t('المصحف {n} صفحة. اختر بعدد الأيام أو بتاريخ الانتهاء، '
                       'وسنحسب لك ورد كل يوم.', <String, String>{
                       'n': Settings.instance.n(_mushafPages),
@@ -158,7 +161,7 @@ class KhatmaPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(k.todayDone ? 'تمّ ورد اليوم' : 'عليك اليوم', style: t.headlineMedium),
+            Text(k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم'), style: t.headlineMedium),
             const SizedBox(height: 4),
             Row(
               crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -179,8 +182,8 @@ class KhatmaPage extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               need == 0
-                  ? 'لا ورد اليوم'
-                  : 'من صفحة ${s.n(from)} إلى صفحة ${s.n(to)}',
+                  ? Tr.t('لا ورد اليوم')
+                  : Tr.t('من صفحة {a} إلى صفحة {b}', <String, String>{'a': s.n(from), 'b': s.n(to)}),
               style: t.titleLarge?.copyWith(color: p.ink),
             ),
             const SizedBox(height: 2),
@@ -222,7 +225,7 @@ class KhatmaPage extends StatelessWidget {
                   // as damage, and «٢٠٢٧» alone on a line is not a date.
                   _stat(
                       t,
-                      'ينتهي',
+                      Tr.t('ينتهي'),
                       fmtGregorian(plan.targetDate, latin: s.latinDigits),
                       whole: true),
                 ];
@@ -345,15 +348,17 @@ class KhatmaPage extends StatelessWidget {
       );
 
   static String _aheadBehind(Khatma k, Settings s) {
-    if (k.finished) return 'أتممت الختمة — تُحفظ في ختاماتك.';
+    if (k.finished) return Tr.t('أتممت الختمة — تُحفظ في ختاماتك.');
     if (k.overdue) {
-      return 'انتهى وقت الخطة وبقي ${s.n(k.remainingPages)} صفحة — كلها عليك اليوم.';
+      return Tr.t('انتهى وقت الخطة وبقي {n} صفحة — كلها عليك اليوم.',
+        <String, String>{'n': s.n(k.remainingPages)});
     }
     final int plan = k.planDelta;
     final int today = k.todayRead;
     final String day = k.todayDone
-        ? 'أتممت ورد اليوم.'
-        : 'قرأت اليوم ${s.n(today)} من ${s.n(k.todayRequired)}.';
+        ? Tr.t('أتممت ورد اليوم.')
+        : Tr.t('قرأت اليوم {a} من {b}.',
+          <String, String>{'a': s.n(today), 'b': s.n(k.todayRequired)});
     if (plan > 0)
       return Tr.t('{d} وأنت متقدّم {n} صفحة على الخطة.',
           <String, String>{'d': day, 'n': s.n(plan)});

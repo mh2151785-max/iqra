@@ -99,8 +99,10 @@ class HifzPage extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         due.isEmpty
-                            ? 'لا شيء مستحق اليوم.'
-                            : '${rangeCountPhrase(due.length, latin: s.latinDigits)} للمراجعة.',
+                            ? Tr.t('لا شيء مستحق اليوم.')
+                            : Tr.t('{n} للمراجعة.', <String, String>{
+            'n': rangeCountPhrase(due.length, latin: s.latinDigits),
+          }),
                         style: t.bodySmall,
                       ),
                     ],
@@ -281,7 +283,7 @@ class _ItemCardState extends State<_ItemCard> {
                 child: Text(Tr.t('افتح في المصحف')),
               ),
               IconButton(
-                tooltip: 'حذف النطاق',
+                tooltip: Tr.t('حذف النطاق'),
                 onPressed: () => _confirmDelete(context),
                 icon: const Icon(Icons.delete_outline, size: 20),
               ),
@@ -388,12 +390,14 @@ class _HifzEditorState extends State<HifzEditorDialog> {
     final int? to = _toValue;
     if (from == null || to == null || from < 1 || to > _surah.ayahCount || to < from) {
       setState(() => _error =
-          'المدى غير صحيح: من ١ إلى ${Settings.instance.n(_surah.ayahCount)}');
+          Tr.t('المدى غير صحيح: من ١ إلى {n}', <String, String>{
+          'n': Settings.instance.n(_surah.ayahCount),
+        }));
       return;
     }
     final HifzItem? clash = Hifz.instance.overlapping(_surah.number, from, to);
     if (clash != null) {
-      setState(() => _error = 'هذا المدى يتقاطع مع نطاق محفوظ بالفعل');
+      setState(() => _error = Tr.t('هذا المدى يتقاطع مع نطاق محفوظ بالفعل'));
       return;
     }
     await Hifz.instance.add(
@@ -458,7 +462,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             labelled(
-              'السورة',
+              Tr.t('السورة'),
               DropdownButtonFormField<Surah>(
                 value: _surah,
                 isExpanded: true,
@@ -486,9 +490,9 @@ class _HifzEditorState extends State<HifzEditorDialog> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Expanded(child: ayahField('من الآية', _from)),
+                Expanded(child: ayahField(Tr.t('من الآية'), _from)),
                 const SizedBox(width: IqraSpace.s3),
-                Expanded(child: ayahField('إلى الآية', _to)),
+                Expanded(child: ayahField(Tr.t('إلى الآية'), _to)),
               ],
             ),
             const SizedBox(height: IqraSpace.s3),
