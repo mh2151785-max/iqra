@@ -231,34 +231,15 @@ class HelpPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
         children: <Widget>[
           const SizedBox(height: IqraSpace.s3),
-          IqraCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: <Widget>[
-                for (final _Q item in _items)
-                  Theme(
-                    data: Theme.of(context)
-                        .copyWith(dividerColor: Colors.transparent),
-                    child: ExpansionTile(
-                      title: Text(Tr.t(item.q), style: t.bodyLarge),
-                      iconColor: p.inkSecondary,
-                      collapsedIconColor: p.inkSecondary,
-                      childrenPadding: const EdgeInsets.fromLTRB(
-                        IqraSpace.s5,
-                        IqraSpace.s0,
-                        IqraSpace.s5,
-                        IqraSpace.s3,
-                      ),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(Tr.t(item.a),
-                            style: t.bodySmall?.copyWith(height: 1.7)),
-                      ],
-                    ),
-                  ),
-              ],
+          // One lavender card per question, the answer behind a tap - the same
+          // shape as the guide, as the owner asked: «نفس المعالجة بالكروت +
+          // الضغط للشرح تنطبق على صفحة المساعدة وصفحة الأسئلة الشائعة».
+          for (final _Q item in _items)
+            HelpCard(
+              title: item.q,
+              preview: item.a,
+              body: <String>[item.a],
             ),
-          ),
           const SizedBox(height: IqraSpace.s5),
           FilledButton.icon(
             onPressed: () => _report(context),

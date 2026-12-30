@@ -18,11 +18,17 @@ class IqraCard extends StatelessWidget {
     this.padding,
     this.onTap,
     this.color,
+    this.borderColor,
   });
   final Widget child;
   final EdgeInsets? padding;
   final VoidCallback? onTap;
   final Color? color;
+
+  /// An explicit edge. Left null the card keeps the hairline the palette gives
+  /// it; the help, guide and FAQ cards pass one because the owner asked for a
+  /// border you can see against the page, not a hairline you have to look for.
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -36,11 +42,12 @@ class IqraCard extends StatelessWidget {
         // close enough to the ground behind it to lose its shape, which is what
         // the owner saw in the dark theme on 29 December.
         side: BorderSide(
-          color: IqraPageColors.edgeOn(
-            color ?? p.surface,
-            Theme.of(context).scaffoldBackgroundColor,
-            p.hairline,
-          ),
+          color: borderColor ??
+              IqraPageColors.edgeOn(
+                color ?? p.surface,
+                Theme.of(context).scaffoldBackgroundColor,
+                p.hairline,
+              ),
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -1534,4 +1541,113 @@ class _DustPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DustPainter old) => old.flow != flow;
+}
+
+/// A lavender card with a visible edge: the shape the owner asked for on the
+/// guide, the help page and the FAQ (30 December).
+///
+/// «كروت الدليل تبقى بلون لافندر فاتح، وفيه حدود واضحة حوالين كل كارت عشان
+/// متبقاش سايبة على الخلفية. نفس الستايل ينطبق على الوضع الغامق كمان (لافندر
+/// غامق مع حدود أوضح).»
+///
+/// Both tones come from the palette's own primary rather than two hand-picked
+/// hexes: the light card is the primary container, the dark one is the dark
+/// primary washed onto the surface, and each border is the primary mixed into
+/// the card so it reads as a line and not as a shadow.
+class HelpCard extends StatelessWidget {
+  const HelpCard({
+    super.key,
+    required this.title,
+    required this.preview,
+    required this.body,
+  });
+
+  final String title;
+  final String preview;
+
+  /// The whole explanation, shown in the sheet when the card is tapped.
+  final List<String> body;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    final bool night = Theme.of(context).brightness == Brightness.dark;
+    final Color bg = night
+        ? Color.alphaBlend(cs.primary.withValues(alpha: 0.16), p.surface)
+        : cs.primaryContainer;
+    final Color edge = night
+        ? Color.alphaBlend(cs.primary.withValues(alpha: 0.45), bg)
+        : Color.alphaBlend(cs.primary.withValues(alpha: 0.34), bg);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: IqraSpace.s3),
+      child: IqraCard(
+        color: bg,
+        borderColor: edge,
+        onTap: () => showHelpSheet(context, title: title, body: body),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(Tr.t(title), style: t.titleSmall),
+            const SizedBox(height: IqraSpace.s1),
+            Text(
+              Tr.t(preview),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: t.bodySmall?.copyWith(color: p.inkSecondary, height: 1.6),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The explanation behind a [HelpCard], in a sheet rather than in the list:
+/// the owner's ruling is that the page stays a list of titles and the words
+/// arrive when they are asked for.
+Future<void> showHelpSheet(
+  BuildContext context, {
+  required String title,
+  required List<String> body,
+}) {
+  final TextTheme t = Theme.of(context).textTheme;
+  final IqraPalette p = context.midad;
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    backgroundColor: p.surface,
+    builder: (BuildContext ctx) {
+      final double maxH = MediaQuery.of(ctx).size.height * 0.8;
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxH),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+            IqraSpace.s6,
+            IqraSpace.s1,
+            IqraSpace.s6,
+            IqraSpace.s7,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(Tr.t(title), style: t.titleMedium),
+              const SizedBox(height: IqraSpace.s3),
+              for (final String line in body)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: IqraSpace.s3),
+                  child: Text(
+                    Tr.t(line),
+                    style: t.bodyMedium?.copyWith(height: 1.8),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }

@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/strings.dart';
+import 'widgets.dart';
 
 /// One guide page: a title, and the paragraphs under it.
 class GuideSection {
@@ -87,25 +88,12 @@ class GuidePage extends StatelessWidget {
           vertical: IqraSpace.s4,
         ),
         children: <Widget>[
+          // The owner's shape, 30 December: one lavender card per part of the
+          // app, its first line as the preview, and the words behind a tap.
+          // The page used to be plain text on the background, which read as
+          // one long article rather than as a list of parts.
           for (final GuideSection s in kGuide)
-            Padding(
-              padding: const EdgeInsets.only(bottom: IqraSpace.s5),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(Tr.t(s.title), style: t.titleMedium),
-                  const SizedBox(height: IqraSpace.s2),
-                  for (final String line in s.body)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: IqraSpace.s2),
-                      child: Text(
-                        Tr.t(line),
-                        style: t.bodyMedium?.copyWith(color: p.inkSecondary),
-                      ),
-                    ),
-                ],
-              ),
-            ),
+            HelpCard(title: s.title, preview: s.body.first, body: s.body),
         ],
       ),
     );
