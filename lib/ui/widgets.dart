@@ -1491,7 +1491,10 @@ class _SheenPainter3 extends CustomPainter {
 
 /// The card's own light drifting slowly behind everything.
 class CardDrift extends StatelessWidget {
-  const CardDrift({super.key, this.seconds = 6});
+  // The owner, 30 December, after the band was made visible again: the movement
+  // is right and it is too quick. One pass takes twenty-two seconds now, about
+  // four times the six it had, so the light drifts instead of sweeping.
+  const CardDrift({super.key, this.seconds = 22});
   final int seconds;
   @override
   Widget build(BuildContext context) => _Loop(
