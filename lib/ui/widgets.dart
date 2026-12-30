@@ -1416,7 +1416,7 @@ class RingSheen3 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Loop(
-        seconds: 8,
+        seconds: 16,
         child: (double flow) => CustomPaint(
           painter: _SheenPainter3(flow: flow, ink: ink),
           size: Size(diameter, diameter),
@@ -1454,7 +1454,10 @@ class _SheenPainter3 extends CustomPainter {
     const int pulses = 3;
     final List<Color> colors = <Color>[];
     final List<double> stops = <double>[];
-    const List<double> shape = <double>[0.0, 0.14, 0.34, 0.62, 0.14];
+    // The owner, 30 December, after seeing it move: the turning is right but
+    // it is too quick and too bright. A lap now takes 16 s and the light is
+    // about two thirds of what it was.
+    const List<double> shape = <double>[0.0, 0.09, 0.22, 0.40, 0.09];
     for (int i = 0; i <= pulses * shape.length; i++) {
       final double a = shape[i % shape.length];
       colors.add(Colors.white.withValues(alpha: a));
