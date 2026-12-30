@@ -188,8 +188,13 @@ class MorePage extends StatelessWidget {
                     u.rowSubtitle,
                     key: const ValueKey<String>('updatesRowState'),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          // Gold for news, the accent's red only for a
+                          // failure: at a glance the two used to be the same
+                          // colour (owner, 30 December through the lead).
                           color: hasUpdate
-                              ? context.midad.accent
+                              ? IqraPageColors.gold(
+                                  Theme.of(context).brightness ==
+                                      Brightness.dark)
                               : context.midad.inkTertiary,
                         ),
                   ),

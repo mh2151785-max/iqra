@@ -581,6 +581,15 @@ class _UpdateLine extends StatelessWidget {
       builder: (BuildContext context, _) {
         final UpdateCheck u = UpdateCheck.instance;
         if (!u.showing) return const SizedBox.shrink();
+        // The notice wears the app's gold, not the accent (owner, 30 December
+        // through the lead: the pink of the accent read as a warning, and the
+        // notice has to look like the app carrying on, not a banner shouting).
+        // Red stays for the one row that means something went wrong.
+        final bool dark = Theme.of(context).brightness == Brightness.dark;
+        final Color gold = IqraPageColors.gold(dark);
+        final Color wash = dark
+            ? IqraPageColors.goldContainerDark
+            : IqraPageColors.goldContainerLight;
         return Padding(
           padding: const EdgeInsets.only(bottom: IqraSpace.s3),
           child: IqraCard(
@@ -592,8 +601,8 @@ class _UpdateLine extends StatelessWidget {
             // could not see the old one - a 12 sp sentence in the same white
             // card as everything else, squeezed between two buttons (owner,
             // 30 December).
-            color: p.accent.withValues(alpha: 0.08),
-            borderColor: p.accent.withValues(alpha: 0.45),
+            color: wash,
+            borderColor: gold.withValues(alpha: 0.45),
             padding: const EdgeInsets.all(IqraSpace.s4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -605,11 +614,11 @@ class _UpdateLine extends StatelessWidget {
                       height: 34,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: p.accent.withValues(alpha: 0.16),
+                        color: gold.withValues(alpha: 0.16),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(Icons.system_update_alt,
-                          size: 20, color: p.accent),
+                          size: 20, color: gold),
                     ),
                     const SizedBox(width: IqraSpace.s3),
                     Expanded(
