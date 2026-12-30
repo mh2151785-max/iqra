@@ -181,15 +181,18 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                           // December). Blending towards the ink deepens the
                           // terracotta on paper and lightens it in the dark,
                           // so it gains contrast in both.
+                          // The same token as the rule and «المصحف», in both
+                          // themes: blending the ink into the marker gave the
+                          // dark card a dark terracotta ring while the word
+                          // beside it was the night marker (measured
+                          // 162,68,43 against 240,161,132).
                           border: Border.all(
-                              color: Color.alphaBlend(
-                                  tone.ink.withAlpha(80), tone.marker),
+                              color: _hubInk(Theme.of(context).brightness),
                               width: 1.5),
                         ),
                         child: Text(s.n(s.lastPage),
                             style: t.bodyLarge?.copyWith(
-                                color: Color.alphaBlend(
-                                    tone.ink.withAlpha(80), tone.marker),
+                                color: _hubInk(Theme.of(context).brightness),
                                 fontWeight: FontWeight.w500)),
                       ),
                       const SizedBox(width: IqraSpace.s3),
