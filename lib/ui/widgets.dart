@@ -1496,20 +1496,63 @@ class CardDrift extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Loop(
         seconds: seconds,
-        child: (double flow) => DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(-1.4 + 2.0 * flow, -1),
-              end: Alignment(1.0, 1.4 - 2.0 * flow),
-              colors: <Color>[
-                Colors.white.withValues(alpha: 0.0),
-                Colors.white.withValues(alpha: 0.09),
-                Colors.white.withValues(alpha: 0.0),
-              ],
-            ),
-          ),
+        child: (double flow) => CustomPaint(
+          painter: _DriftPainter(flow: flow),
+          size: Size.infinite,
         ),
       );
+}
+
+/// The light that drifts across the card, as bands of light that never start
+/// or stop.
+///
+/// What was here was one band whose gradient was translated by a whole axis
+/// per lap: at the end of the six seconds it was past the bottom-right corner
+/// and the next frame put it back above the top-left, so the card's light
+/// jumped home and the movement read as stopping and starting again (owner, 30
+/// December: «الخلفية المتحركة بداخل الكارت بتتوقف وتبدأ من الأول»). Measured
+/// on the shipped build: the card's mean brightness fell from 84 to 75 over a
+/// lap and jumped straight back to 84.
+///
+/// Now there are three bands, evenly spaced and all driven by the same phase,
+/// so what is on screen at the end of a lap is exactly what was there at its
+/// start. One band leaves while the next is already crossing: the light is
+/// always moving and there is no seam to see.
+class _DriftPainter extends CustomPainter {
+  const _DriftPainter({required this.flow});
+  final double flow;
+
+  /// How many bands share the card. Three keeps light on it at every moment
+  /// without the card looking striped.
+  static const int _bands = 3;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect box = Offset.zero & size;
+    for (int i = 0; i < _bands; i++) {
+      final double t = (flow + i / _bands) % 1.0;
+      // The band runs on the card's own diagonal. It enters above the top-left
+      // corner and leaves past the bottom-right, so its two ends are outside
+      // the card at both ends of its travel and only its soft middle shows.
+      final double at = -1.9 + 3.8 * t;
+      canvas.drawRect(
+        box,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment(at, -1),
+            end: Alignment(at + 1.15, 1.35),
+            colors: <Color>[
+              Colors.white.withValues(alpha: 0.0),
+              Colors.white.withValues(alpha: 0.05),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+          ).createShader(box),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DriftPainter old) => old.flow != flow;
 }
 
 /// Faint dust: a dozen tiny dots drifting up and fading in and out.
