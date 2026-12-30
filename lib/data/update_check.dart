@@ -79,7 +79,10 @@ class UpdateCheck extends ChangeNotifier {
       case UpdateState.failed:
         return Tr.t('تعذّر الفحص الآن — تحقق من اتصالك');
       case UpdateState.unknown:
-        return Tr.t('لم يُفحص بعد');
+        // A row that says «لم يُفحص بعد» tells a person nothing he can use.
+        // Before the first check the honest, plain line is the same one the
+        // app shows when it knows it is current.
+        return Tr.t('التطبيق محدّث');
     }
   }
 

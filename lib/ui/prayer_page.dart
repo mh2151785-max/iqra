@@ -258,11 +258,7 @@ class PrayerPage extends StatelessWidget {
                     const SizedBox(width: IqraSpace.s3),
                     Expanded(
                       child: Text(
-                        Tr.t(
-                          'المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة، '
-                          'بزوايا {a}، لموقع المدينة المختارة.',
-                          <String, String>{'a': _anglesLabel()},
-                        ),
+                        Tr.t('المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة لموقع المدينة المختارة.'),
                         style: t.bodySmall?.copyWith(height: 1.6),
                       ),
                     ),
@@ -1012,72 +1008,6 @@ class CalculationPage extends StatelessWidget {
                     ],
                   ),
                 ),
-            Padding(
-              padding: const EdgeInsets.only(
-                top: IqraSpace.s5,
-                bottom: IqraSpace.s2,
-              ),
-              child: Text(Tr.t('المنطقة الزمنية'), style: t.labelLarge),
-            ),
-            IqraCard(
-              padding: const EdgeInsets.symmetric(
-                horizontal: IqraSpace.s4h,
-                vertical: IqraSpace.s3,
-              ),
-              onTap: () => _pickZone(context),
-              child: Row(
-                children: <Widget>[
-                  Icon(Icons.public, size: 20, color: p.inkSecondary),
-                  const SizedBox(width: IqraSpace.s3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          s.timeZoneId.isEmpty
-                              ? 'تلقائي — ساعة الجهاز (${zoneLabel(s.effectiveTimeZone, at: PrayerService.instance.now, latin: s.latinDigits)})'
-                              : zoneLabel(
-                                  s.timeZoneId,
-                                  at: PrayerService.instance.now,
-                                  latin: s.latinDigits,
-                                ),
-                          style: t.bodyLarge,
-                        ),
-                        Text(
-                          'المواقيت تُحسب للمدينة المختارة وتُعرض على هذه الساعة.',
-                          style: t.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  chevronForward(context, size: 20),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                IqraSpace.s2,
-                IqraSpace.s3,
-                IqraSpace.s2,
-                IqraSpace.s0,
-              ),
-              child: Text(
-                'الظهر يُحتسب بعد الزوال بدقيقة أو دقيقتين احتياطًا، فلا يسبق الأذانُ الزوال.',
-                style: t.bodySmall?.copyWith(height: 1.6),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                IqraSpace.s2,
-                IqraSpace.s3,
-                IqraSpace.s2,
-                IqraSpace.s6,
-              ),
-              child: Text(
-                'تُطبَّق الطريقة المختارة على المدينة الحالية فقط. الطرق المصرية لا تصلح لخطوط العرض العالية.',
-                style: t.bodySmall?.copyWith(height: 1.6),
-              ),
-            ),
           ],
         ),
       ),
@@ -1178,170 +1108,9 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),
           children: <Widget>[
-            IqraCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(Tr.t('حالة الإشعارات'), style: t.titleLarge),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        !n.permissionKnown
-                            ? Icons.help_outline
-                            : n.notificationsAllowed
-                            ? Icons.check_circle_outline
-                            : Icons.error_outline,
-                        size: 18,
-                        color: !n.permissionKnown
-                            ? p.inkSecondary
-                            : n.notificationsAllowed
-                            ? p.success
-                            : p.warning,
-                      ),
-                      const SizedBox(width: IqraSpace.s2),
-                      Expanded(
-                        child: Text(
-                          !n.permissionKnown
-                              ? Tr.t('لم يستجب النظام للسؤال — أعد الفحص')
-                              : n.notificationsAllowed
-                              ? Tr.t('إشعارات التطبيق مسموحة')
-                              : Tr.t('إشعارات التطبيق غير مسموحة — لن يصلك تنبيه'),
-                          style: t.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (n.channelMuted) ...<Widget>[
-                    const SizedBox(height: 6),
-                    Row(
-                      children: <Widget>[
-                        Icon(Icons.notifications_off_outlined,
-                            size: 18, color: p.warning),
-                        const SizedBox(width: IqraSpace.s2),
-                        Expanded(
-                          child: Text(
-                            'قناة تنبيهات الصلاة موقوفة في إعدادات أندرويد — '
-                            'لن يظهر تنبيه ولو كان التطبيق مسموحًا',
-                            style: t.bodySmall?.copyWith(color: p.warning),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                  const SizedBox(height: 6),
-                  Row(
-                    children: <Widget>[
-                      Icon(
-                        n.exactAllowed ? Icons.alarm_on : Icons.alarm_off,
-                        size: 18,
-                        color: n.exactAllowed ? p.success : p.warning,
-                      ),
-                      const SizedBox(width: IqraSpace.s2),
-                      Expanded(
-                        child: Text(
-                          n.exactAllowed
-                              ? Tr.t('التنبيه المضبوط مسموح — يصل في وقته')
-                              : Tr.t('التنبيه المضبوط غير مسموح — قد يتأخر الوقت قليلًا'),
-                          style: t.bodySmall,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  // No counts here. He asked why a person would ever see the
-                  // number 296, and what he is meant to understand from it: the
-                  // answer is nothing, so it does not belong on a screen he
-                  // opens to fix a problem. The counts live on the diagnostics
-                  // page, which is reached deliberately.
-                  if (n.notificationsAllowed)
-                    Text(
-                      n.storedCount == 0
-                          ? Tr.t('التنبيهات غير مضبوطة بعد')
-                          : Tr.t('التنبيهات مضبوطة'),
-                      style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                    ),
-                  // Only when something is actually scheduled: a next fire left
-                  // over from an earlier schedule sat under «التنبيهات غير
-                  // مضبوطة بعد» and contradicted it on the same card.
-                  if (n.nextFire != null && n.storedCount > 0)
-                    Text(
-                      'التنبيه القادم: ${_fireLabel(n.nextFire!)}',
-                      style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                    ),
-                  if (!n.notificationsAllowed) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      Tr.t('الإشعارات مغلقة، ولذلك لا شيء مجدول. اسمح بها من الزر '
-                          'أدناه وسيُجدول التنبيه فورًا.'),
-                      style: t.bodySmall?.copyWith(
-                        color: p.warning,
-                        height: 1.6,
-                      ),
-                    ),
-                  ] else if (n.storedCount > 0 &&
-                      n.registeredCount < n.storedCount) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      'التنبيهات لم تُثبَّت كلها عند النظام — اضغط «أعِد الجدولة».',
-                      style: t.bodySmall?.copyWith(
-                        color: p.warning,
-                        height: 1.6,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: IqraSpace.s2,
-                    children: <Widget>[
-                      if (!n.notificationsAllowed)
-                        FilledButton.tonal(
-                          onPressed: () async {
-                            final n = PrayerNotifications.instance;
-                            await n.requestPermissions();
-                            if (n.notificationsAllowed) {
-                              await n.reschedule();
-                              await n.refreshArmed();
-                            }
-                          },
-                          child: Text(Tr.t('السماح بالإشعارات')),
-                        ),
-                      // The card told him to press «أعِد الجدولة» and there was
-                      // no such button: the advice named a control that did not
-                      // exist. It exists now, and only when something is really
-                      // missing from the system's schedule.
-                      if (n.notificationsAllowed &&
-                          n.storedCount > 0 &&
-                          n.registeredCount < n.storedCount)
-                        TextButton(
-                          onPressed: () async {
-                            final n = PrayerNotifications.instance;
-                            await n.reschedule();
-                            await n.refreshArmed();
-                          },
-                          child: Text(Tr.t('أعِد الجدولة')),
-                        ),
-                      TextButton(
-                        onPressed: PrayerNotifications
-                            .instance
-                            .openNotificationSettings,
-                        child: Text(Tr.t('إعدادات الإشعارات')),
-                      ),
-                      if (!n.exactAllowed)
-                        TextButton(
-                          onPressed: PrayerNotifications
-                              .instance
-                              .openExactAlarmSettings,
-                          child: Text(Tr.t('السماح بالتنبيه المضبوط')),
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            _BatteryCard(),
+            const _SimpleAlertsStatus(),
             const SizedBox(height: IqraSpace.s4),
-            const AdhanSoundsCard(),
+            const AdhanSoundsCard(collapsible: true),
             const SizedBox(height: IqraSpace.s4),
             IqraCard(
               child: Column(
@@ -1358,21 +1127,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                   // closed: the system drops every one of these, the vibration
                   // included. Said here, where the choices are, in words that
                   // cannot be read as "handled".
-                  if (!n.notificationsAllowed) ...<Widget>[
-                    const SizedBox(height: IqraSpace.s3),
-                    // The warning and its button are in the card at the top of
-                    // this page. This line points there; a second copy of the
-                    // panel and a second button would be the same sentence
-                    // twice and two ways to do one thing.
-                    Text(
-                      Tr.t('الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى '
-                          'تسمح بها من البطاقة أعلاه.'),
-                      style: t.bodySmall?.copyWith(
-                        color: p.warning,
-                        height: 1.6,
-                      ),
-                    ),
-                  ],
+
                   const SizedBox(height: IqraSpace.s4),
                   for (final slot in PrayerSlot.values)
                     if (slot.isPrayer)
@@ -2859,14 +2614,6 @@ String _fireLabel(DateTime at) {
 }
 
 
-/// The battery card, saying what is actually true on this phone.
-///
-/// It used to warn in general terms ("some devices may delay the alert"), which
-/// a person cannot act on and which cannot tell him whether he is affected. The
-/// platform answers three questions - is the app exempt from battery
-/// optimisation, is it background-restricted, which standby bucket is it in -
-/// and the card prints the one that is wrong, with the button that opens that
-/// page. When nothing is wrong it says so and stays quiet.
 class _BatteryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -2991,4 +2738,75 @@ String _shortList(PrayerNotifications n) {
     parts.add('الصلاة ${Settings.instance.n(n.shortPrayer)}');
   }
   return parts.join('، ');
+}
+
+/// The one line a person needs: is an alert coming, and the single button that
+/// fixes it. Everything technical lives behind «متقدم».
+class _SimpleAlertsStatus extends StatelessWidget {
+  const _SimpleAlertsStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final p = context.midad;
+    final n = PrayerNotifications.instance;
+    final bool notificationsOk = n.notificationsAllowed && !n.channelMuted;
+    final bool armedGap = n.notificationsAllowed &&
+        n.storedCount > 0 &&
+        n.registeredCount < n.storedCount;
+    final String line;
+    final String action;
+    final Future<void> Function()? run;
+    if (!notificationsOk) {
+      line = Tr.t('الإشعارات مقفولة — لن يصلك تنبيه الصلاة.');
+      action = Tr.t('اسمح');
+      run = n.requestPermissions;
+    } else if (!n.exactAllowed) {
+      line = Tr.t('التنبيه قد يتأخر دقيقة أو دقيقتين عن الأذان.');
+      action = Tr.t('اسمح');
+      run = n.openExactAlarmSettings;
+    } else if (armedGap) {
+      line = Tr.t('التنبيهات محتاجة ضبط من جديد.');
+      action = Tr.t('اسمح');
+      run = () async {
+        await n.reschedule();
+        await n.refreshArmed();
+      };
+    } else {
+      // Nothing is wrong: the screen says nothing about the alert chain at
+      // all. A line that says "everything is fine" is a line a person has to
+      // read every time to learn nothing.
+      return const SizedBox.shrink();
+    }
+    return IqraCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Icon(
+                run == null ? Icons.check_circle_outline : Icons.notifications_off_outlined,
+                size: 20,
+                color: run == null ? p.success : p.warning,
+              ),
+              const SizedBox(width: IqraSpace.s2),
+              Expanded(child: Text(line, style: t.bodyLarge)),
+            ],
+          ),
+          if (run != null) ...<Widget>[
+            const SizedBox(height: IqraSpace.s3),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: FilledButton(
+                onPressed: () {
+                  run!();
+                },
+                child: Text(action),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
