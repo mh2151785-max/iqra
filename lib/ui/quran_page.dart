@@ -307,7 +307,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         Text(Tr.t('الختمة'), style: t.titleLarge),
                         Text(
                           !Khatma.instance.hasPlan
-                              ? Tr.t('لم تبدأ خطة بعد — ابدأ خطة')
+                              ? Tr.t('لم تبدأ خطة بعد. ابدأ خطة')
                               : Tr.t('عليك اليوم {n} صفحة · بقي {d}',
                                   <String, String>{
                                     'n': Settings.instance
@@ -4616,8 +4616,8 @@ class _SurahPickerPageState extends State<SurahPickerPage> {
                   padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s3),
                   child: Text(
                     widget.recitation.highlightAvailable
-                        ? Tr.t('تلاوة مع توقيت الآيات — يُجلب توقيت كل سورة عند تشغيلها')
-                        : Tr.t('تلاوة عامة — لا تظليل آية بآية لهذا القارئ'),
+                        ? Tr.t('تلاوة مع توقيت الآيات. يُجلب توقيت كل سورة عند تشغيلها')
+                        : Tr.t('تلاوة عامة. لا تظليل آية بآية لهذا القارئ'),
                     style: t.bodySmall,
                   ),
                 ),

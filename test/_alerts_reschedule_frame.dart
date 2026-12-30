@@ -107,7 +107,7 @@ void main() {
     for (final Text w in tester.widgetList<Text>(find.byType(Text))) {
       final String? d = w.data;
       if (d != null && (d.contains('سُجِّل') || d.contains('تعذّر') ||
-          d.contains('لا شيء مجدول') || d.contains('مغلقة — لم'))) {
+          d.contains('لا شيء مجدول') || d.contains('مقفولة. لم'))) {
         // ignore: avoid_print
         print('OUTCOME "$d"');
       }

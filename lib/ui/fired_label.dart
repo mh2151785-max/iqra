@@ -43,7 +43,7 @@ String firedLabel(Map<String, dynamic> e) {
     _ => '',
   };
   final String head = name.isEmpty ? Tr.t('تنبيه') : name;
-  return Tr.t('{head}: كان مجدولًا {armed} — أُطلق {fired}', <String, String>{
+  return Tr.t('{head}: كان مجدولًا {armed}، أُطلق {fired}', <String, String>{
       'head': head,
       'armed': hms(armed),
       'fired': hms(fired),

@@ -528,7 +528,7 @@ class _PlayerPageState extends State<PlayerPage> {
               Text(
                 a.hasHighlight
                     ? (a.currentAyah == null
-                          ? Tr.t('التوقيت متاح — سيُظلَّل الآية الجارية')
+                          ? Tr.t('التوقيت متاح. سيُظلَّل الآية الجارية')
                           : a.currentAyah == 0
                           ? Tr.t('البسملة')
                           : Tr.t('الآية {n}', <String, String>{
@@ -538,9 +538,9 @@ class _PlayerPageState extends State<PlayerPage> {
                     // recitation that carries no timings at all is not the same
                     // as this surah's timings failing to arrive.
                     : (a.recitation != null && !a.recitation!.highlightAvailable
-                          ? Tr.t('هذا القارئ بلا توقيت آيات — التلاوة تعمل بدون تظليل')
+                          ? Tr.t('هذا القارئ بلا توقيت آيات. التلاوة تعمل بدون تظليل')
                           : a.timingsFailed
-                          ? Tr.t('توقيت هذه السورة غير متاح — التلاوة تعمل بدون تظليل')
+                          ? Tr.t('توقيت هذه السورة غير متاح. التلاوة تعمل بدون تظليل')
                           : Tr.t('جارٍ تحميل التوقيت…')),
                 style: t.bodySmall,
               ),

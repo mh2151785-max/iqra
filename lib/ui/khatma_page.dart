@@ -297,7 +297,7 @@ class KhatmaPage extends StatelessWidget {
                   Expanded(
                     child: FilledButton(
                       onPressed: () => Khatma.instance.markToday(),
-                      child: Text(Tr.t('تمّ — سجّل ورد اليوم')),
+                      child: Text(Tr.t('تمّ. سجّل ورد اليوم')),
                     ),
                   )
                 else
@@ -353,9 +353,9 @@ class KhatmaPage extends StatelessWidget {
       );
 
   static String _aheadBehind(Khatma k, Settings s) {
-    if (k.finished) return Tr.t('أتممت الختمة — تُحفظ في ختاماتك.');
+    if (k.finished) return Tr.t('أتممت الختمة. تُحفظ في ختاماتك.');
     if (k.overdue) {
-      return Tr.t('انتهى وقت الخطة وبقي {n} صفحة — كلها عليك اليوم.',
+      return Tr.t('انتهى وقت الخطة وبقي {n} صفحة. كلها عليك اليوم.',
         <String, String>{'n': s.n(k.remainingPages)});
     }
     final int plan = k.planDelta;

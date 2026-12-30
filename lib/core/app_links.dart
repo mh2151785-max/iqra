@@ -10,7 +10,7 @@ import 'strings.dart';
 const String appPublicLink = 'https://mh2151785-max.github.io/iqra/';
 
 String get _shareMessage =>
-    Tr.t('تطبيق iqra — قرآن كريم وتلاوة وتفسير ومواقيت الصلاة والأذكار، يعمل دون اتصال');
+    Tr.t('تطبيق iqra، قرآن كريم وتلاوة وتفسير ومواقيت الصلاة والأذكار، يعمل دون اتصال');
 
 String get appShareText =>
     appPublicLink.isEmpty ? _shareMessage : '$_shareMessage\n$appPublicLink';

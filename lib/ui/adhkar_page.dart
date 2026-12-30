@@ -1140,7 +1140,10 @@ class _TasbihPageState extends State<TasbihPage> {
                                 painter: _BeadRing(
                                   count: s.tasbihCount,
                                   target: s.tasbihTarget,
-                                  ink: p.prayerNext,
+                                  // Same rule as the disc: the beads are the
+                                  // theme's primary, so the night theme's
+                                  // lavender shows them.
+                                  ink: Theme.of(context).colorScheme.primary,
                                   empty: p.hairline,
                                   reached: reached ? p.success : p.prayerNext,
                                 ),
@@ -1152,7 +1155,13 @@ class _TasbihPageState extends State<TasbihPage> {
                             decoration: BoxDecoration(
                               // The frame's disc is its own navy, a shade
                               // deeper than the hero card's.
-                              color: const Color(0xFF2B3276),
+                              // The theme's own primary, not a fixed navy:
+                              // in the night theme that is the lavender the
+                              // buttons wear, and a fixed #2B3276 left the
+                              // disc and the beads near-black on a near-black
+                              // screen with the count dark on top of them
+                              // (owner, 30 December, from two screenshots).
+                              color: Theme.of(context).colorScheme.primary,
                               shape: BoxShape.circle,
                               // Shape 1 is the same disc with a light on it:
                               // a gradient down the face and a shadow under
@@ -1235,9 +1244,9 @@ class _TasbihPageState extends State<TasbihPage> {
                 // pushed the counter off centre on a short screen.
                 Text(
                   s.tasbihTarget == 0
-                      ? Tr.t('بدون هدف — العدّ مستمر')
+                      ? Tr.t('بدون هدف. العدّ مستمر')
                       : reached
-                          ? Tr.t('بلغت {n} — تابع أو أعد الضبط', <String, String>{'n': s.n(s.tasbihTarget)})
+                          ? Tr.t('بلغت {n}. تابع أو أعد الضبط', <String, String>{'n': s.n(s.tasbihTarget)})
                           : Tr.t('الهدف {n}', <String, String>{'n': s.n(s.tasbihTarget)}),
                   style: t.bodySmall,
                 ),
