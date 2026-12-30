@@ -117,6 +117,13 @@ class ReciterBar extends StatelessWidget {
   }
 }
 
+/// The verse slot's width, in logical pixels, at the bar's own text scale.
+///
+/// Wide enough for « · الآية ١٢٣» in the bar's face, and fixed: the slot is
+/// what keeps the line still when the number changes. The bar clamps its text
+/// scaling, so this number holds at every setting the bar draws at.
+const double _kAyahSlot = 62;
+
 class MiniPlayer extends StatelessWidget {
   const MiniPlayer({super.key, required this.onTap, this.onPickReciter});
   final VoidCallback onTap;
@@ -239,12 +246,57 @@ class MiniPlayer extends StatelessWidget {
                         maxLines: 2,
                         style: t.bodyMedium,
                       ),
-                      Text(
-                        // Ayah 0 is the basmala the timing maps carry before
-                        // ayah 1 (owner's fix, 30 December): the bar names it
-                        // rather than printing «الآية ٠», which is not a verse.
-                        '${a.surahName}${a.currentAyah == null ? '' : (a.currentAyah == 0 ? Tr.t(' · البسملة') : Tr.t(' · الآية {n}', <String, String>{'n': Settings.instance.n(a.currentAyah!)}))}',
-                        style: t.bodySmall,
+                      // Where the recitation is, always: the surah and the
+                      // verse it is on. The bar used to leave this to the
+                      // reciter's name alone, so a man who turned the pages by
+                      // hand while it played could not tell where the voice
+                      // was (owner, 30 December).
+                      //
+                      // Two fixed slots, so nothing on the line moves when the
+                      // verse number grows from one digit to three, or the
+                      // surah's name from short to long: the verse sits in a
+                      // slot of its own at the line's end, and the name takes
+                      // what is left and shrinks a step rather than being cut.
+                      // The order is the reading order: the name first, then
+                      // the verse, right to left.
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Flexible(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                a.surahName,
+                                maxLines: 1,
+                                softWrap: false,
+                                style: t.bodySmall,
+                              ),
+                            ),
+                          ),
+                          // No verse number is shown unless the timing map
+                          // says which verse is playing: a guess is worse than
+                          // the name alone. Ayah 0 is the basmala the maps
+                          // carry before ayah 1, and it is named, not numbered.
+                          if (a.hasHighlight && a.currentAyah != null)
+                            SizedBox(
+                              width: _kAyahSlot,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: Text(
+                                  a.currentAyah == 0
+                                      ? Tr.t(' · البسملة')
+                                      : Tr.t(' · الآية {n}', <String, String>{
+                                          'n': Settings.instance.n(a.currentAyah!),
+                                        }),
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: t.bodySmall,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),

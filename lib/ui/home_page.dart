@@ -1,5 +1,6 @@
 // Home: the dashboard. Six blocks, and every one of them opens the real screen.
 import 'package:flutter/foundation.dart';
+import '../core/surah_names_en.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -532,6 +533,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   String _surahName(int n) {
+    // A name in the interface follows the interface: the mushaf's own page is
+    // the only place it stays Arabic (owner, 30 December).
+    if (Tr.isEnglish) {
+      final String en = surahNameEn(n);
+      if (en.isNotEmpty) return en;
+    }
     final names = _surahCache;
     // Empty, not a dash. The map is filled by loadSurahNames() before the app
     // runs, so a miss means the name has not arrived rather than that there is

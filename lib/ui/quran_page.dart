@@ -118,9 +118,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                     children: <Widget>[
                       Expanded(
                         child: Text(
-                            s.lastSurah == null
-                                ? 'الفاتحة'
-                                : surahNameFor(s.lastSurah!),
+                            surahNameFor(s.lastSurah ?? 1),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             // The shipped card sets the name at reading size
