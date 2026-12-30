@@ -1416,7 +1416,7 @@ class RingSheen3 extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _Loop(
-        seconds: 16,
+        seconds: 8,
         child: (double flow) => CustomPaint(
           painter: _SheenPainter3(flow: flow, ink: ink),
           size: Size(diameter, diameter),
@@ -1436,29 +1436,48 @@ class _SheenPainter3 extends CustomPainter {
     final double stroke = 4.0 * k;
     final double r = size.width / 2 - (1.6 + 3.4) * k / 2 - 1.0 * k;
     final Rect box = Rect.fromCircle(center: c, radius: r);
+    // The owner, 30 December: «اللي بتلف دي بتلفش كامل وبتقف في حتة وبعدها
+    // تكمل، المفترض تفضل تلف مالهاش بداية أو نهاية».
+    //
+    // What was here was one 1.05 rad arc with a gradient that faded to
+    // nothing at both of its ends, lapping every 16 s. Two things made it read
+    // as a thing that stops: the ends were visible, so the eye saw a head and
+    // a tail rather than a turning light; and where the arc crossed the pale
+    // elapsed span of the ring the white streak had almost no contrast left
+    // against the cream, so it vanished for a while each lap and came back
+    // somewhere else.
+    //
+    // It is now one whole circle of light, three even pulses deep in a
+    // gradient that meets itself at the seam, so there is no start and no end
+    // to find, and the lap is shorter than a breath.
     final double start = -math.pi / 2 + flow * 2 * math.pi;
-    const double sweep = 1.05;
+    const int pulses = 3;
+    final List<Color> colors = <Color>[];
+    final List<double> stops = <double>[];
+    const List<double> shape = <double>[0.0, 0.14, 0.34, 0.62, 0.14];
+    for (int i = 0; i <= pulses * shape.length; i++) {
+      final double a = shape[i % shape.length];
+      colors.add(Colors.white.withValues(alpha: a));
+      stops.add(i / (pulses * shape.length));
+    }
+    // The seam is closed on itself: the last stop is the first one's colour.
+    colors[colors.length - 1] = colors[0];
     canvas.drawArc(
       box,
       start,
-      sweep,
+      math.pi * 2,
       false,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
-        ..strokeCap = StrokeCap.round
+        ..strokeCap = StrokeCap.butt
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.1 * k)
         ..shader = SweepGradient(
-          startAngle: start,
-          endAngle: start + sweep,
-          colors: <Color>[
-            Colors.white.withValues(alpha: 0.0),
-            Colors.white.withValues(alpha: 0.08),
-            Colors.white.withValues(alpha: 0.24),
-            Colors.white.withValues(alpha: 0.42),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-          stops: const <double>[0.0, 0.22, 0.58, 0.90, 1.0],
+          startAngle: 0,
+          endAngle: math.pi * 2,
+          colors: colors,
+          stops: stops,
+          transform: GradientRotation(start),
         ).createShader(box),
     );
   }
