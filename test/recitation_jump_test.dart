@@ -193,4 +193,52 @@ void main() {
       File('/downloads/reader-follow-jump.png').writeAsBytesSync(png!.buffer.asUint8List());
     });
   });
+
+  // The owner, 30 December: «لسه نفس المشكلة لما بيجي يقرأ بسم الله الرحمن
+  // الرحيم ... بيجيب لي سورة الفاتحة وبعد كده بيجيب السورة التانية اللي هو
+  // مراد تلاوتها». The reciter's map carries the basmala as ayah 0; the page
+  // it was mapped to was al-Fatiha's, so the reader left the surah for the
+  // length of the basmala and came back.
+  testWidgets('the basmala window stays in the surah being recited',
+      (WidgetTester tester) async {
+    // The page index is built when the reader opens, so it is opened once to
+    // load it before the page is asked for.
+    await openReader(tester, page: 1);
+    await tester.pumpAndSettle();
+    final int page = MushafLayout.instance.pageOfAyah(6, 1);
+    expect(page, greaterThan(1),
+        reason: 'the test only proves a jump if al-Anam is not page 1');
+    expect(MushafLayout.instance.pageOfAyah(6, 0), page,
+        reason: 'ayah 0 is the basmala of surah 6, so it is on surah 6 page 1');
+
+    await openReader(tester, page: page);
+    AudioService.instance.debugInstallTimings(
+      rec: const Recitation(
+        id: 2,
+        name: 'مشاري راشد العفاسي',
+        style: '',
+        base: 'https://example.invalid/',
+        filePattern: '{surah:03d}.mp3',
+        hostCode: '',
+      ),
+      surahNo: 6,
+      name: 'الأنعام',
+      parsed: <AyahTiming>[
+        const AyahTiming(0, 0, 4000),
+        for (int i = 1; i <= 6; i++) AyahTiming(i, i * 4000, (i + 1) * 4000),
+      ],
+    );
+    AudioService.instance.debugSetPlaying(true);
+    await AudioService.instance.seekToAyah(0);
+    await settle(tester, 600);
+    await tester.pumpAndSettle();
+
+    final PageController controller =
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+    // ignore: avoid_print
+    print('BASMALA reader page=${(controller.page ?? 0).round() + 1} '
+        'expected=$page ayah=${AudioService.instance.currentAyah}');
+    expect((controller.page ?? 0).round() + 1, page,
+        reason: 'the basmala of al-Anam must not open al-Fatiha');
+  });
 }
