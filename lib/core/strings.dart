@@ -66,6 +66,21 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    // «ما الجديد» is part of the app, so it follows the interface language like
+    // every other screen (owner, 30 December). The Arabic line is the key and
+    // the English is written here; the page itself needs no branch.
+    'الواجهة الإنجليزية كاملة: كل نص في التطبيق له ترجمة إنجليزية.':
+        'The English interface is complete: every string in the app has an English translation.',
+    'الشريطان يصيران طبقة فوق الصفحة، ويختفيان معًا بمسّة واحدة على الصفحة.':
+        'The two bars are a layer over the page now, and both hide together with one tap on the page.',
+    'شريط التشغيل يقول السورة والآية التي تُتلى، ولا يتحرك عندما يتغيّر الرقم.':
+        'The player bar names the surah and the verse being recited, and does not shift when the number changes.',
+    'الزخرفة فوق اسم السورة ثابتة في مكانها، ولا تختفي مع الشريطين.':
+        'The ornament above the surah name stays in place, and does not vanish with the bars.',
+    'اسم السورة في الواجهة الإنجليزية يُكتب بالإنجليزية، والصفحة تبقى عربية.':
+        'In the English interface the surah name is written in English; the page itself stays Arabic.',
+    'الضغط على آية يظلّل الآية الجارية وحدها، فلا تُعاد الصفحة كلها.':
+        'Tapping a verse highlights that verse alone, so the whole page is not redrawn.',
     'تابع من صفحة {n}': 'Continue from page {n}',
     'الفهرس': 'Index',
     'البحث': 'Search',
