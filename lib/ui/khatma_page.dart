@@ -411,6 +411,11 @@ class _SetupFormState extends State<_SetupForm> {
   int dateDays = 30;
   final TextEditingController _custom = TextEditingController();
 
+  /// What is wrong with the number he typed, said plainly under the field.
+  /// The form used to drop an invalid number without a word, so the field kept
+  /// a value that was not the one the plan would use (owner, 31 December).
+  String? _customError;
+
   /// The pages of the mushaf this build ships. Until it has been opened once
   /// the count is unknown, and the form used to say so with a button it could
   /// never enable: that button is the way to open it now, and the form redraws
@@ -442,71 +447,129 @@ class _SetupFormState extends State<_SetupForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        // A Wrap, not a Row: the two modes are two words that grow with the
-        // text size, and at double scale on a narrow phone they ran 53 pixels
-        // past the edge of the form.
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: <Widget>[
-            for (final mode in <List<Object>>[
-              <Object>[false, 'بعدد الأيام'],
-              <Object>[true, 'بتاريخ الانتهاء'],
-            ])
-              IqraPill(
-                label: Tr.t(mode[1] as String),
-                selected: byDate == mode[0],
-                onTap: () => setState(() => byDate = mode[0] as bool),
-              ),
-          ],
+        // One control for the method, full width, two equal segments: it was
+        // two pills of different widths floating on the card, which read as
+        // two buttons rather than one choice (owner, 31 December). Same shape
+        // as the sound-mode control on the prayer tab.
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: p.surfaceSunken,
+            borderRadius: BorderRadius.circular(IqraRadius.rCard),
+          ),
+          child: Row(
+            children: <Widget>[
+              for (final mode in <List<Object>>[
+                <Object>[false, 'بعدد الأيام'],
+                <Object>[true, 'بتاريخ الانتهاء'],
+              ])
+                Expanded(
+                  child: Padding(
+                    padding: EdgeInsetsDirectional.only(
+                        end: mode == const <Object>[true, 'بتاريخ الانتهاء']
+                            ? 0
+                            : 4),
+                    child: Semantics(
+                      selected: byDate == mode[0],
+                      button: true,
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                        onTap: () => setState(() => byDate = mode[0] as bool),
+                        child: Container(
+                          height: 40,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: byDate == mode[0]
+                                ? p.surfaceRaised
+                                : Colors.transparent,
+                            borderRadius:
+                                BorderRadius.circular(IqraRadius.rSm),
+                            boxShadow: byDate == mode[0]
+                                ? <BoxShadow>[
+                                    BoxShadow(
+                                      color: p.ink.withValues(alpha: 0.10),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                  ]
+                                : null,
+                          ),
+                          child: Text(
+                            Tr.t(mode[1] as String),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: t.labelLarge?.copyWith(
+                              color: byDate == mode[0] ? p.ink : p.inkSecondary,
+                              fontWeight:
+                                  byDate == mode[0] ? FontWeight.w600 : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-        const SizedBox(height: IqraSpace.s3),
+        const SizedBox(height: IqraSpace.s4),
         if (!byDate) ...<Widget>[
-          Wrap(
-            spacing: 8,
+          // Equal cells, equal gaps: four presets of four widths with uneven
+          // air between them read as a ragged row (owner, 31 December).
+          _EqualGrid(
             children: <Widget>[
               for (final d in <int>[30, 60, 90, 180])
-                IqraPill(
+                _ChoiceCell(
                   label: Tr.t('{n} يوم', <String, String>{'n': s.n(d)}),
-                  selected: days == d,
-                  onTap: () => setState(() => days = d),
+                  selected: days == d && _customError == null,
+                  onTap: () => setState(() {
+                    days = d;
+                    _custom.clear();
+                    _customError = null;
+                  }),
                 ),
             ],
           ),
-          const SizedBox(height: IqraSpace.s3),
-          Row(
-            children: <Widget>[
-              SizedBox(
-                width: 110,
-                child: TextField(
-                  controller: _custom,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const <TextInputFormatter>[
-                    ArabicDigitInputFormatter(),
-                  ],
-                  decoration: InputDecoration(
-                      labelText: Tr.t('أيام'), isDense: true),
-                  onChanged: (v) {
-                    final n = parseEitherDigits(v);
-                    if (n != null && n > 0 && n <= 3650) {
-                      setState(() => days = n);
-                    }
-                  },
-                ),
-              ),
-              const SizedBox(width: IqraSpace.s3),
-              // Expanded: at double text size this line is wider than what is
-              // left beside the field, and it has to wrap rather than push the
-              // row past the edge.
-              Expanded(child: Text(Tr.t('أو اكتب عددًا آخر'), style: t.bodySmall)),
+          const SizedBox(height: IqraSpace.s4),
+          // The custom entry as its own field: the label above it, the unit
+          // inside it, and a line under it that says what is wrong instead of
+          // the form silently ignoring the number.
+          Text(Tr.t('أو اكتب عددًا آخر'), style: t.bodySmall),
+          const SizedBox(height: IqraSpace.s2),
+          TextField(
+            controller: _custom,
+            keyboardType: TextInputType.number,
+            inputFormatters: const <TextInputFormatter>[
+              ArabicDigitInputFormatter(),
             ],
+            decoration: InputDecoration(
+              hintText: Tr.t('عدد الأيام'),
+              suffixText: Tr.t('يوم'),
+              isDense: true,
+              errorText: _customError,
+            ),
+            onChanged: (v) {
+              if (v.trim().isEmpty) {
+                setState(() => _customError = null);
+                return;
+              }
+              final n = parseEitherDigits(v);
+              if (n == null || n < 1 || n > 3650) {
+                setState(() => _customError =
+                    Tr.t('اكتب عددًا بين ١ و٣٦٥٠ يومًا.'));
+                return;
+              }
+              setState(() {
+                _customError = null;
+                days = n;
+              });
+            },
           ),
         ] else ...<Widget>[
-          Wrap(
-            spacing: 8,
+          _EqualGrid(
             children: <Widget>[
               for (final d in <int>[7, 14, 30, 60, 90, 180, 365])
-                IqraPill(
+                _ChoiceCell(
                   label: fmtGregorian(
                       Khatma.instance.today.add(Duration(days: d - 1)),
                       latin: s.latinDigits),
@@ -516,34 +579,6 @@ class _SetupFormState extends State<_SetupForm> {
             ],
           ),
         ],
-        const SizedBox(height: IqraSpace.s4),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(IqraSpace.s4),
-          decoration: BoxDecoration(
-            color: p.surfaceSunken,
-            borderRadius: BorderRadius.circular(IqraRadius.rMd),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                Tr.t('{p} صفحة في {d}', <String, String>{
-                  'p': s.n(widget.mushafPages),
-                  'd': dayCountPhrase(chosen, latin: s.latinDigits),
-                }),
-                style: t.titleMedium,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                  Tr.t('أي نحو {n} صفحة كل يوم، حتى {date}.', <String, String>{
-                    'n': s.n(perDay),
-                    'date': fmtGregorian(target, latin: s.latinDigits),
-                  }),
-                  style: t.bodySmall?.copyWith(height: 1.6)),
-            ],
-          ),
-        ),
         const SizedBox(height: IqraSpace.s4),
         SizedBox(
           width: double.infinity,
@@ -559,6 +594,76 @@ class _SetupFormState extends State<_SetupForm> {
           ),
         ),
       ],
+    );
+  }
+}
+
+
+/// Equal cells in two columns with one gap: the day presets and the date
+/// presets are sets, and a set that is ragged does not read as one.
+class _EqualGrid extends StatelessWidget {
+  const _EqualGrid({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    const double gap = IqraSpace.s3;
+    return LayoutBuilder(builder: (BuildContext context, BoxConstraints c) {
+      final double cell = (c.maxWidth - gap) / 2;
+      return Wrap(
+        spacing: gap,
+        runSpacing: gap,
+        children: <Widget>[
+          for (final Widget child in children)
+            SizedBox(width: cell, height: 44, child: child),
+        ],
+      );
+    });
+  }
+}
+
+/// One cell of a choice set: the same face, the same radius, the same height
+/// for every option, with the chosen one raised.
+class _ChoiceCell extends StatelessWidget {
+  const _ChoiceCell({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final p = context.midad;
+    return Material(
+      color: selected ? p.surfaceRaised : p.surfaceSunken,
+      borderRadius: BorderRadius.circular(IqraRadius.rCard),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(IqraRadius.rCard),
+        onTap: onTap,
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(IqraRadius.rCard),
+            border: Border.all(
+              color: selected ? p.borderControlStrong : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: t.labelLarge?.copyWith(
+              color: selected ? p.ink : p.inkSecondary,
+              fontWeight: selected ? FontWeight.w600 : null,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
