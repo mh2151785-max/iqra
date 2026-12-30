@@ -150,6 +150,7 @@ class MorePage extends StatelessWidget {
               Icons.info_outline,
               Tr.t('عن iqra'),
               () => _push(context, const AboutPage()),
+              title: _mixedLabel(context, Tr.t('عن'), 'iqra'),
             ),
             AnimatedBuilder(
               animation: UpdateCheck.instance,
@@ -298,14 +299,36 @@ class MorePage extends StatelessWidget {
     String label,
     VoidCallback onTap, {
     Widget? subtitle,
+    Widget? title,
   }) {
     final t = Theme.of(context).textTheme;
     return ListTile(
       onTap: onTap,
       leading: Icon(icon, size: 22),
-      title: Text(Tr.t(label), style: t.bodyLarge),
+      title: title ?? Text(Tr.t(label), style: t.bodyLarge),
       subtitle: subtitle,
       trailing: chevronForward(context, size: 20),
+    );
+  }
+
+  /// A label that mixes Arabic and the product's Latin name, set so the two
+  /// words share one size and one baseline: the Latin name is the app's name
+  /// and stays Latin (owner, 30 December), but it sat a touch small and off
+  /// the Arabic word's baseline when both were one string with a fallback
+  /// face. Same family, same style, and the row aligns on the baseline.
+  Widget _mixedLabel(BuildContext context, String arabic, String latin) {
+    final t = Theme.of(context).textTheme;
+    final TextStyle? style = t.bodyLarge;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: <Widget>[
+        Text(arabic, style: style),
+        const SizedBox(width: 5),
+        Text(latin,
+            style: style?.copyWith(fontFamily: 'IBMPlexSansArabic')),
+      ],
     );
   }
 }
