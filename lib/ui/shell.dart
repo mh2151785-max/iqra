@@ -277,6 +277,20 @@ class _RootShellState extends State<RootShell> {
   }
 
   Widget _tab(int i, Widget root) {
+    // A tab that is not on screen does not animate. IndexedStack keeps every
+    // tab alive and laid out, and without this every looping light on the four
+    // hidden tabs went on ticking - the card's drift and the ring's sheen ran
+    // all day behind whatever the person was actually looking at. TickerMode
+    // mutes them and they pick up where they were when the tab comes back, so
+    // nothing restarts (owner, 30 December: the card's light must never stop
+    // and start again, and it must not cost battery while unseen).
+    return TickerMode(
+      enabled: RootShell.tab.value == i,
+      child: _tabBody(i, root),
+    );
+  }
+
+  Widget _tabBody(int i, Widget root) {
     return Navigator(
       key: RootShell.navKeys[i],
       onGenerateRoute: (settings) => MaterialPageRoute<dynamic>(
