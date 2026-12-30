@@ -1245,9 +1245,19 @@ class _SourcesPageState extends State<SourcesPage> {
                       const SizedBox(height: 2),
                       const _VersionLine(),
                       const SizedBox(height: 4),
-                      Text(
-                        Tr.t('هذا بيان ملكية التطبيق، وليس ترخيصًا للمحتوى.'),
-                        style: t.bodySmall,
+                      // Centred like the two lines above it: the block reads
+                      // as one notice, and a line that starts at the edge
+                      // while the others sit in the middle is the one thing
+                      // the eye catches (owner, 31 December). Full width with
+                      // a centred run, so it holds in both languages and both
+                      // themes without depending on the ambient direction.
+                      SizedBox(
+                        width: double.infinity,
+                        child: Text(
+                          Tr.t('هذا بيان ملكية التطبيق، وليس ترخيصًا للمحتوى.'),
+                          style: t.bodySmall,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ],
                   ),
