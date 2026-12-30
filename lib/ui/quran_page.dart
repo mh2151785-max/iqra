@@ -104,13 +104,17 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
+                  // The name at the start, «المصحف» at the far end, and the
+                  // space between them is what fills the row. It used to sit
+                  // left of centre at labelSmall - the owner circled it: «مكانها
+                  // غلط وحجمها صغير ... عايزها على أقصى شمال الصف» (30
+                  // December). Both are on one baseline, the name at reading
+                  // size and «المصحف» a step under it in weight, not in size.
                   Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
                     children: <Widget>[
-                      // At the largest text size on the narrowest phone the
-                      // surah name and «المصحف» do not fit on one line: the
-                      // name takes the room it needs and «المصحف» gives way,
-                      // rather than the row running past the card's edge.
-                      Flexible(
+                      Expanded(
                         child: Text(
                             s.lastSurah == null
                                 ? 'الفاتحة'
@@ -125,16 +129,14 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                                 color: tone.ink)),
                       ),
                       const SizedBox(width: IqraSpace.s2),
-                      const Spacer(),
                       // «المصحف» is the card's own name for what it is, so it
                       // is set in the page's terracotta, not the app's grey.
-                      Flexible(
-                        child: Text(Tr.t('المصحف'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: t.labelSmall
-                                ?.copyWith(color: tone.marker)),
-                      ),
+                      Text(Tr.t('المصحف'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.titleSmall?.copyWith(
+                              color: tone.marker,
+                              fontWeight: FontWeight.w400)),
                     ],
                   ),
                   // The words' descenders (the ص of «المصحف», the ق of a surah
@@ -633,8 +635,21 @@ class _ReaderPageState extends State<ReaderPage> {
     if (mounted) setState(() {});
   }
 
+  /// Hides or shows the system's own bars with the reader's.
+  void _setImmersive(bool immersive) {
+    SystemChrome.setEnabledSystemUIMode(
+      immersive ? SystemUiMode.immersiveSticky : SystemUiMode.manual,
+      overlays: immersive
+          ? const <SystemUiOverlay>[]
+          : SystemUiOverlay.values,
+    );
+  }
+
   @override
   void dispose() {
+    // The system bars always come back: a reader left immersive would take the
+    // status bar away from every screen after it.
+    _setImmersive(false);
     // The recitation belongs to this screen: leaving it stops it, and clears
     // the state so the bar on the Qur'an tab cannot outlive the reader.
     // Not synchronously: the clear notifies its listeners, and a notify during
@@ -1181,6 +1196,11 @@ class _ReaderPageState extends State<ReaderPage> {
         onVisibilityChanged: (bool v) {
           if (!mounted || v == _barsVisible) return;
           setState(() => _barsVisible = v);
+          // The system's own bars belong with the reader's: with the bars up
+          // the status and navigation bars come back, and with them gone the
+          // page is the whole screen. Restored in dispose, so leaving the
+          // reader never leaves the app immersive.
+          _setImmersive(!v);
         },
         // The page's own paper under the bars, so a bar reads as a band of the
         // page rather than a card laid over the words.
@@ -1418,11 +1438,13 @@ class _ReaderPageState extends State<ReaderPage> {
         }),
             ),
           ),
-          // The strip at the bottom belongs to the recitation; the page's words
-          // stop above it while it is there, and use the whole page when it is
-          // not. The paper runs to the screen's edge either way.
-          // The strip is always reserved: the bar is always drawn.
-          const SizedBox(height: _kReaderStripHeight),
+          // The strip at the bottom belongs to the recitation: while the bars
+          // are up the page's words stop above it, and with them gone the page
+          // takes the whole screen. The strip used to be reserved always - the
+          // bar was always drawn - and that left a 64 dp band of empty paper at
+          // the foot of a full-screen page (owner, 30 December: «الشريطين
+          // متعلقين بالصفحة»).
+          if (_barsVisible) const SizedBox(height: _kReaderStripHeight),
         ],
       ),
     ),

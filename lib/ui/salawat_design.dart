@@ -269,63 +269,41 @@ class _SalawatSettingsPageState extends State<SalawatSettingsPage> {
       body: ListView(
         padding: const EdgeInsets.all(IqraSpace.s5),
         children: <Widget>[
-          // 1. how many times a day
+          // The count is not a choice: it is how many times he set. The
+          // row of 1-5 that used to sit here let the number and the times
+          // disagree, and the owner circled it (30 December): «أول ما أحدد
+          // موعد، المفروض يجيبلي العدد علطول، وميبقاش في اختيارات فوق».
+          // The times card is the only control; the count is read off it.
+          // the times
           IqraCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Text(
-                  Tr.t('عدد المرات في اليوم'),
-                  style: IqraPair.title(context),
-                ),
-                const SizedBox(height: IqraSpace.s3),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
                   children: <Widget>[
-                    for (int i = 1; i <= 5; i++) ...<Widget>[
-                      if (i > 1) const SizedBox(width: IqraSpace.s2),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            await s.setSalawatPerDay(i);
-                            if (mounted) setState(() {});
-                          },
-                          child: Container(
-                            height: 44,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: i == s.salawatPerDay
-                                  ? p.accent
-                                  : p.surfaceSunken,
-                              borderRadius:
-                                  BorderRadius.circular(IqraRadius.rSm),
-                            ),
-                            child: Text(
-                              s.n(i),
-                              style: tabular(
-                                t.titleMedium!.copyWith(
-                                  color: i == s.salawatPerDay
-                                      ? p.onAccentContainer
-                                      : p.ink,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    Text(Tr.t('المواعيد'), style: IqraPair.title(context)),
+                    const SizedBox(width: IqraSpace.s2),
+                    // What he gets, said where he sets it: one time, one
+                    // reminder. No number to choose, nothing to reconcile.
+                    Text(
+                      // Arabic counts its own way: one reminder, two, then the
+                      // plural. «١ مواعيد» would be the machine talking.
+                      times.isEmpty
+                          ? Tr.t('لا مواعيد')
+                          : times.length == 1
+                              ? Tr.t('موعد واحد')
+                              : times.length == 2
+                                  ? Tr.t('موعدان')
+                                  : Tr.t('{n} مواعيد',
+                                      <String, String>{
+                                        'n': s.n(times.length)
+                                      }),
+                      style: IqraPair.line(context, p.inkSecondary),
+                    ),
                   ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(height: IqraSpace.s3),
-          // 2. the times
-          IqraCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(Tr.t('المواعيد'), style: IqraPair.title(context)),
                 if (times.isEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
@@ -345,15 +323,21 @@ class _SalawatSettingsPageState extends State<SalawatSettingsPage> {
                             style: tabular(t.titleMedium!),
                           ),
                         ),
-                        IconButton(
-                          onPressed: () async {
-                            await s.removeSalawatTime(i);
-                            await applySalawat();
-                            if (mounted) setState(() {});
-                          },
-                          tooltip: Tr.t('احذف الموعد'),
-                          icon: const Icon(Icons.close, size: 18),
-                        ),
+                        // The last time has no ×: an empty list cannot be
+                        // saved (Settings.salawatTimes refills from the
+                        // defaults, and removeSalawatTime returns early), so a
+                        // button that does nothing was a lie the owner pressed
+                        // and reported (30 December: «علامة × مش بتلغي الموعد»).
+                        if (times.length > 1)
+                          IconButton(
+                            onPressed: () async {
+                              await s.removeSalawatTime(i);
+                              await applySalawat();
+                              if (mounted) setState(() {});
+                            },
+                            tooltip: Tr.t('احذف الموعد'),
+                            icon: const Icon(Icons.close, size: 18),
+                          ),
                       ],
                     ),
                   ),
