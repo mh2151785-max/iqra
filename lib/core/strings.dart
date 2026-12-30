@@ -935,6 +935,9 @@ class Tr {
     'المظهر: {v}': 'Appearance: {v}',
     'طريقة الحساب: {v}': 'Calculation method: {v}',
     'المدينة: {v}': 'City: {v}',
+    'التطبيق مبني على حزم مفتوحة المصدر، ولكل حزمة ترخيصها. النصوص التالية هي تراخيصها كما تُشحن داخل التطبيق نفسه، بلا تعديل ولا اختصار. اضغط اسم الحزمة لتقرأ ترخيصها.': 'The app is built on open-source packages, and each package has its own licence. The texts below are those licences as they ship inside the app itself, unmodified and unabridged. Tap a package name to read its licence.',
+    'الناشر: مركز تفسير للدراسات القرآنية، عن طريق QuranEnc.com.': 'Publisher: Tafsir Center for Quranic Studies, via QuranEnc.com.',
+    'المؤلف: الشيخ عبد الرحمن بن ناصر السعدي، عن طريق QuranEnc.com.': 'Author: Sheikh Abd al-Rahman ibn Nasir al-Saadi, via QuranEnc.com.',
   };
 
   /// Whether the language row is offered in More.

@@ -1,5 +1,6 @@
 // Quran: hub, index, reader, tafsir, search, reciters.
 import 'dart:async';
+import '../core/surah_names_en.dart';
 
 import '../core/app_links.dart';
 import 'dart:math' as math;
@@ -903,7 +904,7 @@ class _ReaderPageState extends State<ReaderPage> {
       return Tr.t('متابعة التلاوة · صفحة {n}', <String, String>{'n': page});
     }
     return Tr.t('متابعة التلاوة · {s} {a} · صفحة {p}', <String, String>{
-      's': Tr.t(surahNameFor(surah)),
+      's': surahNameFor(surah),
       'a': Settings.instance.n(ayah),
       'p': page,
     });
@@ -1580,7 +1581,7 @@ class _ReaderPageState extends State<ReaderPage> {
     await AudioService.instance.play(
       rec: rec,
       surahNo: surahNo,
-      name: _surahNameOf(surahNo),
+      name: surahNameFor(surahNo),
       ayahCount: ayahs.length,
       startAyah: first.ayah,
     );
@@ -1628,7 +1629,7 @@ class _ReaderPageState extends State<ReaderPage> {
           await AudioService.instance.play(
             rec: rec,
             surahNo: a.surah,
-            name: _surahNameOf(a.surah),
+            name: surahNameFor(a.surah),
             ayahCount: ayahs.length,
             startAyah: a.ayah,
           );
@@ -1886,7 +1887,7 @@ class _PanelAction extends StatelessWidget {
 Future<void> shareAyah(Ayah a) async {
   final s = Settings.instance;
   final text = '${a.text}\n\n'
-      '${Tr.t(surahNameFor(a.surah))} · ${Tr.t('الآية {n}', <String, String>{'n': s.n(a.ayah)})}'
+      '${surahNameFor(a.surah)} · ${Tr.t('الآية {n}', <String, String>{'n': s.n(a.ayah)})}'
       '\n$appShareText';
   try {
     const MethodChannel channel = MethodChannel('app.iqra/notifications');
@@ -1897,7 +1898,18 @@ Future<void> shareAyah(Ayah a) async {
 final Map<int, String> _names = <int, String>{};
 
 /// The surah's name as the mushaf prints it, for screens outside this file.
-String surahNameFor(int surah) => _names[surah] ?? '';
+/// A surah's name for the app's own chrome: the index, a bookmark, a search
+/// result, a share line, the player. English when English is chosen, because a
+/// name is chrome - the mushaf's own header keeps the Arabic, and that one goes
+/// through [_surahNameOf] instead.
+String surahNameFor(int surah) {
+  if (Tr.isEnglish) {
+    final String? en =
+        surah >= 1 && surah <= kSurahNamesEn.length ? kSurahNamesEn[surah - 1] : null;
+    if (en != null && en.isNotEmpty) return en;
+  }
+  return _names[surah] ?? '';
+}
 /// The hub card's rule, drawn from the surah end each time the list is
 /// entered.
 ///
@@ -2331,7 +2343,7 @@ class _RecitersPageState extends State<RecitersPage> {
       await a.play(
         rec: r,
         surahNo: surahNo,
-        name: _surahNameOf(surahNo),
+        name: surahNameFor(surahNo),
         ayahCount: ayahs.length,
         startAyah: startAyah,
       );
@@ -2644,7 +2656,7 @@ Future<void> showNoteEditor(BuildContext context, Ayah ayah) async {
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(Tr.t('ملاحظة على {s} · {n}', <String, String>{
-                    's': Tr.t(_names[ayah.surah] ?? ''),
+                    's': surahNameFor(ayah.surah),
                     'n': Settings.instance.n(ayah.ayah),
                   })),
       content: TextField(
