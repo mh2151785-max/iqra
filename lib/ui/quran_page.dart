@@ -171,12 +171,22 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           color: tone.page,
-                          border: Border.all(color: tone.marker, width: 1),
+                          // Deeper than the bare marker: the ring and the
+                          // number were the palest things on the card, and the
+                          // owner asked for both to carry more weight (30
+                          // December). Blending towards the ink deepens the
+                          // terracotta on paper and lightens it in the dark,
+                          // so it gains contrast in both.
+                          border: Border.all(
+                              color: Color.alphaBlend(
+                                  tone.ink.withAlpha(80), tone.marker),
+                              width: 1.5),
                         ),
                         child: Text(s.n(s.lastPage),
                             style: t.bodyLarge?.copyWith(
-                                color: tone.ink,
-                                fontWeight: FontWeight.w400)),
+                                color: Color.alphaBlend(
+                                    tone.ink.withAlpha(80), tone.marker),
+                                fontWeight: FontWeight.w500)),
                       ),
                       const SizedBox(width: IqraSpace.s3),
                       Expanded(
@@ -1475,14 +1485,16 @@ class _ReaderPageState extends State<ReaderPage> {
   Future<void> _startSavedReciter(
       BuildContext context, Recitation rec) async {
     if (_ayahs.isEmpty) return;
-    // The page's own first ayah, not the surah's: a page that opens with the
-    // tail of the previous surah used to send playback to that surah's ayah 1,
-    // so a reader on page 440 (فاطر 45, then يس) heard فاطر from its opening
-    // basmala instead of the line in front of him (owner's report, 30
-    // December). The surah is still the ayah's own surah; only the start
-    // follows the page.
-    final Ayah first = _ayahs.first;
-    final int surahNo = first.surah;
+    // The surah the reader is on, not the one the page happens to open with.
+    // A page can open with the tail of the previous surah - page 440 carries
+    // فاطر 45 and then يس - and taking the page's first ayah sent a reader who
+    // was in يس to فاطر's opening basmala (owner's report, 30 December: the
+    // recitation played another surah's basmala before the one he asked for).
+    // The last ayah on the page names the surah he is reading; the start is
+    // that surah's first ayah on this page, so a mid-surah page still resumes
+    // where he is rather than at the top of the surah.
+    final int surahNo = _ayahs.last.surah;
+    final Ayah first = _ayahs.firstWhere((Ayah a) => a.surah == surahNo);
     final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
     if (ayahs.isEmpty) return;
     await AudioService.instance.play(
@@ -1949,7 +1961,7 @@ class _HubRuleState extends State<_HubRule>
         widthFactor: Curves.easeOutCubic.transform(_clock.value),
         child: SizedBox(
           height: 2.0,
-          child: ColoredBox(color: ink.withAlpha(170)),
+          child: ColoredBox(color: ink.withAlpha(210)),
         ),
       ),
     );

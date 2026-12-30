@@ -423,6 +423,31 @@ class _HifzEditorState extends State<HifzEditorDialog> {
             field,
           ],
         );
+    // The pair of ayah fields is one control in two halves: equal widths, each
+    // caption centred over the box it names, so «من الآية» and «إلى الآية»
+    // read as a range rather than as two unrelated inputs (owner's note, 30
+    // December: the sheet's alignment and hierarchy).
+    Widget ayahField(String label, TextEditingController c) => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: t.labelMedium?.copyWith(color: p.inkSecondary),
+            ),
+            const SizedBox(height: 4),
+            TextField(
+              controller: c,
+              textAlign: TextAlign.center,
+              keyboardType: TextInputType.number,
+              inputFormatters: const <TextInputFormatter>[
+                ArabicDigitInputFormatter(),
+              ],
+              decoration: const InputDecoration(isDense: true),
+              onChanged: (_) => setState(() => _error = null),
+            ),
+          ],
+        );
     return AlertDialog(
       titlePadding: axis,
       contentPadding: const EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s4, IqraSpace.s7, IqraSpace.s0),
@@ -461,38 +486,12 @@ class _HifzEditorState extends State<HifzEditorDialog> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Expanded(
-                  child: labelled(
-                    'من الآية',
-                    TextField(
-                      controller: _from,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: const <TextInputFormatter>[
-                        ArabicDigitInputFormatter(),
-                      ],
-                      decoration: const InputDecoration(isDense: true),
-                      onChanged: (_) => setState(() => _error = null),
-                    ),
-                  ),
-                ),
+                Expanded(child: ayahField('من الآية', _from)),
                 const SizedBox(width: IqraSpace.s3),
-                Expanded(
-                  child: labelled(
-                    'إلى الآية',
-                    TextField(
-                      controller: _to,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: const <TextInputFormatter>[
-                        ArabicDigitInputFormatter(),
-                      ],
-                      decoration: const InputDecoration(isDense: true),
-                      onChanged: (_) => setState(() => _error = null),
-                    ),
-                  ),
-                ),
+                Expanded(child: ayahField('إلى الآية', _to)),
               ],
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: IqraSpace.s3),
             // What will be recorded, before it is recorded: the range, its
             // length, and when the first question comes. The owner asked for
             // this line by name, so a person knows what he is about to keep.
@@ -504,8 +503,19 @@ class _HifzEditorState extends State<HifzEditorDialog> {
               }
               final int n = to - from + 1;
               final Settings st = Settings.instance;
-              return Padding(
-                padding: const EdgeInsets.only(top: IqraSpace.s2),
+              // Its own block, set apart from the fields: the summary is what
+              // will be kept, and a line of grey text between two inputs read
+              // as a caption on the field above it rather than as the result
+              // of both.
+              return Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(top: IqraSpace.s1),
+                padding: const EdgeInsets.symmetric(
+                    horizontal: IqraSpace.s3, vertical: IqraSpace.s2h),
+                decoration: BoxDecoration(
+                  color: context.midad.ink.withAlpha(10),
+                  borderRadius: BorderRadius.circular(IqraRadius.rMd),
+                ),
                 child: Text(
                   Tr.t('سيُسجَّل: {s} {r} · {n} آيات · أول مراجعة غدًا',
                       <String, String>{
@@ -513,6 +523,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                         'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
                         'n': st.n(n),
                       }),
+                  textAlign: TextAlign.center,
                   style: Theme.of(c).textTheme.bodySmall?.copyWith(
                         color: context.midad.inkSecondary,
                       ),
