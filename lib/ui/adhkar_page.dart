@@ -952,7 +952,10 @@ class _TasbihPageState extends State<TasbihPage> {
                       ),
                     for (final List<String> preset in _presets)
                       IqraPill(
-                        label: preset[0],
+                        // The chip's name follows the interface language; the
+                        // words it counts (preset[1]) stay Arabic, because
+                        // that is the dhikr itself.
+                        label: Tr.t(preset[0]),
                         selected: s.tasbihDhikr == preset[1],
                         onTap: () => _chooseDhikr(preset[1]),
                       ),
@@ -1040,6 +1043,10 @@ class _TasbihPageState extends State<TasbihPage> {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
+      // Same rule as the reader: the counter stays where it is and the dialog
+      // rises over the keyboard. Resizing the body moved the counter up the
+      // screen and back for every dhikr he typed (owner, 30 December).
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,

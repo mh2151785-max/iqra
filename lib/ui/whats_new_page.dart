@@ -27,12 +27,16 @@ class WhatsNewPage extends StatelessWidget {
   /// read them as two releases offered side by side (30 December). The older
   /// entry stays in git history, not on the page.
   static const List<ReleaseNote> notes = <ReleaseNote>[
-    // The build this copy ships as: pubspec.yaml's version is 1.3.24+37, and
-    // the number here is the only place a version is typed into the source.
-    // A page headed with a number the package does not carry is the defect he
-    // reads first after every update (30 December).
-    ReleaseNote('1.3.26', <String>[
-      'التلاوة بقت تبدأ من السورة اللي انت واقف عليها. قبل كده كانت تقرأ بسملة الفاتحة الأول وبعدين ترجع للسورة.',
+    // The build this copy ships as. The number here is the only place a
+    // version is typed into the source, and a page headed with a number the
+    // package does not carry is the defect he reads first after every update
+    // (30 December).
+    ReleaseNote('1.3.27', <String>[
+      'أصبحت التلاوة تبدأ من السورة المفتوحة. كان التطبيق يقرأ بسملة الفاتحة أولًا ثم يرجع إلى السورة.',
+      'أصبح فحص التحديثات أدق: إذا تعذّر الفحص يقول التطبيق ذلك، ولا يقول إنك على أحدث إصدار إلا بعد التحقق.',
+      'شريط تحديث جديد في الرئيسية، بلون ذهبي في الوضعين الفاتح والغامق.',
+      'يعرض صف «التحديثات» في «المزيد» الحالة بدقة: لم يُفحص بعد، جارٍ الفحص، أنت على أحدث إصدار، تعذّر الفحص، أو إصدار جديد متاح.',
+      'أصبحت حلقة عدّاد الصلاة لفة ضوء مستمرة أهدأ، بلا بداية ولا نهاية.',
     ]),
   ];
 

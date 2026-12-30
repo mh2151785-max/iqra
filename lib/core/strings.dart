@@ -81,6 +81,17 @@ class Tr {
         'In the English interface the surah name is written in English; the page itself stays Arabic.',
     'الضغط على آية يظلّل الآية الجارية وحدها، فلا تُعاد الصفحة كلها.':
         'Tapping a verse highlights that verse alone, so the whole page is not redrawn.',
+    // 1.3.27. The owner's own lines, 30 December: formal Arabic, no dashes.
+    'أصبحت التلاوة تبدأ من السورة المفتوحة. كان التطبيق يقرأ بسملة الفاتحة أولًا ثم يرجع إلى السورة.':
+        'Recitation now starts from the surah you have open. The app used to recite the basmala of al-Fatiha first, then return to the surah.',
+    'أصبح فحص التحديثات أدق: إذا تعذّر الفحص يقول التطبيق ذلك، ولا يقول إنك على أحدث إصدار إلا بعد التحقق.':
+        'The update check is more precise: when the check fails the app says so, and it says you are on the latest version only after it has verified it.',
+    'شريط تحديث جديد في الرئيسية، بلون ذهبي في الوضعين الفاتح والغامق.':
+        'A new update bar on home, in gold in both the light and the dark theme.',
+    'يعرض صف «التحديثات» في «المزيد» الحالة بدقة: لم يُفحص بعد، جارٍ الفحص، أنت على أحدث إصدار، تعذّر الفحص، أو إصدار جديد متاح.':
+        'The Updates row in More shows the state precisely: not checked yet, checking, you are on the latest version, could not check, or a new version available.',
+    'أصبحت حلقة عدّاد الصلاة لفة ضوء مستمرة أهدأ، بلا بداية ولا نهاية.':
+        'The prayer counter ring is now a calmer, continuous turn of light, with no beginning and no end.',
     'تابع من صفحة {n}': 'Continue from page {n}',
     'الفهرس': 'Index',
     'البحث': 'Search',
