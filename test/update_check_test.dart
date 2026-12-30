@@ -5,6 +5,7 @@
 // a dismissed notice that comes back on the next launch, a failed request that
 // turns into a loop of requests - and, the one that shipped broken in 1.3.24,
 // a screen saying «محدّث» when the app had not actually compared anything.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,32 @@ String _release(String tag) => jsonEncode(<String, Object?>{
       'name': 'IQRA $tag',
       'assets': <Object?>[],
     });
+
+
+/// Answers only when the test lets it, so the frame of the press can be
+/// inspected.
+class _SlowClient extends http.BaseClient {
+  final Completer<void> _gate = Completer<void>();
+  void release() => _gate.complete();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    await _gate.future;
+    return http.StreamedResponse(
+      Stream<List<int>>.value(utf8.encode(_release('v1.3.6'))),
+      200,
+      headers: const <String, String>{'content-type': 'application/json'},
+    );
+  }
+}
+
+/// Never answers at all: the socket that hangs, which is what made the press
+/// feel stuck.
+class _HangingClient extends http.BaseClient {
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) =>
+      Completer<http.StreamedResponse>().future;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -231,4 +258,46 @@ void main() {
     expect(UpdateCheck.isNewer('v1.3.24', '1.3.24'), isFalse);
     expect(UpdateCheck.isNewer('v1.3.100', '1.3.99'), isTrue);
   });
+  test('the press shows that it is working on the same frame', () async {
+    // The row has to change on the frame of the press: «الفحص جارٍ» plus a
+    // spinner. It used to look exactly as it did before the press (owner, 30
+    // December: the press felt laggy and gave no sign it had been heard).
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final _SlowClient slow = _SlowClient();
+    final Future<void> done = UpdateCheck.instance.checkNow(client: slow);
+    expect(UpdateCheck.instance.state, UpdateState.checking);
+    expect(UpdateCheck.instance.rowSubtitle, 'جارٍ الفحص…');
+    slow.release();
+    await done;
+    expect(UpdateCheck.instance.state, UpdateState.update);
+  });
+
+  test('a request that never answers is a failure after eight seconds, and the '
+      'screen is never held', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final _HangingClient hang = _HangingClient();
+    final Stopwatch w = Stopwatch()..start();
+    await UpdateCheck.instance.checkNow(client: hang);
+    w.stop();
+    expect(UpdateCheck.instance.state, UpdateState.failed);
+    expect(UpdateCheck.instance.rowSubtitle, 'تعذّر الفحص');
+    expect(w.elapsed, lessThan(const Duration(seconds: 12)),
+        reason: 'the request has a timeout of its own: eight seconds');
+  });
+
+  test('the first check the app makes on its own puts the card on home with no '
+      'press at all', () async {
+    // What he saw: a release was published and nothing appeared. This is the
+    // whole path - the call the app makes when it opens, a published tag newer
+    // than the installed build, and the card on the home screen - with nobody
+    // touching anything.
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    UpdateCheck.testClient = _FakeClient(body: _release('v1.3.25'));
+    addTearDown(() => UpdateCheck.testClient = null);
+    await UpdateCheck.instance.maybeCheck();
+    expect(UpdateCheck.instance.available, '1.3.25');
+    expect(UpdateCheck.instance.showing, isTrue);
+    expect(UpdateCheck.instance.state, UpdateState.update);
+  });
+
 }

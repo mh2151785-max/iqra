@@ -91,6 +91,11 @@ class UpdateCheck extends ChangeNotifier {
   @visibleForTesting
   static DateTime Function() clock = DateTime.now;
 
+  /// The client the launch check uses, so a test can drive the call the app
+  /// makes on its own without reaching the network. Null in a shipped build.
+  @visibleForTesting
+  static http.Client? testClient;
+
   /// What the last check actually established. The row in More and the card on
   /// home read this and nothing else, so neither can claim to be current when
   /// the check failed or has not run.
@@ -154,20 +159,24 @@ class UpdateCheck extends ChangeNotifier {
       final DateTime attemptAt = DateTime.fromMillisecondsSinceEpoch(attempt);
       if (now.difference(attemptAt) < _retryPeriod) return;
     }
-    await _run(p: p, now: now, client: client);
+    await _run(p: p, now: now, client: client ?? testClient);
   }
 
   /// Checks now, whatever the period says: the row in More is a button a person
   /// presses, and a press that does nothing is not a check.
   Future<void> checkNow({http.Client? client}) async {
     if (state == UpdateState.checking) return;
+    // On the frame of the press, before anything is awaited: the row has to
+    // show that the press was heard, not wait for the preferences to open.
+    state = UpdateState.checking;
+    notifyListeners();
     final SharedPreferences p;
     try {
       p = await SharedPreferences.getInstance();
     } catch (_) {
       return;
     }
-    await _run(p: p, now: clock(), client: client);
+    await _run(p: p, now: clock(), client: client ?? testClient);
   }
 
   /// One request, one verdict, and a state that always says which of the two it
