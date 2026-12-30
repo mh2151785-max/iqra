@@ -855,12 +855,12 @@ class _SourcesPageState extends State<SourcesPage> {
                       Text(Tr.t('دار الإفتاء المصرية'), style: t.titleLarge),
                       const SizedBox(height: 6),
                       Text(
-                        'التاريخ الهجري المعلن. يُطلب مرة واحدة في اليوم، ويُحفظ التاريخ '
-                        'الذي أُعلن مع اليوم الميلادي الذي ورد فيه، ثم يُعدّ منه بقية '
-                        'الشهر. وإن تعذّر الطلب عُرض التاريخ المحسوب على تقويم أم القرى '
-                        'مع بيان ذلك. والتقويم الهجري عند أهله يقوم على رؤية الهلال لا '
-                        'على الحساب، فقد يختلف اليوم بين بلد وبلد بيوم، والتاريخ هنا '
-                        'ليس حكمًا شرعيًا.',
+                        Tr.t('التاريخ الهجري المعلن. يُطلب مرة واحدة في اليوم، ويُحفظ التاريخ '
+                            'الذي أُعلن مع اليوم الميلادي الذي ورد فيه، ثم يُعدّ منه بقية '
+                            'الشهر. وإن تعذّر الطلب عُرض التاريخ المحسوب على تقويم أم القرى '
+                            'مع بيان ذلك. والتقويم الهجري عند أهله يقوم على رؤية الهلال لا '
+                            'على الحساب، فقد يختلف اليوم بين بلد وبلد بيوم، والتاريخ هنا '
+                            'ليس حكمًا شرعيًا.'),
                         style: t.bodySmall?.copyWith(height: 1.6),
                       ),
                       const SizedBox(height: 4),
@@ -893,8 +893,8 @@ class _SourcesPageState extends State<SourcesPage> {
                           // licence granted to this app, and the version has to
                           // be visible - it is one of their conditions.
                           Text(
-                            'يُعاد نشره وفق شروط إعادة النشر المعلنة على '
-                            'QuranEnc.com، والنص كما هو دون تغيير · '
+                            Tr.t('يُعاد نشره وفق شروط إعادة النشر المعلنة على '
+                                'QuranEnc.com، والنص كما هو دون تغيير · ') + ' '
                             // A retrieval date describes the app's own
                             // record-keeping, not scripture, so it stays in
                             // Latin digits whatever the display preference is.
@@ -902,7 +902,7 @@ class _SourcesPageState extends State<SourcesPage> {
                             // build number: the digits that describe the app
                             // are the ones a person compares against a file
                             // name or a release page.
-                            'جُلب في ${fmtIsoDate('${s['retrieved'] ?? ''}', latinDigits: true)}',
+                            '${Tr.t('جُلب في')} ${fmtIsoDate('${s['retrieved'] ?? ''}', latinDigits: true)}',
                             style: t.bodySmall?.copyWith(
                               color: p.inkSecondary,
                               height: 1.6,
@@ -1018,7 +1018,7 @@ class _SourcesPageState extends State<SourcesPage> {
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Text(
-                        'بيان الحقوق كما ينشره الموقع: «جميع الحقوق متاحة للجميع، ويحق لأي زائر أو مطور استخدام أي مادة أو رابط من الموقع»',
+                        Tr.t('بيان الحقوق كما ينشره الموقع: «جميع الحقوق متاحة للجميع، ويحق لأي زائر أو مطور استخدام أي مادة أو رابط من الموقع»'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Directionality(
@@ -1086,11 +1086,11 @@ class _SourcesPageState extends State<SourcesPage> {
                       // theirs, shipped unmodified.
                       _LicenseRow(
                         title: Tr.t('الخط العثماني حفص — مجمع الملك فهد'),
-                        note:
+                        note: Tr.t(
                             'الخط العثماني حفص من إنتاج مجمع الملك فهد لطباعة '
                             'المصحف الشريف، المدينة المنورة، ويُوزَّع هنا دون '
                             'تعديل ودون مقابل، بموجب اتفاقية ترخيص المستخدم '
-                            'النهائي المنشورة بأكملها في هذا القسم.',
+                            'النهائي المنشورة بأكملها في هذا القسم.'),
                         asset: 'assets/licenses/EULA-UthmanicHafs.txt',
                       ),
                       Padding(
@@ -1131,10 +1131,10 @@ class _SourcesPageState extends State<SourcesPage> {
                       const Divider(height: IqraSpace.s5),
                       _LicenseRow(
                         title: Tr.t('Iqra Naskh — رخصة OFL 1.1'),
-                        note:
+                        note: Tr.t(
                             'نسخة معدّلة من خط Scheherazade New: اختُصر الخط '
                             'لتقليل حجم التطبيق، ورخصة OFL لا تسمح لنسخة معدّلة '
-                            'بحمل الاسم المحفوظ، فلذلك سُمّي باسم آخر.',
+                            'بحمل الاسم المحفوظ، فلذلك سُمّي باسم آخر.'),
                         asset: 'assets/licenses/OFL-IqraNaskh.txt',
                       ),
                       const Divider(height: IqraSpace.s5),
@@ -1164,26 +1164,26 @@ class _SourcesPageState extends State<SourcesPage> {
                           // is reused under, and an explicit refusal to claim
                           // a licence nobody granted.
                           Text(
-                            'حصن المسلم من أذكار الكتاب والسنة — تأليف د. سعيد بن '
-                            'علي بن وهف القحطاني.',
+                            Tr.t('حصن المسلم من أذكار الكتاب والسنة — تأليف د. سعيد بن '
+                                'علي بن وهف القحطاني.'),
                             style: t.bodySmall?.copyWith(height: 1.7),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'النص والتخريج من النسخة المنشورة على موقع دار الإسلام '
-                            '(IslamHouse)، وهي التي يسميها الموقع «الطبعة المعتمدة».',
+                            Tr.t('النص والتخريج من النسخة المنشورة على موقع دار الإسلام '
+                                '(IslamHouse)، وهي التي يسميها الموقع «الطبعة المعتمدة».'),
                             style: t.bodySmall?.copyWith(height: 1.7),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'يُعاد استخدامه كما هو دون تغيير في المحتوى، مع الإشارة '
-                            'إلى المؤلف وإلى المصدر، وفق شروط النشر المعلنة على الموقع.',
+                            Tr.t('يُعاد استخدامه كما هو دون تغيير في المحتوى، مع الإشارة '
+                                'إلى المؤلف وإلى المصدر، وفق شروط النشر المعلنة على الموقع.'),
                             style: t.bodySmall?.copyWith(height: 1.7),
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'لا ندّعي ترخيصًا من ناشر الكتاب، ولا ننسب النص إلى غير '
-                            'مؤلفه.',
+                            Tr.t('لا ندّعي ترخيصًا من ناشر الكتاب، ولا ننسب النص إلى غير '
+                                'مؤلفه.'),
                             style: t.bodySmall?.copyWith(height: 1.7),
                           ),
                           const SizedBox(height: 8),
@@ -1381,9 +1381,9 @@ class _AboutPageState extends State<AboutPage> {
               ),
               SizedBox(height: roomy ? IqraSpace.s3 : IqraSpace.s2),
               Text(
-                'تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، '
-                'يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك — '
-                'ولا يخرج منه شيء إلا البلاغ الذي ترسله بنفسك.',
+                Tr.t('تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، '
+                    'يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك — '
+                    'ولا يخرج منه شيء إلا البلاغ الذي ترسله بنفسك.'),
                 style: t.bodySmall?.copyWith(height: 1.5),
               ),
               SizedBox(height: roomy ? IqraSpace.s4 : IqraSpace.s3),
@@ -1489,15 +1489,15 @@ class PrivacyPage extends StatelessWidget {
           Text(Tr.t('ما يخرج من جهازك'), style: t.titleLarge),
           const SizedBox(height: 6),
           Text(
-            'لا يُرسل شيء عن قراءتك. التلاوات تُبثّ من MP3Quran عند التشغيل، '
-            'ويُطلب توقيت الآيات من نفس الخدمة عند الحاجة. الموقع يُستخدم على الجهاز فقط.',
+            Tr.t('لا يُرسل شيء عن قراءتك. التلاوات تُبثّ من MP3Quran عند التشغيل، '
+                'ويُطلب توقيت الآيات من نفس الخدمة عند الحاجة. الموقع يُستخدم على الجهاز فقط.'),
             style: t.bodyLarge?.copyWith(height: 1.7),
           ),
           const SizedBox(height: IqraSpace.s4),
           Text(
-            'ويُطلب التاريخ الهجري مرة واحدة في اليوم من موقع دار الإفتاء المصرية '
-            '(dar-alifta.org) لقراءة التاريخ المعلن. الطلب لا يحمل أي شيء عنك: لا اسم ولا موقع '
-            'ولا معرّف جهاز، وإن تعذّر الطلب يعمل التطبيق كما هو بالتاريخ المحسوب.',
+            Tr.t('ويُطلب التاريخ الهجري مرة واحدة في اليوم من موقع دار الإفتاء المصرية '
+                '(dar-alifta.org) لقراءة التاريخ المعلن. الطلب لا يحمل أي شيء عنك: لا اسم ولا موقع '
+                'ولا معرّف جهاز، وإن تعذّر الطلب يعمل التطبيق كما هو بالتاريخ المحسوب.'),
             style: t.bodyLarge?.copyWith(height: 1.7),
           ),
         ],
@@ -1529,21 +1529,21 @@ String _timingLine() {
       // The one fact the app can compute: the map's length equals the file's.
       // It cannot say the map is correct - nobody checked it against the words
       // - so it does not say so.
-      return 'خريطة وقت الآيات مثبّتة، وطولها يطابق طول ملف التلاوة الذي يعمل الآن. '
-          'التظليل يتبع التلاوة آيةً بآية.';
+      return Tr.t('خريطة وقت الآيات مثبّتة، وطولها يطابق طول ملف التلاوة الذي يعمل الآن. '
+          'التظليل يتبع التلاوة آيةً بآية.');
     case 'unverified':
-      return 'خريطة وقت الآيات مثبّتة، ولم يُتحقَّق منها بعد مقابل طول الملف. '
-          'يُتحقَّق منها تلقائيًا بعد أن يقرأ المشغّل طول التلاوة.';
+      return Tr.t('خريطة وقت الآيات مثبّتة، ولم يُتحقَّق منها بعد مقابل طول الملف. '
+          'يُتحقَّق منها تلقائيًا بعد أن يقرأ المشغّل طول التلاوة.');
     case 'partial':
       // The map stops before the surah does. Saying "verified" here would
       // promise a highlight on ayahs that have no timing at all.
-      return 'خريطة الوقت تغطي أول السورة فقط، فلا تظليل بعد آخر آية فيها. '
-          'الصوت يعمل إلى نهاية السورة.';
+      return Tr.t('خريطة الوقت تغطي أول السورة فقط، فلا تظليل بعد آخر آية فيها. '
+          'الصوت يعمل إلى نهاية السورة.');
     case 'failed':
       return Tr.t('لم تُثبَّت خريطة وقت لهذه التلاوة، فلا تظليل. الصوت يعمل، والتظليل متوقف.');
     default:
-      return 'خرائط وقت الآيات تأتي مع التطبيق لكل قارئ معروض. '
-          'شغّل تلاوة ثم عُد إلى هنا لترى حالتها.';
+      return Tr.t('خرائط وقت الآيات تأتي مع التطبيق لكل قارئ معروض. '
+          'شغّل تلاوة ثم عُد إلى هنا لترى حالتها.');
   }
 }
 
