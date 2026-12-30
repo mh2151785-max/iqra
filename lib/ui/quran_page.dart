@@ -136,8 +136,12 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.titleSmall?.copyWith(
-                              color: tone.marker,
-                              fontWeight: FontWeight.w400)),
+                              // One colour for the card's rule and the word
+                              // that names it: the owner read them as two
+                              // shades of the same thing and asked for one
+                              // (30 December). Same value the rule draws in.
+                              color: _hubInk(Theme.of(context).brightness),
+                              fontWeight: FontWeight.w500)),
                     ],
                   ),
                   // The words' descenders (the ص of «المصحف», the ق of a surah
@@ -1948,9 +1952,7 @@ class _HubRuleState extends State<_HubRule>
 
   @override
   Widget build(BuildContext context) {
-    final Color ink = Theme.of(context).brightness == Brightness.dark
-        ? IqraPageColors.nightMarker
-        : IqraPageColors.paperMarker;
+    final Color ink = _hubInk(Theme.of(context).brightness);
     return AnimatedBuilder(
       animation: _clock,
       builder: (BuildContext context, Widget? _) => FractionallySizedBox(
@@ -1960,13 +1962,21 @@ class _HubRuleState extends State<_HubRule>
         alignment: AlignmentDirectional.centerEnd,
         widthFactor: Curves.easeOutCubic.transform(_clock.value),
         child: SizedBox(
-          height: 2.0,
-          child: ColoredBox(color: ink.withAlpha(210)),
+          height: 2.8,
+          child: ColoredBox(color: ink),
         ),
       ),
     );
   }
 }
+
+/// The card's rule and the word «المصحف» share this colour: the marker at full
+/// strength. 240 alpha read as a slightly faded line beside a solid word, so
+/// the owner's third pass on 30 December settled it at the plain colour, and
+/// the rule was thickened to 2.8 dp to match.
+Color _hubInk(Brightness b) => b == Brightness.dark
+    ? IqraPageColors.nightMarker
+    : IqraPageColors.paperMarker;
 
 /// The surahs, read once at startup: names for the band and for the hub, and
 /// the revelation place and ayah count for the band's metadata line.

@@ -514,12 +514,22 @@ class AudioService extends ChangeNotifier {
       await player.setUrl(source.url);
       _timingsVerified = false;
       _checkTimings(rec, surahNo);
-      if (hasHighlight && startAyah > 1) {
-        final t = timings!.firstWhere(
-          (e) => e.ayah == startAyah,
-          orElse: () => timings!.first,
-        );
-        await player.seek(Duration(milliseconds: t.startMs));
+      if (hasHighlight) {
+        // Where the recitation enters the surah:
+        // - from the surah's first ayah: at the surah's OWN basmala window
+        //   (ayah 0 in this reciter's map), so the basmala is heard and it is
+        //   this surah's, never another one's;
+        // - from anywhere else: at that ayah, with no basmala at all;
+        // - a map with no ayah 0: the file's own opening, which is the
+        //   basmala when the reciter recorded one.
+        final int want = startAyah <= 1 ? 0 : startAyah;
+        final AyahTiming? t = timings!.cast<AyahTiming?>().firstWhere(
+              (AyahTiming? e) => e!.ayah == want,
+              orElse: () => startAyah <= 1 ? null : timings!.first,
+            );
+        if (t != null) {
+          await player.seek(Duration(milliseconds: t.startMs));
+        }
       }
       await player.setSpeed(Settings_speed);
       // Not awaited: just_audio's play() future completes when playback ENDS,
