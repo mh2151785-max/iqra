@@ -71,6 +71,12 @@ class AdhanService : Service() {
         val GAIN_DB = mapOf(1 to -5.1, 2 to -4.0, 3 to 3.4, 4 to -0.5)
 
         fun start(ctx: Context, index: Int) {
+            // In a call the recording is skipped and the phone gives the short
+            // pattern instead; the notification has already gone out.
+            if (inCall(ctx)) {
+                vibrateForCall(ctx)
+                return
+            }
             val i = Intent(ctx, AdhanService::class.java).putExtra(EXTRA_INDEX, index)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 ctx.startForegroundService(i)
@@ -82,7 +88,10 @@ class AdhanService : Service() {
         /** The reminder's own sound, on the id the notification already has, so
          *  the shade holds one notification from the first moment. */
         fun startSalawat(ctx: Context, notificationId: Int, title: String, body: String) {
-            if (inCall(ctx)) return
+            if (inCall(ctx)) {
+                vibrateForCall(ctx)
+                return
+            }
             val i = Intent(ctx, AdhanService::class.java)
                 .putExtra(EXTRA_SALAWAT, true)
                 .putExtra(EXTRA_NOTIF_ID, notificationId)
@@ -119,6 +128,34 @@ class AdhanService : Service() {
 
         fun stop(ctx: Context) {
             ctx.stopService(Intent(ctx, AdhanService::class.java))
+        }
+
+        /** One short pattern when a call is on: the sound is skipped, the
+         *  reminder is still felt. Same shape the app's own haptics use. */
+        fun vibrateForCall(ctx: Context) {
+            try {
+                val vib: android.os.Vibrator? =
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        (ctx.getSystemService(Context.VIBRATOR_MANAGER_SERVICE)
+                            as? android.os.VibratorManager)?.defaultVibrator
+                    } else {
+                        @Suppress("DEPRECATION")
+                        ctx.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                    }
+                if (vib != null && vib.hasVibrator()) {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        vib.vibrate(
+                            android.os.VibrationEffect.createWaveform(
+                                longArrayOf(0, 220, 140, 220), -1
+                            )
+                        )
+                    } else {
+                        @Suppress("DEPRECATION")
+                        vib.vibrate(longArrayOf(0, 220, 140, 220), -1)
+                    }
+                }
+            } catch (_: Throwable) {
+            }
         }
 
         // ---- prepared players -------------------------------------------------
@@ -261,6 +298,29 @@ class AdhanService : Service() {
     private var timeout: Runnable? = null
     /** Whether the live player came from the shared pool. */
     private var usingPool = false
+
+    /// A call took the audio, or started while the recording was playing: the
+    /// sound stops at once, the phone gives one short pattern, and the
+    /// notification stays so he still sees what was due.
+    private fun stopForCall() {
+        isPlaying = false
+        pausedForFocus = false
+        try {
+            player?.stop()
+            player?.release()
+        } catch (_: Throwable) {
+        }
+        player = null
+        releasePlayer()
+        vibrateForCall()
+        dropWake()
+        timeout?.let { handler.removeCallbacks(it) }
+        timeout = null
+        // The service stops; the notification is the reminder now.
+        stopSelf()
+    }
+
+    private fun vibrateForCall() = Companion.vibrateForCall(this)
 
     /** One way out, from any state, that always leaves the flag and the
      *  notification consistent. The screen reads [isPlaying] to decide between
@@ -405,14 +465,31 @@ class AdhanService : Service() {
                         // volume, the recording goes on); only a real loss - the
                         // user started something else and meant it - ends it.
                         when (change) {
-                            AudioManager.AUDIOFOCUS_LOSS -> finish()
+                            // A call is not a notification tone: the sound stops
+                            // for good and a short vibration takes its place,
+                            // because playing into a call is a sound in the
+                            // other person's ear (owner, 31 December). Any
+                            // other loss ends the recording as it did.
+                            AudioManager.AUDIOFOCUS_LOSS -> {
+                                if (inCall(this@AdhanService)) {
+                                    stopForCall()
+                                } else {
+                                    finish()
+                                }
+                            }
                             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                                try {
-                                    if (player?.isPlaying == true) {
-                                        pausedForFocus = true
-                                        player?.pause()
+                                if (inCall(this@AdhanService)) {
+                                    // Not paused-and-resumed: a call that ends
+                                    // must not restart the adhan into the room.
+                                    stopForCall()
+                                } else {
+                                    try {
+                                        if (player?.isPlaying == true) {
+                                            pausedForFocus = true
+                                            player?.pause()
+                                        }
+                                    } catch (_: Throwable) {
                                     }
-                                } catch (_: Throwable) {
                                 }
                             }
                             AudioManager.AUDIOFOCUS_GAIN -> {
