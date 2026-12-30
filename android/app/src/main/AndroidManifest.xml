@@ -73,7 +73,7 @@
             android:value="2" />
         <meta-data
             android:name="app.iqra.copyright"
-            android:value="© 2026 M.Hossam — جميع الحقوق محفوظة" />
+            android:value="© M.Hossam 2026" />
     
         <provider
             android:name="androidx.core.content.FileProvider"

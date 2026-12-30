@@ -148,7 +148,7 @@ class MorePage extends StatelessWidget {
             _row(
               context,
               Icons.info_outline,
-              Tr.t('عن iqra'),
+              Tr.t('عن اقرأ'),
               () => _push(context, const AboutPage()),
               title: _mixedLabel(context, Tr.t('عن'), 'iqra'),
             ),
@@ -1261,7 +1261,9 @@ class _CopyrightLine extends StatelessWidget {
         kCopyright,
         style: style,
         textAlign: TextAlign.center,
-        textDirection: TextDirection.rtl,
+        // The line is Latin: it runs left to right even here (owner, 30
+        // December: «© في أول السطر من الشمال»).
+        textDirection: TextDirection.ltr,
       ),
     );
   }
@@ -1335,7 +1337,9 @@ class _AboutPageState extends State<AboutPage> {
       Tr.t('ولا تنسَني من دعوةٍ صادقة؛ فربَّ دعوةٍ بظهر الغيب تُغيّر كل شيء.'),
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('عن iqra')),
+      // The title follows the language: «عن اقرأ» in Arabic, «About iqra» in
+      // English (owner, 30 December).
+      appBar: AppBar(title: Text(Tr.t('عن اقرأ'))),
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // One screen, no scrolling. The dedication is the centre of this
@@ -1588,7 +1592,8 @@ class _VersionFooterState extends State<_VersionFooter> {
       kCopyright,
       style: t.bodySmall?.copyWith(color: p.inkTertiary),
       textAlign: TextAlign.center,
-      textDirection: TextDirection.rtl,
+      // Latin, left to right, in both languages.
+      textDirection: TextDirection.ltr,
       maxLines: 2,
     );
   }

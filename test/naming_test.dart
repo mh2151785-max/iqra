@@ -109,7 +109,7 @@ void main() {
   });
 
   test('the copyright is one fixed string in the app and in the manifest', () {
-    expect(kCopyright, '© 2026 M.Hossam — جميع الحقوق محفوظة');
+    expect(kCopyright, '© M.Hossam 2026');
     final String manifest =
         File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
     expect(manifest.contains('android:value="$kCopyright"'), isTrue,
@@ -117,6 +117,14 @@ void main() {
     final String more = File('lib/ui/more_page.dart').readAsStringSync();
     expect(more.contains('kCopyright'), isTrue,
         reason: 'the About page prints the constant, not its own copy');
+    // Latin inside an Arabic interface: the line must not inherit the
+    // interface's right-to-left direction, or the © lands at the right end.
+    final int rtl = 'kCopyright'.allMatches(more).length;
+    final int ltr = RegExp(r'kCopyright[\s\S]{0,220}?TextDirection\.ltr')
+        .allMatches(more)
+        .length;
+    expect(ltr, rtl,
+        reason: 'every place that draws the copyright pins it to LTR');
     expect(more.contains('DateTime.now().year'), isFalse,
         reason: 'a computed year would disagree with the manifest next January');
   });

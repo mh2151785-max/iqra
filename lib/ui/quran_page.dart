@@ -705,6 +705,39 @@ class _ReaderPageState extends State<ReaderPage> {
   double _pageFootInset(BuildContext context) =>
       math.max(70.0, MediaQuery.viewPaddingOf(context).bottom);
 
+  /// Whether the page on screen opens a surah, and so carries the band and its
+  /// ornament at the top. The bar draws that ornament itself while it is up.
+  bool get _pageStartsSurah => _ayahs.isNotEmpty && _ayahs.first.ayah == 1;
+
+  /// The surah band's rule, drawn at the foot of the top bar: a hairline either
+  /// side of a small diamond, in the page tone's mark colour and at the same
+  /// weights the page uses, inset by the page's own side margin so it lines up
+  /// with the band it stands in for.
+  Widget _readerBarOrnament(BuildContext context) {
+    final IqraPageTone tone = context.pageTone;
+    final double side =
+        MediaQuery.sizeOf(context).width * _kPageSideMarginShare;
+    final Color rubric = tone.marker;
+    return Container(
+      color: tone.page,
+      padding: EdgeInsets.only(
+          left: side, right: side, top: IqraSpace.s0, bottom: IqraSpace.s2),
+      child: Row(
+        children: <Widget>[
+          Expanded(child: Container(height: 1, color: rubric.withOpacity(0.45))),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s3),
+            child: Transform.rotate(
+              angle: 0.785398,
+              child: Container(width: 4, height: 4, color: rubric.withOpacity(0.7)),
+            ),
+          ),
+          Expanded(child: Container(height: 1, color: rubric.withOpacity(0.45))),
+        ],
+      ),
+    );
+  }
+
   /// How far the top bar's opaque backing reaches past the bar to land in a gap
   /// between two lines. Zero when the page's lines are not known yet: a bar
   /// that stops at its own edge for one frame is better than a bar that jumps.
@@ -1221,7 +1254,10 @@ class _ReaderPageState extends State<ReaderPage> {
         initiallyVisible: true,
         onVisibilityChanged: (bool v) {
           if (!mounted || v == _barsVisible) return;
-          setState(() => _barsVisible = v);
+          // No setState: the page's box no longer depends on the bars, and the
+          // bars animate inside the chrome, so a tap is the chrome's own
+          // business and must not rebuild the reader around it.
+          _barsVisible = v;
           // The system's own bars belong with the reader's: with the bars up
           // the status and navigation bars come back, and with them gone the
           // page is the whole screen. Restored in dispose, so leaving the
@@ -1265,7 +1301,10 @@ class _ReaderPageState extends State<ReaderPage> {
             : null,
         top: KeyedSubtree(
           key: _topBarKey,
-          child: AppBar(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              AppBar(
         // Two lines, sized from their own content: the surah on top at title
         // size, then the juz', the revelation place and the page. 44 dp was
         // the one-line bar; it is the floor here, not the height.
@@ -1334,6 +1373,17 @@ class _ReaderPageState extends State<ReaderPage> {
             },
           ),
         ],
+              ),
+              // The page's own ornament, carried by the bar. With the page
+              // drawn from the top of the screen the ornament of a page that
+              // opens a surah sits under the bar while the bar is up, and the
+              // owner saw it vanish there («الزخرفة ... بتختفي خالص ورا البانر
+              // العلوي»). So the bar carries the same mark at its own foot: it
+              // rides with the bar, and the ornament is on screen in both
+              // states - under the safe area with the bars away, under the bar
+              // with them up.
+              if (_pageStartsSurah) _readerBarOrnament(context),
+            ],
           ),
         ),
         bottom: // One strip at the bottom instead of two. The turns and the player
@@ -1409,18 +1459,18 @@ class _ReaderPageState extends State<ReaderPage> {
         child: Column(
           children: <Widget>[
           Expanded(
-            // The page's box starts under the top bar while the bars are up, so
-            // nothing of the page is drawn behind the bar (the surah's own head
-            // came out cut that way). With the bars away the reservation goes
-            // and the page fills the screen.
+            // The page keeps the whole screen in both bar states. The two bars
+            // are overlays over it, so nothing here may depend on whether they
+            // are up: the page used to start under the top bar while it showed
+            // and take the full screen while it was away, which meant one tap
+            // resized the page box, re-fitted the page and pushed its last line
+            // out of sight - what the owner described on 30 December as «الشاشة
+            // مرة واحدة بتنزل، وده مش صح». The only inset left is the device's
+            // own top safe area, a constant, so the surah head's ornament never
+            // lands under the status bar or the camera.
             child: Padding(
               padding: EdgeInsets.only(
-                top: _barsVisible
-                    ? (_topBarBottom > 0
-                        ? _topBarBottom
-                        : MediaQuery.paddingOf(context).top + toolbarH)
-                    : 0,
-              ),
+                  top: MediaQuery.viewPaddingOf(context).top),
               // The page box is measured here, in the slot the page really has,
               // so the pagination and the drawing can never disagree about how
               // much room there is.
@@ -1479,13 +1529,10 @@ class _ReaderPageState extends State<ReaderPage> {
         }),
             ),
           ),
-          // The strip at the bottom belongs to the recitation: while the bars
-          // are up the page's words stop above it, and with them gone the page
-          // takes the whole screen. The strip used to be reserved always - the
-          // bar was always drawn - and that left a 64 dp band of empty paper at
-          // the foot of a full-screen page (owner, 30 December: «الشريطين
-          // متعلقين بالصفحة»).
-          if (_barsVisible) const SizedBox(height: _kReaderStripHeight),
+          // No strip is reserved for the player at the foot of the page: the
+          // player bar is an overlay like the top bar, so the page's box is the
+          // same size whether it is up or down (owner, 30 December: «المفروض
+          // البانرين ملهمش علاقة بصفحة القراءة»).
         ],
       ),
     ),
@@ -2242,6 +2289,10 @@ class _RecitersPageState extends State<RecitersPage> {
     final int startAyah = a.currentAyah ?? 1;
     final bool wasPlaying = a.isPlaying;
     Settings.instance.reciterCode = r.code;
+    // Choosing a voice is a setting, not a play button: with nothing playing
+    // the session stays stopped (owner, 30 December: «أي تغيير في الإعدادات
+    // (قارئ، سرعة، تكرار) ما يشغّلش حاجة»). Only a session that was already
+    // playing carries on with the new voice.
     // Back to the reading first. The choice is the navigation, and a stream
     // that fails to start must never leave him inside the picker: the service
     // records its own error and the reader shows the bar it always shows.
@@ -2253,6 +2304,7 @@ class _RecitersPageState extends State<RecitersPage> {
         Navigator.of(context).pop();
       }
     }
+    if (!wasPlaying) return;
     final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
     if (ayahs.isEmpty) return;
     try {
@@ -2263,24 +2315,21 @@ class _RecitersPageState extends State<RecitersPage> {
         ayahCount: ayahs.length,
         startAyah: startAyah,
       );
-      // play() starts the stream; a session that was paused stays paused.
-      if (!wasPlaying && a.isPlaying) await a.toggle();
     } catch (_) {
       // The service owns its error state; the reading is already back.
     }
   }
 
-  Future<void> _playFrom(BuildContext context, Recitation r) async {
+  /// Choosing a reciter from the reader's own arrow: the choice only.
+  ///
+  /// It used to start the recitation on the spot, from the page he was reading,
+  /// and the owner's ruling on 30 December is that this is wrong twice over: he
+  /// is still deciding where to start from, and nothing but his own press of
+  /// play may start audio («المفروض اختيار القارئ يختار القارئ بس ويقف»). So
+  /// the voice is stored, the picker closes, and the reader is where he was
+  /// with the new name in the strip - stopped.
+  Future<void> _selectReciter(BuildContext context, Recitation r) async {
     final int surahNo = widget.startSurah!;
-    final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
-    if (ayahs.isEmpty) return;
-    await AudioService.instance.play(
-      rec: r,
-      surahNo: surahNo,
-      name: _surahNameOf(surahNo),
-      ayahCount: ayahs.length,
-      startAyah: widget.startAyah ?? 1,
-    );
     Settings.instance.reciterCode = r.code;
     if (!context.mounted) return;
     // The recitation path always ends on the page that is playing. Choosing the
@@ -2382,7 +2431,7 @@ class _RecitersPageState extends State<RecitersPage> {
                           builder: (_) => SurahPickerPage(recitation: r)));
                       return;
                     }
-                    _playFrom(context, r);
+                    _selectReciter(context, r);
                   },
                   // The name is the reciter, whole, on one line: «مشاري راشد
                   // العفاسي» is how he is known, and a shortened or wrapped
@@ -4367,7 +4416,10 @@ class _PageFrameState extends State<_PageFrame> {
             : Stack(
                 children: <Widget>[
                   Positioned.fill(
-                    child: CustomPaint(
+                    // The mark has a layer of its own: while the recitation
+                    // moves it the page's text must not be repainted with it.
+                    child: RepaintBoundary(
+                      child: CustomPaint(
                       painter: AyahHighlightPainter(
                         spans: sec.spans,
                         placeholders: sec.placeholders,
@@ -4375,6 +4427,7 @@ class _PageFrameState extends State<_PageFrame> {
                         start: sec.litStart!,
                         end: sec.litEnd ?? sec.litStart!,
                         wash: highlightWash(runContext, tone),
+                      ),
                       ),
                     ),
                   ),
