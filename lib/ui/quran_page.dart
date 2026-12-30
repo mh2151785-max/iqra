@@ -464,6 +464,11 @@ bool iqraPrintFill = false;
 /// much of it was the page's own layout measurement. Off in the app.
 bool iqraPrintFlip = false;
 
+/// How many page frames have been built, and how many of those had to lay the
+/// page out. The difference between the two is what a turn should cost.
+int iqraPageBuilds = 0;
+int iqraPageLayouts = 0;
+
 /// The printed page's own side margin, as a share of the screen's width. The
 /// owner measured it on the video: the text runs from x=23 to x=517 of a 540 px
 /// frame, so 4.2% a side - the paper itself is edge to edge.
@@ -4175,6 +4180,7 @@ class _PageFrameState extends State<_PageFrame> {
 
   @override
   Widget build(BuildContext context) {
+    iqraPageBuilds++;
     final IqraPageTone tone = context.pageTone;
     // Full bleed: the printed page is the screen. As a card with a margin, a
     // rounded corner and a rule around it, the paper stopped short of every
@@ -4203,9 +4209,17 @@ class _PageFrameState extends State<_PageFrame> {
                     message: Tr.t('لم تُثبَّت بيانات المصحف على هذا الجهاز.'),
                   )
                 : _body(context, tone);
-    return Container(
-      decoration: BoxDecoration(color: tone.page),
-      child: content,
+    // Its own layer. A page of Uthmani text is the most expensive thing on the
+    // screen to rasterise, and without a boundary the pager repainted the
+    // whole strip it scrolls - both pages, every frame of the turn. With one,
+    // the page that is not changing keeps the layer it already has, and the
+    // turn moves layers instead of redrawing text (owner, 31 December: the lag
+    // between one page and the next).
+    return RepaintBoundary(
+      child: Container(
+        decoration: BoxDecoration(color: tone.page),
+        child: content,
+      ),
     );
   }
 
@@ -4391,6 +4405,7 @@ class _PageFrameState extends State<_PageFrame> {
           if (!built.overflow && built.fill < 0.9) {
             built = measureAt(pitch, ShortPagePlacement.centreAll);
           }
+          iqraPageLayouts++;
           _appliedScale = scale;
           layout = built;
           _cachedLayout = layout;
