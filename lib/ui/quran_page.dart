@@ -469,6 +469,94 @@ bool iqraPrintFlip = false;
 int iqraPageBuilds = 0;
 int iqraPageLayouts = 0;
 
+/// A page's finished layout, shared between page frames and filled ahead of
+/// time for the pages either side.
+///
+/// A page's layout is a function of the page and the box it sits in, and it
+/// costs a full text measurement of the page. Paid on the frame the page
+/// arrives, that measurement is part of the turn the finger is making - so the
+/// pages either side are measured while the reader's page stands still, and a
+/// turn then finds the answer already worked out.
+final Map<String, MushafPageLayout> iqraPageLayoutCache =
+    <String, MushafPageLayout>{};
+
+/// Keeps the shared cache to a handful of pages: the ones either side of where
+/// he is reading, and a little history for turning back.
+void iqraRememberPageLayout(String key, MushafPageLayout layout) {
+  iqraPageLayoutCache[key] = layout;
+  while (iqraPageLayoutCache.length > 8) {
+    iqraPageLayoutCache.remove(iqraPageLayoutCache.keys.first);
+  }
+}
+
+/// The whole fitting rule for one page, in one place: the print's own leading,
+/// then the 8% of leading it may give before the page is allowed to scroll,
+/// then the 8% of size it may give, then a short page centred in its paper.
+///
+/// Returns the layout and the factor the page ended up shrunk by, so the frame
+/// that draws it and the prewarm that measured it ahead of time cannot drift
+/// apart.
+({MushafPageLayout layout, double scale}) iqraFitPage({
+  required List<MushafSection> sections,
+  required List<MushafSection> Function(TextStyle shrunk) sectionsAt,
+  required TextStyle base,
+  required double width,
+  required double height,
+  required TextScaler scaler,
+  required ShortPagePlacement place,
+  required double pitch,
+  required double faceSize,
+}) {
+  MushafPageLayout measureAt(double? lead, ShortPagePlacement where,
+      [double scale = 1]) {
+    if (scale == 1) {
+      return mushafPageLayout(
+        sections: sections,
+        base: base,
+        width: width,
+        height: height,
+        scaler: scaler,
+        placement: where,
+        fixedPitch: lead,
+      );
+    }
+    final TextStyle shrunk = base.copyWith(
+      fontSize: (base.fontSize ?? faceSize) * scale,
+    );
+    return mushafPageLayout(
+      sections: sectionsAt(shrunk),
+      base: shrunk,
+      width: width,
+      height: height,
+      scaler: scaler,
+      placement: where,
+      fixedPitch: lead == null ? null : lead * scale,
+    );
+  }
+
+  MushafPageLayout built = measureAt(pitch, place);
+  if (built.overflow) {
+    for (final double cut in <double>[0.02, 0.04, 0.06, 0.08]) {
+      final MushafPageLayout trial = measureAt(pitch * (1 - cut), place);
+      built = trial;
+      if (!trial.overflow) break;
+    }
+  }
+  double scale = 1;
+  if (built.overflow) {
+    for (final double s in <double>[0.98, 0.96, 0.94, 0.92]) {
+      final MushafPageLayout trial = measureAt(pitch * s, place, s);
+      built = trial;
+      scale = s;
+      if (!trial.overflow) break;
+    }
+  }
+  if (!built.overflow && built.fill < 0.9) {
+    built = measureAt(pitch, ShortPagePlacement.centreAll);
+  }
+  return (layout: built, scale: scale);
+}
+
 /// The printed page's own side margin, as a share of the screen's width. The
 /// owner measured it on the video: the text runs from x=23 to x=517 of a 540 px
 /// frame, so 4.2% a side - the paper itself is edge to edge.
@@ -4056,6 +4144,63 @@ class _PageFrameState extends State<_PageFrame> {
   /// the Column itself is squeezed, so their sum is what the page needs - which
   /// is the number the TextPainter prediction was coming out short of. A page
   /// over by no more than the absorbed pixels is not reported as scrolling.
+  /// Measures the pages either side of this one while the reader's page is
+  /// standing still, so neither direction of turn has to lay a page out on a
+  /// frame the finger is moving in.
+  ///
+  /// Delayed rather than done at once: the page he is on must finish its own
+  /// frame first, and a reader who is turning pages quickly should not queue
+  /// up work he will never look at.
+  void _warmNeighbours({
+    required int page,
+    required String layoutKey,
+    required IqraPageTone tone,
+    required TextStyle base,
+    required double width,
+    required double height,
+    required TextScaler scaler,
+    required ShortPagePlacement place,
+    required double pitch,
+    required double faceSize,
+  }) {
+    Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      for (final int p in <int>[page - 1, page + 1]) {
+        if (p < 1 || p > MushafLayout.instance.count) continue;
+        final String key = '$p|$layoutKey';
+        if (iqraPageLayoutCache.containsKey(key)) continue;
+        final List<Ayah> ayahs = MushafLayout.instance.ayahsOfPage(p);
+        if (ayahs.isEmpty) continue;
+        List<MushafSection> sectionsAt(TextStyle style) => mushafSections(
+              ayahs: ayahs,
+              tone: tone,
+              showNumbers: true,
+              numeral: Settings.instance.n,
+              hasNote: Notes.instance.has,
+              surahName: _surahNameOf,
+              onAyahTap: (Ayah a) {},
+              surahMeta: surahHeaderMeta,
+              highlightSurah: widget.highlightSurah,
+              highlightAyah: widget.highlightAyah,
+              highlightColor: highlightWash(context, tone),
+              markerSize: (style.fontSize ?? 17) * 1.15,
+            );
+        final ({MushafPageLayout layout, double scale}) fit = iqraFitPage(
+          sections: sectionsAt(base),
+          sectionsAt: sectionsAt,
+          base: base,
+          width: width,
+          height: height,
+          scaler: scaler,
+          place: p == 1 ? ShortPagePlacement.centreAll : ShortPagePlacement.top,
+          pitch: pitch,
+          faceSize: faceSize,
+        );
+        iqraRememberPageLayout(key, fit.layout);
+      }
+    });
+  }
+
   void _measureRealFit(double box, void Function(int, bool)? report) {
     final RenderObject? ro = _columnKey.currentContext?.findRenderObject();
     if (ro is! RenderFlex) return;
@@ -4333,10 +4478,18 @@ class _PageFrameState extends State<_PageFrame> {
           tone.page.toARGB32().toString(),
           Tr.isEnglish ? 'en' : 'ar',
         ].join('|');
+        final String sharedKey = '${widget.page}|$layoutKey';
+        final MushafPageLayout? shared = iqraPageLayoutCache[sharedKey];
         final MushafPageLayout? cached = _cachedLayout;
         final MushafPageLayout layout;
         if (cached != null && _cachedLayoutKey == layoutKey) {
           layout = cached;
+        } else if (shared != null) {
+          // Measured while the page he was on stood still, so this frame only
+          // draws it.
+          layout = shared;
+          _cachedLayout = layout;
+          _cachedLayoutKey = layoutKey;
         } else {
           // Two rules the owner set on 30 December, both about fitting the
           // paper without ever changing the face:
@@ -4349,67 +4502,39 @@ class _PageFrameState extends State<_PageFrame> {
           // 2. A short page is centred in the paper - the spare room is split
           //    above and below - and is not enlarged to fill it. The face is
           //    one value for the whole mushaf.
-          MushafPageLayout measureAt(double? lead, ShortPagePlacement where,
-              [double scale = 1]) {
-            if (scale == 1) {
-              return mushafPageLayout(
-                sections: sections,
-                base: base,
-                width: c.maxWidth,
-                height: c.maxHeight,
-                scaler: MediaQuery.textScalerOf(context),
-                placement: where,
-                fixedPitch: lead,
-              );
-            }
-            // The whole page shrinks together: the face and the pitch by the
-            // same factor, so the page keeps the print's proportions and only
-            // gets smaller. Scaling one without the other would either pack the
-            // lines or leave the words swimming in gaps.
-            final TextStyle shrunk = base.copyWith(
-              fontSize: (base.fontSize ?? faceSize) * scale,
-            );
-            return mushafPageLayout(
-              sections: _sections(context, tone, shrunk),
-              base: shrunk,
-              width: c.maxWidth,
-              height: c.maxHeight,
-              scaler: MediaQuery.textScalerOf(context),
-              placement: where,
-              fixedPitch: lead == null ? null : lead * scale,
-            );
-          }
-          MushafPageLayout built = measureAt(pitch, place);
-          if (built.overflow) {
-            for (final double cut in <double>[0.02, 0.04, 0.06, 0.08]) {
-              final MushafPageLayout trial =
-                  measureAt(pitch * (1 - cut), place);
-              built = trial;
-              if (!trial.overflow) break;
-            }
-          }
-          double scale = 1;
-          if (built.overflow) {
-            // The owner's third rule, 30 December: when a page still runs over
-            // after the leading has given all 8% it may give, shrink the whole
-            // page - face and spacing together - just enough to fit, and never
-            // by more than 8%. A page that would need more than that scrolls
-            // and is reported with its number instead of being hidden.
-            for (final double s in <double>[0.98, 0.96, 0.94, 0.92]) {
-              final MushafPageLayout trial = measureAt(pitch * s, place, s);
-              built = trial;
-              scale = s;
-              if (!trial.overflow) break;
-            }
-          }
-          if (!built.overflow && built.fill < 0.9) {
-            built = measureAt(pitch, ShortPagePlacement.centreAll);
-          }
+          late MushafPageLayout built;
+          late double scale;
+          final ({MushafPageLayout layout, double scale}) fit = iqraFitPage(
+            sections: sections,
+            sectionsAt: (TextStyle shrunk) => _sections(context, tone, shrunk),
+            base: base,
+            width: c.maxWidth,
+            height: c.maxHeight,
+            scaler: MediaQuery.textScalerOf(context),
+            place: place,
+            pitch: pitch,
+            faceSize: faceSize,
+          );
+          scale = fit.scale;
+          built = fit.layout;
           iqraPageLayouts++;
           _appliedScale = scale;
           layout = built;
           _cachedLayout = layout;
           _cachedLayoutKey = layoutKey;
+          iqraRememberPageLayout(sharedKey, layout);
+          _warmNeighbours(
+            page: widget.page,
+            layoutKey: layoutKey,
+            tone: tone,
+            base: base,
+            width: c.maxWidth,
+            height: c.maxHeight,
+            scaler: MediaQuery.textScalerOf(context),
+            place: place,
+            pitch: pitch,
+            faceSize: faceSize,
+          );
         }
         if (iqraPrintFill) {
           // ignore: avoid_print
