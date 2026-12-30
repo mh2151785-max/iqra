@@ -7,6 +7,7 @@ import 'direction.dart';
 
 import '../core/format.dart';
 import '../core/settings.dart';
+import '../core/surah_names_en.dart';
 import '../data/audio.dart';
 import '../data/content.dart';
 import 'widgets.dart';
@@ -322,7 +323,17 @@ class MiniPlayer extends StatelessWidget {
                         style: t.bodyMedium,
                       ),
                       RecitationPositionLine(
-                        surahName: a.surahName,
+                        // A surah's name is chrome, and chrome follows the
+                        // language: «Al-Baqarah» beside an English «verse 2»,
+                        // never «البقرة». The name the audio service holds is
+                        // the mushaf's own Arabic, so the English name is
+                        // looked up by number and the Arabic kept only as the
+                        // fallback when the number is outside the list.
+                        surahName: Tr.isEnglish
+                            ? (surahNameEn(a.surah ?? 0).isEmpty
+                                ? a.surahName
+                                : surahNameEn(a.surah ?? 0))
+                            : a.surahName,
                         ayah: a.hasHighlight ? a.currentAyah : null,
                         style: t.bodySmall,
                       ),

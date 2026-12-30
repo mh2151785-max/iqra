@@ -27,13 +27,17 @@ class WhatsNewPage extends StatelessWidget {
   /// read them as two releases offered side by side (30 December). The older
   /// entry stays in git history, not on the page.
   static const List<ReleaseNote> notes = <ReleaseNote>[
-    ReleaseNote('1.3.23', <String>[
-      'التلاوة تبدأ من الموضع الذي تقرأ فيه، لا من أول السورة.',
-      'صفحة المصحف تُضبط لتدخل الشاشة كاملة على كل أحجام الخط.',
-      'الأشرطة تختفي عند القراءة لتملأ الصفحة الشاشة.',
-      'الضغط على القسم المفتوح في الشريط السفلي يعيدك إلى أول شاشته.',
-      'خط قسم القرآن يُرسم مرة واحدة عند فتح القسم ثم يثبت.',
-      'نطاق الحفظ الجديد أوضح ترتيبًا، والأرقام موحّدة في الشاشات.',
+    // The build this copy ships as: pubspec.yaml's version is 1.3.24+37, and
+    // the number here is the only place a version is typed into the source.
+    // A page headed with a number the package does not carry is the defect he
+    // reads first after every update (30 December).
+    ReleaseNote('1.3.24', <String>[
+      'الواجهة الإنجليزية كاملة: كل نص في التطبيق له ترجمة إنجليزية.',
+      'الشريطان يصيران طبقة فوق الصفحة، ويختفيان معًا بمسّة واحدة على الصفحة.',
+      'شريط التشغيل يقول السورة والآية التي تُتلى، ولا يتحرك عندما يتغيّر الرقم.',
+      'الزخرفة فوق اسم السورة ثابتة في مكانها، ولا تختفي مع الشريطين.',
+      'اسم السورة في الواجهة الإنجليزية يُكتب بالإنجليزية، والصفحة تبقى عربية.',
+      'الضغط على آية يظلّل الآية الجارية وحدها، فلا تُعاد الصفحة كلها.',
     ]),
   ];
 

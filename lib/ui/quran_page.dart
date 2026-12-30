@@ -1152,7 +1152,15 @@ class _ReaderPageState extends State<ReaderPage> {
         // tashkeel inside the band and in the ayah text, app chrome is bare.
         // The compact player already says «البقرة», and two spellings of the
         // same name on one screen is the inconsistency he keeps catching.
-        .map((int n) => _surahRows[n]?.name ?? _names[n] ?? '')
+        //
+        // English when English is chosen (owner, 30 December): the page itself
+        // stays the mushaf's Arabic, but the bar above it is chrome, and a bar
+        // reading «البقرة» over an English interface is the same defect as the
+        // hub card and the player line. The mushaf's own header, inside the
+        // page, keeps the Arabic through [_surahNameOf].
+        .map((int n) => Tr.isEnglish
+            ? surahNameFor(n)
+            : (_surahRows[n]?.name ?? _names[n] ?? ''))
         .where((String n) => n.isNotEmpty)
         .join(' · ');
     final List<String> parts = <String>[
