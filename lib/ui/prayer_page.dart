@@ -992,7 +992,12 @@ class CalculationPage extends StatelessWidget {
                   k != 'egyptian' && k != 'ummAlQura'),
             ])
               if (kMethods.containsKey(key))
-                IqraCard(
+                // The cards were stacked touching, so nine options read as one
+                // block with no way to see where one ends (owner, 31 December).
+                // The gap is the one the rest of the app puts between cards.
+                Padding(
+                  padding: const EdgeInsets.only(bottom: IqraSpace.s3),
+                  child: IqraCard(
                   padding: const EdgeInsets.symmetric(
                     horizontal: IqraSpace.s4h,
                     vertical: IqraSpace.s3h,
@@ -1024,6 +1029,10 @@ class CalculationPage extends StatelessWidget {
                     ],
                   ),
                 ),
+                ),
+            // Air under the last option, so the list does not end flush with
+            // the screen's edge.
+            const SizedBox(height: IqraSpace.s6),
           ],
         ),
       ),
