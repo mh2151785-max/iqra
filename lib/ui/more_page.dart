@@ -821,7 +821,7 @@ class _SourcesPageState extends State<SourcesPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(Tr.t('نص المصحف — Tanzil Project'), style: t.titleLarge),
+                      Text(Tr.t('نص المصحف، Tanzil Project'), style: t.titleLarge),
                       const SizedBox(height: 6),
                       Directionality(
                         textDirection: TextDirection.ltr,
@@ -829,7 +829,7 @@ class _SourcesPageState extends State<SourcesPage> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             Text(
-                              _tanzil ?? 'Tanzil Quran text, CC BY 3.0 — verbatim copies only, source named with a link to tanzil.net.',
+                              _tanzil ?? 'Tanzil Quran text, CC BY 3.0. Verbatim copies only, source named with a link to tanzil.net.',
                               textAlign: TextAlign.left,
                               style: t.bodySmall?.copyWith(height: 1.6),
                             ),
@@ -1025,7 +1025,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       Text(Tr.t('التلاوات وخريطة وقت الآيات'), style: t.titleLarge),
                       const SizedBox(height: 6),
                       Text(
-                        Tr.t('المصدر: MP3Quran.net — https://www.mp3quran.net'),
+                        Tr.t('المصدر: MP3Quran.net، https://www.mp3quran.net'),
                         style: t.bodySmall?.copyWith(height: 1.7),
                       ),
                       Text(
@@ -1104,7 +1104,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       // app, or that the face is ours or was adapted. It is
                       // theirs, shipped unmodified.
                       _LicenseRow(
-                        title: Tr.t('الخط العثماني حفص — مجمع الملك فهد'),
+                        title: Tr.t('الخط العثماني حفص، مجمع الملك فهد'),
                         note: Tr.t(
                             'الخط العثماني حفص من إنتاج مجمع الملك فهد لطباعة '
                             'المصحف الشريف، المدينة المنورة، ويُوزَّع هنا دون '
@@ -1149,7 +1149,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       ),
                       const Divider(height: IqraSpace.s5),
                       _LicenseRow(
-                        title: Tr.t('Iqra Naskh — رخصة OFL 1.1'),
+                        title: Tr.t('Iqra Naskh، رخصة OFL 1.1'),
                         note: Tr.t(
                             'نسخة معدّلة من خط Scheherazade New: اختُصر الخط '
                             'لتقليل حجم التطبيق، ورخصة OFL لا تسمح لنسخة معدّلة '
@@ -1158,7 +1158,7 @@ class _SourcesPageState extends State<SourcesPage> {
                       ),
                       const Divider(height: IqraSpace.s5),
                       _LicenseRow(
-                        title: Tr.t('IBM Plex Sans Arabic — رخصة OFL 1.1'),
+                        title: Tr.t('IBM Plex Sans Arabic، رخصة OFL 1.1'),
                         note: Tr.t('خط الواجهة، كما هو من IBM دون تعديل.'),
                         asset: 'assets/licenses/OFL-IBMPlexSansArabic.txt',
                       ),
@@ -1183,7 +1183,7 @@ class _SourcesPageState extends State<SourcesPage> {
                           // is reused under, and an explicit refusal to claim
                           // a licence nobody granted.
                           Text(
-                            Tr.t('حصن المسلم من أذكار الكتاب والسنة — تأليف د. سعيد بن '
+                            Tr.t('حصن المسلم من أذكار الكتاب والسنة، تأليف د. سعيد بن '
                                 'علي بن وهف القحطاني.'),
                             style: t.bodySmall?.copyWith(height: 1.7),
                           ),
@@ -1401,7 +1401,7 @@ class _AboutPageState extends State<AboutPage> {
               SizedBox(height: roomy ? IqraSpace.s3 : IqraSpace.s2),
               Text(
                 Tr.t('تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، '
-                    'يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك — '
+                    'يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك، '
                     'ولا يخرج منه شيء إلا البلاغ الذي ترسله بنفسك.'),
                 style: t.bodySmall?.copyWith(height: 1.5),
               ),
@@ -1501,7 +1501,7 @@ class PrivacyPage extends StatelessWidget {
           Text(Tr.t('ما يُحفظ على جهازك'), style: t.titleLarge),
           const SizedBox(height: 6),
           Text(
-            Tr.t('موضع القراءة، إعدادات العرض، تقدم الأذكار، عدد المسبحة، وتفضيلات التنبيه — كلها محفوظة محليًا.'),
+            Tr.t('موضع القراءة، إعدادات العرض، تقدم الأذكار، عدد المسبحة، وتفضيلات التنبيه، كلها محفوظة محليًا.'),
             style: t.bodyLarge?.copyWith(height: 1.7),
           ),
           const SizedBox(height: IqraSpace.s5),

@@ -151,7 +151,7 @@ class _BackupPageState extends State<BackupPage> {
       SnackBar(
         content: Text(
           ok
-              ? 'جاهزة للمشاركة — أرسلها إلى بريدك أو إلى Drive.'
+              ? 'جاهزة للمشاركة. أرسلها إلى بريدك أو إلى Drive.'
               : 'تعذّرت المشاركة على هذا الجهاز.',
         ),
       ),

@@ -158,7 +158,7 @@ class HelpPage extends StatelessWidget {
       city: s.cityName,
     );
     final String subject =
-        Tr.t('بلاغ عن مشكلة — iqra {n} ({c})', <String, String>{
+        Tr.t('بلاغ عن مشكلة، iqra {n} ({c})', <String, String>{
         'n': AppVersion.name,
         'c': AppVersion.code,
       });

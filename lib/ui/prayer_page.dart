@@ -534,7 +534,7 @@ class _PrayerRow extends StatelessWidget {
         : inRedBand && !beforeAdhan
         ? Tr.t('الآن')
         : beforeAdhan
-        ? Tr.t('لاحقًا —')
+        ? Tr.t('لاحقًا.')
         : ended
         ? Tr.t('انتهى')
         : Tr.t('لاحقًا');
@@ -839,7 +839,7 @@ class _LocationPageState extends State<LocationPage> {
       }
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
-        setState(() => _error = Tr.t('الإذن مرفوض — اختر مدينتك من القائمة'));
+        setState(() => _error = Tr.t('الإذن مرفوض. اختر مدينتك من القائمة'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
@@ -851,7 +851,7 @@ class _LocationPageState extends State<LocationPage> {
       PrayerService.instance.compute();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = Tr.t('تعذّر تحديد الموقع — اختر مدينتك من القائمة'));
+      setState(() => _error = Tr.t('تعذّر تحديد الموقع. اختر مدينتك من القائمة'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -1040,7 +1040,7 @@ class CalculationPage extends StatelessWidget {
           shrinkWrap: true,
           children: <Widget>[
             ListTile(
-              title: Text(Tr.t('تلقائي — ساعة الجهاز')),
+              title: Text(Tr.t('تلقائي، ساعة الجهاز')),
               trailing: s.timeZoneId.isEmpty
                   ? const Icon(Icons.check, size: 20)
                   : null,
@@ -2037,7 +2037,7 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                     Center(
                       child: Text(
                         !reliable
-                            ? Tr.t('الاتجاه غير موثوق — اضبط البوصلة')
+                            ? Tr.t('الاتجاه غير موثوق. اضبط البوصلة')
                             : aligned
                             ? Tr.t('أنت متجه إلى القبلة')
                             : !exact
@@ -2115,7 +2115,7 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                           Expanded(
                             child: Text(
                               Tr.t('لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. '
-                                  'الاتجاه من الشمال هو {d} — استخدمه بوصلةً ثابتة.',
+                                  'الاتجاه من الشمال هو {d}. استخدمه بوصلةً ثابتة.',
                                   <String, String>{
                                     'd': degrees(bearing.round(),
                                         latin: s.latinDigits),
@@ -2675,11 +2675,11 @@ class _BatteryCard extends StatelessWidget {
       line = Tr.t(
           'تعذّر قراءة حالة تحسين البطارية، فليس مضمونًا وصول التنبيه في وقته. استثني التطبيق يدويًا من «إعدادات البطارية».');
     } else if (!n.ignoringOptimizations) {
-      line = Tr.t('أنت غير مستثنى من تحسين البطارية — النظام قد يؤخّر التنبيه أو يمنعه.');
+      line = Tr.t('أنت غير مستثنى من تحسين البطارية. النظام قد يؤخّر التنبيه أو يمنعه.');
     } else if (n.backgroundRestricted) {
-      line = Tr.t('التطبيق مقيّد في الخلفية — افتح إعدادات التطبيق وأزل التقييد.');
+      line = Tr.t('التطبيق مقيّد في الخلفية. افتح إعدادات التطبيق وأزل التقييد.');
     } else if (sleeping) {
-      line = Tr.t('النظام وضع التطبيق في مجموعة نائمة — قد لا يصل التنبيه في وقته.');
+      line = Tr.t('النظام وضع التطبيق في مجموعة نائمة. قد لا يصل التنبيه في وقته.');
     } else {
       line = Tr.t('التطبيق مستثنى من تحسين البطارية وغير مقيّد.');
     }
@@ -2699,7 +2699,7 @@ class _BatteryCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       Tr.t(
-                        'لم تُثبَّت كل التنبيهات عند النظام — ناقص {list}. اضغط «أعِد الجدولة».',
+                        'لم تُثبَّت كل التنبيهات عند النظام، ناقص {list}. اضغط «أعِد الجدولة».',
                         <String, String>{'list': _shortList(n)},
                       ),
                       style: t.bodySmall?.copyWith(height: 1.6),
@@ -2803,7 +2803,7 @@ class _SimpleAlertsStatus extends StatelessWidget {
     final String action;
     final Future<void> Function()? run;
     if (!notificationsOk) {
-      line = Tr.t('الإشعارات مقفولة — لن يصلك تنبيه الصلاة.');
+      line = Tr.t('الإشعارات مقفولة. لن يصلك تنبيه الصلاة.');
       action = Tr.t('اسمح');
       run = n.requestPermissions;
     } else if (!n.exactAllowed) {

@@ -94,13 +94,13 @@ enum AdhanMode { silent, vibrate, adhan }
 /// Calculation methods, by the identifier adhan uses.
 const kMethods = <String, String>{
   'egyptian': 'الهيئة المصرية العامة للمساحة',
-  'ummAlQura': 'أم القرى — مكة المكرمة',
+  'ummAlQura': 'أم القرى، مكة المكرمة',
   'muslimWorldLeague': 'رابطة العالم الإسلامي',
-  'karachi': 'جامعة العلوم الإسلامية — كراتشي',
-  'dubai': 'دائرة الشؤون الإسلامية — دبي',
+  'karachi': 'جامعة العلوم الإسلامية، كراتشي',
+  'dubai': 'دائرة الشؤون الإسلامية، دبي',
   'qatar': 'التقويم القطري',
   'kuwait': 'التقويم الكويتي',
-  'turkey': 'رئاسة الشؤون الدينية — تركيا',
+  'turkey': 'رئاسة الشؤون الدينية، تركيا',
   'northAmerica': 'الجمعية الإسلامية لأمريكا الشمالية',
 };
 

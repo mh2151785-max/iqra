@@ -599,7 +599,7 @@ Future<void> reschedule({int days = 30}) async {
         <String, Object>{
           'id': i.id,
           'at': i.at.millisecondsSinceEpoch,
-          'title': '${i.slot.ar} — ${_clock(i.at)}',
+          'title': '${i.slot.ar}${Tr.t('، ')}${_clock(i.at)}',
           'body': Tr.t('حان وقت صلاة {s}', <String, String>{'s': Tr.t(i.slot.ar)}),
           'mode': i.mode.name,
           // Which bundled recording the أذان mode plays; the platform side

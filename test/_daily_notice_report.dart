@@ -49,7 +49,7 @@ void main() {
               .trim();
       final String head = text.length > 60 ? text.substring(0, 60) : text;
       print('NOTICE ${a.at.hour.toString().padLeft(2, '0')}:${a.at.minute.toString().padLeft(2, '0')} '
-          'id=${a.id} title="الرسالة اليومية — ${slotTitle(a.slot)}" '
+          'id=${a.id} title="الرسالة اليومية، ${slotTitle(a.slot)}" '
           'body="$head … ${ayahReference(names[m.ayah!.surah] ?? '', m.ayah!.ayah)}"');
     }
 

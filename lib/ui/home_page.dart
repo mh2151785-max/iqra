@@ -447,7 +447,7 @@ class _HomePageState extends State<HomePage> {
                                   // chevron.
                                   Text(
                                     !k.hasPlan
-                                        ? Tr.t('لم تبدأ خطة بعد — ابدأ خطة')
+                                        ? Tr.t('لم تبدأ خطة بعد. ابدأ خطة')
                                         : Tr.t('{a} من {b} صفحة · بقي {d}', {'a': s.n(k.pagesRead), 'b': s.n(k.plan!.totalPages), 'd': dayCountPhrase(k.daysLeft, latin: s.latinDigits)}),
                                     style: IqraPair.line(context, p.inkSecondary),
                                   ),
