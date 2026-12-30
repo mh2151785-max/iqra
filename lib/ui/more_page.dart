@@ -696,9 +696,12 @@ class _SizeRow extends StatelessWidget {
                 children: <Widget>[
                   Text(name, style: t.bodySmall?.copyWith(color: p.ink)),
                   Text(
-                    // One decimal always: the shipped screen prints «٢٠٫٠»
-                    // beside «١٨٫٧».
-                    fmtDecimal(size, latin: s.latinDigits, keepZero: true),
+                    // A whole size prints whole: «٢٠» and «٢٢», not «٢٠٫٠».
+                    // The shipped screen padded every value to one decimal and
+                    // the owner read the trailing zero as a defect (30
+                    // December). A half step still prints its fraction with the
+                    // Arabic separator: «١٨٫٧».
+                    fmtDecimal(size, latin: s.latinDigits),
                     style: t.bodySmall?.copyWith(color: p.inkTertiary),
                   ),
                 ],
