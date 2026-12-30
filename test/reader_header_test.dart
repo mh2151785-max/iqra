@@ -92,13 +92,19 @@ void main() {
     return (title, meta, tester.getSize(find.byType(AppBar)).height);
   }
 
-  testWidgets('page 42 straddles juz 2 and 3 and says so',
-      (WidgetTester tester) async {
+  // The bar names the surah and nothing else. The juz', the revelation place
+  // and the page number were a second line in the bar, and the owner had them
+  // taken out on 29 December: the printed page carries those four facts in its
+  // own head, and the bar repeating them printed the same header twice. This
+  // test still asserted the second line long after it was gone, which is what
+  // made it red.
+  testWidgets('page 42 is named al-Baqarah', (WidgetTester tester) async {
     final (String title, String meta, double h) = await header(tester, 42);
     // ignore: avoid_print
     print('HEADER 42 "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
     expect(title, 'البقرة');
-    expect(meta, 'الجزء ٢–٣ · مدنية · صفحة ٤٢');
+    expect(meta, isEmpty,
+        reason: 'the bar carries the surah only, the page carries the rest');
   });
 
   testWidgets('page 49 closes al-Baqarah', (WidgetTester tester) async {
@@ -106,8 +112,7 @@ void main() {
     // ignore: avoid_print
     print('HEADER 49 "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
     expect(title, 'البقرة');
-    expect(meta, contains('صفحة ٤٩'));
-    expect(meta, contains('مدنية'));
+    expect(meta, isEmpty);
   });
 
   testWidgets('page 582 opens juz 30', (WidgetTester tester) async {
@@ -115,14 +120,18 @@ void main() {
     // ignore: avoid_print
     print('HEADER 582 "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
     expect(title, 'النبأ');
-    expect(meta, contains('الجزء ٣٠'));
-    expect(meta, contains('مكية'));
+    expect(meta, isEmpty);
   });
 
   testWidgets('a page with two surahs names both and drops the designation',
       (WidgetTester tester) async {
     // Found from the data, not guessed: the first page that carries two.
-    final List<Ayah> all = await Content.instance.allAyahs();
+    // A real database call has to run outside the fake clock or the test
+    // waits on it for ever - which is why this case timed out rather than
+    // failing.
+    final List<Ayah> all =
+        await tester.runAsync(() => Content.instance.allAyahs()) ??
+            const <Ayah>[];
     final Map<int, Set<int>> byPage = <int, Set<int>>{};
     for (final Ayah a in all) {
       (byPage[a.page] ??= <int>{}).add(a.surah);
@@ -136,8 +145,9 @@ void main() {
     final (String title, String meta, double h) = await header(tester, page);
     // ignore: avoid_print
     print('HEADER two-surah page $page "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
-    expect(title.split('·').length, 2);
-    expect(meta.contains('مدنية') || meta.contains('مكية'), isFalse);
+    expect(title.split('·').length, 2,
+        reason: 'a page that carries two surahs names both');
+    expect(meta, isEmpty);
   });
 
   testWidgets('at 2.0 the page keeps at least 40% of the viewport',

@@ -229,6 +229,10 @@ class HelpPage extends StatelessWidget {
     final TextTheme t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
+      // Same rule as the reader and the counter: a field written in a dialog
+      // over this screen must not resize the screen behind it. The dialog
+      // carries its own inset.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(title: Text(Tr.t('المساعدة والأسئلة الشائعة'))),
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s6),

@@ -150,13 +150,22 @@ void main() {
         ),
       );
       await settle(tester, 1200);
-      await tester.tapAt(tester.getCenter(find.byType(ReaderChrome)));
-      await tester.pumpAndSettle();
-      await settle(tester, 400);
+      // The bars are up from the first frame: the reader opens with them on
+      // every page (the owner's rule of 29 December, «لازم الشريط يبقى واحد في
+      // كل صفحات المصحف»), so there is nothing to tap to bring them up. This
+      // test used to tap the page and expect the bars to appear, which was the
+      // behaviour before that rule, and the tap it made was the one that put
+      // them away.
       expect(
         tester.state<ReaderChromeState>(find.byType(ReaderChrome)).visible,
         isTrue,
+        reason: 'the bars are on screen when the reader opens',
       );
+      // The backing is measured from the page's own line edges, which arrive
+      // on a post-frame callback after the text is laid out. Give it that
+      // frame before the numbers are read, or the backing is measured at zero
+      // for the only reason that nothing has measured the lines yet.
+      await settle(tester, 800);
 
       // The bar's own bottom, then what the backing adds below it.
       final double barBottom = tester.getRect(find.byType(AppBar)).bottom;

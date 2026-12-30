@@ -26,6 +26,10 @@ class HifzPage extends StatelessWidget {
     final p = context.midad;
     final s = Settings.instance;
     return Scaffold(
+      // Same rule as the reader and the counter: a field written in a dialog
+      // over this screen must not resize the screen behind it. The dialog
+      // carries its own inset.
+      resizeToAvoidBottomInset: false,
       appBar: AppBar(
         title: Text(Tr.t('الحفظ والمراجعة')),
       ),
