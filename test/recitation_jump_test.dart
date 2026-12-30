@@ -204,7 +204,7 @@ void main() {
     // The page index is built when the reader opens, so it is opened once to
     // load it before the page is asked for.
     await openReader(tester, page: 1);
-    await tester.pumpAndSettle();
+    await settle(tester, 900);
     final int page = MushafLayout.instance.pageOfAyah(6, 1);
     expect(page, greaterThan(1),
         reason: 'the test only proves a jump if al-Anam is not page 1');
@@ -229,9 +229,18 @@ void main() {
       ],
     );
     AudioService.instance.debugSetPlaying(true);
-    await AudioService.instance.seekToAyah(0);
+    // The position, not seekToAyah: seek waits on the player, and a test has
+    // no player to answer. Position zero falls inside ayah 0's own window -
+    // the basmala - which is exactly the state the real flow reaches.
+    AudioService.instance.debugPosition(Duration.zero);
+    // Fixed pumps, not pumpAndSettle: the compact player's own ticker never
+    // comes to rest, so pumpAndSettle waits for a frame that never arrives
+    // (the builder timed out on this test). Three pumps carry the page move
+    // and the highlight through.
     await settle(tester, 600);
-    await tester.pumpAndSettle();
+    for (int i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 400));
+    }
 
     final PageController controller =
         tester.widget<PageView>(find.byType(PageView)).controller!;
