@@ -1503,51 +1503,67 @@ class CardDrift extends StatelessWidget {
       );
 }
 
-/// The light that drifts across the card, as bands of light that never start
-/// or stop.
+/// The light that drifts across the card, as a pattern that repeats.
 ///
 /// What was here was one band whose gradient was translated by a whole axis
 /// per lap: at the end of the six seconds it was past the bottom-right corner
 /// and the next frame put it back above the top-left, so the card's light
-/// jumped home and the movement read as stopping and starting again (owner, 30
-/// December: «الخلفية المتحركة بداخل الكارت بتتوقف وتبدأ من الأول»). Measured
-/// on the shipped build: the card's mean brightness fell from 84 to 75 over a
-/// lap and jumped straight back to 84.
+/// jumped home (measured on the shipped build: the card's mean brightness fell
+/// from 84 to 75 over a lap and jumped straight back to 84).
 ///
-/// Now there are three bands, evenly spaced and all driven by the same phase,
-/// so what is on screen at the end of a lap is exactly what was there at its
-/// start. One band leaves while the next is already crossing: the light is
-/// always moving and there is no seam to see.
+/// The first attempt at a fix spread three bands evenly and lost the movement
+/// altogether - the card was evenly lit and nothing appeared to move, which the
+/// owner rejected in his own words: «هنا مش باين أي حاجة خالص، ولا باين إن في
+/// أي حاجة متحركة أصلاً».
+///
+/// What it is now is the pattern the fix should have been: two bands, each a
+/// narrow soft stripe, spaced half a period apart, and the pair travels exactly
+/// one period per lap. The card at the end of a lap is the card at its start,
+/// to the pixel, so there is no seam to jump; and because the stripes are
+/// narrow and apart there are always one or two of them crossing the card, so
+/// the eye sees light moving.
 class _DriftPainter extends CustomPainter {
   const _DriftPainter({required this.flow});
   final double flow;
 
-  /// How many bands share the card. Three keeps light on it at every moment
-  /// without the card looking striped.
-  static const int _bands = 3;
+  /// Bands in the pattern. Two: one crossing while the other is on its way in,
+  /// with dark card between them, so the movement is visible as movement.
+  static const int _bands = 2;
+
 
   @override
   void paint(Canvas canvas, Size size) {
-    final Rect box = Offset.zero & size;
+    // A band is a stripe with its own soft gradient, and the stripe is what
+    // moves. The shader is built on the stripe's own rectangle, so there is no
+    // part of the card where the gradient has run out and clamped: that is what
+    // drew a hard edge on the first two attempts at this.
     for (int i = 0; i < _bands; i++) {
       final double t = (flow + i / _bands) % 1.0;
-      // The band runs on the card's own diagonal. It enters above the top-left
-      // corner and leaves past the bottom-right, so its two ends are outside
-      // the card at both ends of its travel and only its soft middle shows.
-      final double at = -1.9 + 3.8 * t;
-      canvas.drawRect(
-        box,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment(at, -1),
-            end: Alignment(at + 1.15, 1.35),
-            colors: <Color>[
-              Colors.white.withValues(alpha: 0.0),
-              Colors.white.withValues(alpha: 0.05),
-              Colors.white.withValues(alpha: 0.0),
-            ],
-          ).createShader(box),
+      // One period of travel per lap: from fully off the left edge to fully off
+      // the right, so the pair is identical at the start and the end of a lap.
+      final double cx = (-1.3 + 2.6 * t) * size.width;
+      canvas.save();
+      canvas.translate(cx, size.height / 2);
+      canvas.rotate(-0.5);
+      final Rect band = Rect.fromCenter(
+        center: Offset.zero,
+        width: size.width * 0.55,
+        height: size.height * 3.2,
       );
+      canvas.drawRect(
+        band,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+            colors: <Color>[
+              Color(0x00FFFFFF),
+              Color(0x3DFFFFFF),
+              Color(0x00FFFFFF),
+            ],
+          ).createShader(band),
+      );
+      canvas.restore();
     }
   }
 
