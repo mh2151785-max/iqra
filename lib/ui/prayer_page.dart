@@ -256,8 +256,15 @@ class PrayerPage extends StatelessWidget {
                     Icon(Icons.place_outlined, size: 18, color: p.inkTertiary),
                     const SizedBox(width: IqraSpace.s3),
                     Expanded(
+                      // The method the times were actually computed with, named
+                      // from the same map the settings row and the settings
+                      // screen read. This line named the Egyptian Authority
+                      // whatever he chose (audit, 31 December).
                       child: Text(
-                        Tr.t('المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة لموقع المدينة المختارة.'),
+                        Tr.t('المواقيت محسوبة على طريقة {m} لموقع المدينة المختارة.',
+                            <String, String>{
+                              'm': Tr.t(kMethods[s.method] ?? s.method),
+                            }),
                         style: t.bodySmall?.copyWith(height: 1.6),
                       ),
                     ),

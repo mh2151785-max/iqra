@@ -8,18 +8,26 @@
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
+import '../core/version.dart';
 import '../core/strings.dart';
 import 'widgets.dart';
 
 /// One release: the version it shipped in and what changed in it.
 class ReleaseNote {
-  const ReleaseNote(this.version, this.lines);
+  const ReleaseNote(this.lines);
 
-  final String version;
+  /// What changed, newest first inside the release.
+  ///
+  /// The release's number is deliberately NOT here. It is read from the
+  /// package the build ships as ([AppVersion]), so a page headed with a
+  /// version the app does not carry is impossible rather than merely
+  /// corrected - which is what happened to 1.3.29, whose page still said
+  /// 1.3.27 because the number was typed into this list by hand (audit,
+  /// 31 December).
   final List<String> lines;
 }
 
-class WhatsNewPage extends StatelessWidget {
+class WhatsNewPage extends StatefulWidget {
   const WhatsNewPage({super.key});
 
   /// The current release only. The page answers «ما الجديد في هذا الإصدار» -
@@ -27,20 +35,40 @@ class WhatsNewPage extends StatelessWidget {
   /// read them as two releases offered side by side (30 December). The older
   /// entry stays in git history, not on the page.
   static const List<ReleaseNote> notes = <ReleaseNote>[
-    // The build this copy ships as. The number here is the only place a
-    // version is typed into the source, and a page headed with a number the
-    // package does not carry is the defect he reads first after every update
-    // (30 December).
-    ReleaseNote('1.3.30', <String>[
+    ReleaseNote(<String>[
       'يفتح المصحف على الآية التي توقفت عندها ويظل التمييز عليها، وتعرض «متابعة القراءة» في الرئيسية الآية ورقم الصفحة.',
       'تعرض بطاقة المصحف في تبويب القرآن الآية التي توقفت عندها بدل أول الصفحة.',
       'أصبحت خلفية بطاقة الصلاة محصورة داخل حدودها.',
       'أصبح عنوان تبويب الأذكار كسائر التبويبات، دون إطار حوله.',
       'أصبح سطر التاريخ في الرئيسية أوضح.',
+      'أصبح بيان حقوق النشر في صفحة المصادر على استقامة واحدة.',
+      'يمكنك حذف نسخة احتياطية صنعتها، بعد تأكيد واضح أنها تُحذف نهائيًا.',
+      'تستمر التلاوة في العمل عند الخروج من شاشة القراءة، مع زر إيقاف في الإشعار.',
+      'أصبح تقليب صفحة المصحف أسرع: الصفحة التي تقرأها تبقى حيّة، واللتان حولها تُعرضان كصورة جاهزة أثناء التقليب.',
+      'أصبحت شاشة «ابدأ ختمة» على شبكة واحدة واضحة.',
     ]),
   ];
 
   @override
+  State<WhatsNewPage> createState() => _WhatsNewPageState();
+}
+
+class _WhatsNewPageState extends State<WhatsNewPage> {
+  /// The version the app actually ships as, read from the platform. Empty
+  /// until it arrives; the page prints no number rather than a wrong one.
+  String _version = AppVersion.name;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_version.isEmpty) {
+      AppVersion.ensure().then((_) {
+        if (mounted) setState(() => _version = AppVersion.name);
+      });
+    }
+  }
+
+@override
   Widget build(BuildContext context) {
     final TextTheme t = Theme.of(context).textTheme;
     return Scaffold(
@@ -48,12 +76,13 @@ class WhatsNewPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(IqraSpace.s5),
         children: <Widget>[
-          for (final ReleaseNote n in notes) ...<Widget>[
+          for (final ReleaseNote n in WhatsNewPage.notes) ...<Widget>[
             IqraCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(n.version, style: t.labelLarge),
+                  if (_version.isNotEmpty)
+                    Text(_version, style: t.labelLarge),
                   const SizedBox(height: IqraSpace.s2),
                   for (final String line in n.lines)
                     Padding(
