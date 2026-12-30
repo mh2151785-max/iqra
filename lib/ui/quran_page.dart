@@ -1901,7 +1901,11 @@ class _HubRuleState extends State<_HubRule>
             final double band = w * 0.35;
             final double x = -band + _shimmer.value * (w + band);
             return SizedBox(
-              height: 1.2,
+              // 2.0, up from 1.2: the owner asked for a rule that is felt as a
+              // line rather than seen as a hairline (30 December: «يبقى أتخن
+              // شوية»). The travelling band stays - he corrected the reading
+              // that had it removed: «عايزه بحركة وكأن الخط يحمل».
+              height: 2.0,
               child: ClipRect(
                 child: Stack(
                   children: <Widget>[
@@ -1914,10 +1918,13 @@ class _HubRuleState extends State<_HubRule>
                       width: band,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
+                          // A calmer band: the same idea, a softer edge, so
+                          // it reads as light moving along the rule rather
+                          // than a progress bar filling.
                           gradient: LinearGradient(colors: <Color>[
-                            ink.withAlpha(60),
-                            ink.withAlpha(240),
-                            ink.withAlpha(60),
+                            ink.withAlpha(30),
+                            ink.withAlpha(200),
+                            ink.withAlpha(30),
                           ]),
                         ),
                       ),
