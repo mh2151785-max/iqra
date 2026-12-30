@@ -1,7 +1,7 @@
 // The launch screen: its words, its sequence, and the gate that shows it first.
 //
 // What is worth holding here is not how it looks - a frame does that - but that
-// the basmala is the scripture's own string, that the word is set in the face
+// the verse is the scripture's own string, that the word is set in the face
 // one letter at a time and still reads as the word, that reduced motion lands on
 // the finished screen, and that the gate hands over on the sequence's own
 // length.
@@ -11,6 +11,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+import 'package:iqra/data/content.dart';
 
 import 'package:iqra/core/settings.dart';
 import 'package:iqra/ui/splash_page.dart';
@@ -27,14 +30,21 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await Settings.instance.init();
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    await Content.instance.init();
+    // The launch screen's verse is read from the mushaf database before the
+    // first frame, so the test reads it the same way rather than expecting a
+    // string written into the screen.
+    await SplashStyle.loadVerse();
   });
 
-  testWidgets('the navy variant is navy, with the name and the basmala',
+  testWidgets('the navy variant is navy, with the name and the opening verse',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: SplashPage()));
     await tester.pump();
     expect(_ground(tester), IqraLightColors.ink);
-    expect(find.text(SplashStyle.basmala), findsOneWidget);
+    expect(find.text(SplashStyle.verse!), findsOneWidget);
     // The mark is two files now - the arch and the dot that is set into it - so
     // the dot can arrive on its own.
     expect(find.byType(Image), findsNWidgets(2));
@@ -55,13 +65,13 @@ void main() {
     await tester.pump();
     expect(_ground(tester), IqraLightColors.bg);
     expect(find.text(SplashStyle.name), findsOneWidget);
-    expect(find.text(SplashStyle.basmala), findsOneWidget);
+    expect(find.text(SplashStyle.verse!), findsOneWidget);
   });
 
-  double _basmalaOpacity(WidgetTester tester) => tester
+  double _verseOpacity(WidgetTester tester) => tester
       .widget<Opacity>(find
           .ancestor(
-            of: find.text(SplashStyle.basmala),
+            of: find.text(SplashStyle.verse!),
             matching: find.byType(Opacity),
           )
           .first)
@@ -73,17 +83,17 @@ void main() {
     await tester.pump();
     // First frame: the ground is there, the light is not, and nothing but the
     // navy has been drawn yet.
-    expect(_basmalaOpacity(tester), 0,
-        reason: 'the basmala is the last stage, not the first frame');
+    expect(_verseOpacity(tester), 0,
+        reason: 'the verse is the last stage, not the first frame');
     expect(tester.binding.hasScheduledFrame, isTrue,
         reason: 'the sequence is running');
 
-    // Just past the basmala's stage: everything is in place. The 16 ms is the
+    // Just past the verse's stage: everything is in place. The 16 ms is the
     // frame that carries the clock past its own end - a zero-length pump leaves
     // the ticker at exactly [SplashStyle.total] with the sequence still running.
     await tester.pump(SplashStyle.total);
     await tester.pump(const Duration(milliseconds: 16));
-    expect(_basmalaOpacity(tester), 1);
+    expect(_verseOpacity(tester), 1);
     expect(tester.binding.hasScheduledFrame, isFalse,
         reason: 'the sequence stops when it is done, it does not idle');
   });
@@ -95,7 +105,7 @@ void main() {
       child: MaterialApp(home: SplashPage()),
     ));
     await tester.pump();
-    expect(_basmalaOpacity(tester), 1,
+    expect(_verseOpacity(tester), 1,
         reason: 'nothing is waited for when the system asks for less motion');
     expect(tester.binding.hasScheduledFrame, isFalse,
         reason: 'and no frame is scheduled, because no clock is running');

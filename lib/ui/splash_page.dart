@@ -1,25 +1,33 @@
-// What the app shows while it opens: the mark, the name, and the basmala.
+// What the app shows while it opens: the mark, the name, and the verse the app
+// is named after.
 //
-// The owner picked the navy ground, so there is one launch screen and no
-// variant switch to keep alive.
+// The owner's decision, 30 December: the opening verse of al-Alaq, because the
+// app is named after it and it is the first revelation. He picked the sequence
+// from a rendered video and approved it frame for frame, so the timings below
+// are the ones in that video and not a fresh reading:
 //
-// The screen assembles itself over 2.1 seconds in six stages, and the stage
-// boundaries are the owner's own milliseconds rather than numbers chosen here:
-//
-//   0 ->  350   the navy is there and the radial light comes up from nothing
-// 350 ->  800   the mark settles onto the ground: 0.92 -> 1, rising, easeOutCubic,
+//   0 ->  300   the navy is there and the radial light comes up from nothing
+// 250 ->  700   the mark settles onto the ground: 0.92 -> 1, rising, easeOutCubic,
 //               at most 2% past its size and then flat
-// 800 ->  950   the dot inside the arch is set down on its own: 0.6 -> 1, a
+// 700 ->  800   the dot inside the arch is set down on its own: 0.6 -> 1, a
 //               light bounce
-// 950 -> 1400   the word: one letter every 45 ms, each rising a little as it
+// 700 ->  950   the word: one letter every 30 ms, each rising a little as it
 //               fades in, easeOut
-// 1400 -> 1700  the gold rule opens from the middle of the word outward and the
+// 900 -> 1150   the gold rule opens from the middle of the word outward and the
 //               diamond arrives in it
-// 1700 -> 2100  the basmala rises into place
+//1150 -> 1500   the verse rises into place
+//1500 -> 4000   the finished screen: the verse is readable and still, and only
+//               the field of dots keeps breathing, until it too stops at 3700
+//               so the last frame is a held still and nothing is cut mid-motion
 //
-// One controller and one builder drive all six, so a slow phone has one
-// animation to keep up with rather than six tickers racing each other, and
-// nothing here animates a blur, a shader or a font.
+// Behind it all: 130 soft white points that twinkle (opacity only, no drift),
+// and a veil over the top and bottom 30% at 58% so the edges fall into the dark
+// and the content floats in the middle. Both are the owner's, from the same
+// frame he approved.
+//
+// One controller and one builder drive all of it, so a slow phone has one
+// animation to keep up with rather than a ticker per element, and nothing here
+// animates a blur, a shader or a font.
 //
 // If the system asks for reduced motion the whole screen is laid out finished on
 // its first frame and the controller never runs. That is the same picture the
@@ -31,6 +39,7 @@ import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/settings.dart';
+import '../data/content.dart';
 import 'shell.dart';
 import 'welcome_page.dart';
 
@@ -53,11 +62,29 @@ class SplashStyle {
   /// first drawn, then set in the face - was wrong either way.
   static const String name = 'iqra';
 
-  /// The basmala exactly as the mushaf carries it, fully vocalised, copied
-  /// from the app's own Quran text (ayah 1:1 in assets/db/iqra-quran.db).
-  /// splash_test reads that row and fails if this string ever stops matching
-  /// it, so the launch screen cannot drift away from the scripture it quotes.
-  static const String basmala = 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ';
+  /// The verse the launch screen shows: the opening of al-Alaq, the first
+  /// revelation and the verse the app is named after (owner, 30 December).
+  ///
+  /// It is not typed here. [loadVerse] reads it from the app's own mushaf
+  /// database, the same rows the reader draws, so the launch screen cannot drift
+  /// away from the scripture it quotes.
+  static const int verseSurah = 96, verseAyah = 1;
+
+  /// The verse's text, once [loadVerse] has read it. Null until then, and the
+  /// screen simply shows the marks without it rather than inventing a string.
+  static String? verse;
+
+  /// Reads the verse out of the mushaf database. Awaited before the first frame
+  /// so the launch screen has its text when it starts; a failure leaves [verse]
+  /// null and costs the launch screen only that line.
+  static Future<void> loadVerse() async {
+    try {
+      final Ayah? a = await Content.instance.ayahAt(verseSurah, verseAyah);
+      verse = a?.text;
+    } catch (_) {
+      verse = null;
+    }
+  }
 
   /// The sequence as it was specified, and the length it runs at.
   ///
@@ -67,26 +94,37 @@ class SplashStyle {
   /// boundary is scaled by [total] / [spec] in [_stage] rather than retyped: the
   /// numbers stay the ones he specified, and the letter step lands on exactly
   /// 30 ms, which is the shortest he allowed.
-  static const Duration spec = Duration(milliseconds: 2100);
+  static const Duration spec = Duration(milliseconds: 4000);
   /// 1.8 s, raised from 1.4 on 28 December: he saw the installed build and the
   /// mark was gone before it had landed - the launch screen read as a flash
   /// rather than a title. 1.8 is long enough for the six stages to be seen as
   /// stages and short enough that nobody waits for it; the stages keep their
   /// own proportions because every boundary is scaled by total / spec.
-  static const Duration total = Duration(milliseconds: 1800);
+  static const Duration total = Duration(milliseconds: 4000);
 
   /// How long the screen stays before the app takes over: the sequence ends on
   /// [total] and the hand-over is the next frame, so one constant is both. It
   /// exists to cover the change from the OS's launch window to the first frame;
   /// it is not a wait for anything.
-  static const int glowFrom = 0, glowTo = 350;
-  static const int markFrom = 350, markTo = 800;
-  static const int dotFrom = 800, dotTo = 950;
-  static const int wordFrom = 950, wordTo = 1400;
-  static const int letterStep = 45;
-  static const int ruleFrom = 1400, ruleTo = 1700;
-  static const int diamondFrom = 1550, diamondTo = 1700;
-  static const int basmalaFrom = 1700, basmalaTo = 2100;
+  static const int glowFrom = 0, glowTo = 300;
+  static const int markFrom = 250, markTo = 700;
+  static const int dotFrom = 700, dotTo = 800;
+  static const int wordFrom = 700, wordTo = 950;
+  static const int letterStep = 30;
+  static const int ruleFrom = 900, ruleTo = 1150;
+  static const int diamondFrom = 1000, diamondTo = 1180;
+  static const int verseFrom = 1150, verseTo = 1500;
+
+  /// Where the field of dots stops moving: the last third of a second is a held
+  /// still, so the frame the launch screen hands over on is not a half-finished
+  /// breath.
+  static const int twinkleTo = 3700;
+
+  /// The dots and the veil, from the frame the owner approved: 130 points, and
+  /// a 58% darkening over the top and bottom 30% of the screen.
+  static const int dotCount = 130;
+  static const double veilStrength = 0.58;
+  static const double veilShare = 0.30;
 
   /// The wordmark, in the face the owner chose for it.
   ///
@@ -178,7 +216,7 @@ class _SplashPageState extends State<SplashPage>
     final Color ground = navy ? IqraLightColors.ink : IqraLightColors.bg;
     final Color gold =
         navy ? IqraPageColors.goldNight : IqraPageColors.gold(false);
-    final Color basmala = navy ? IqraDarkColors.ink : IqraLightColors.ink;
+    final Color verseInk = navy ? IqraDarkColors.ink : IqraLightColors.ink;
     // The lift behind the mark: the top of the radial the screen has always had.
     const Color lift = Color(0xFF232A4E);
 
@@ -197,8 +235,8 @@ class _SplashPageState extends State<SplashPage>
               Curves.easeInOutCubic);
           final double diamond = _stage(
               SplashStyle.diamondFrom, SplashStyle.diamondTo, Curves.easeOut);
-          final double basmalaP = _stage(
-              SplashStyle.basmalaFrom, SplashStyle.basmalaTo, Curves.easeOut);
+          final double verseP = _stage(
+              SplashStyle.verseFrom, SplashStyle.verseTo, Curves.easeOut);
 
           // The mark comes down from 0.92 and stops at 1, but not dead: it goes
           // 2% past and settles, which is what makes it read as set down rather
@@ -239,6 +277,15 @@ class _SplashPageState extends State<SplashPage>
                       ),
                     ),
                   ),
+                if (navy) ...<Widget>[
+                  CustomPaint(
+                    painter: _DotField(
+                      ms: _clock.value * SplashStyle.total.inMilliseconds,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const _Veil(),
+                ],
                 Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -360,13 +407,14 @@ class _SplashPageState extends State<SplashPage>
                       // face: the scale's top step is 23, so it is 23 and not an
                       // invented size.
                       Opacity(
-                        opacity: basmalaP,
+                        opacity: verseP,
                         child: Transform.translate(
-                          offset: Offset(0, 10 * (1 - basmalaP)),
+                          offset: Offset(0, 8 * (1 - verseP)),
                           child: Text(
-                            SplashStyle.basmala,
+                            SplashStyle.verse ?? '',
                             textDirection: TextDirection.rtl,
-                            style: IqraMushafText.xl.copyWith(color: basmala),
+                            maxLines: 1,
+                            style: IqraMushafText.xl.copyWith(color: verseInk),
                           ),
                         ),
                       ),
@@ -380,6 +428,81 @@ class _SplashPageState extends State<SplashPage>
       ),
     );
   }
+}
+
+/// The field behind everything: 130 soft white points that breathe.
+///
+/// Opacity only - a point never moves - and the breathing stops at
+/// [SplashStyle.twinkleTo] so the last frame of the sequence is a held still.
+/// The points are placed from a fixed seed, so the field is the same field on
+/// every launch and in the frame the owner approved.
+class _DotField extends CustomPainter {
+  const _DotField({required this.ms, required this.color});
+
+  final double ms;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final math.Random r = math.Random(11);
+    final double t =
+        math.min(ms, SplashStyle.twinkleTo.toDouble()) / 1000.0;
+    for (int i = 0; i < SplashStyle.dotCount; i++) {
+      final double x = r.nextDouble() * size.width;
+      final double y = r.nextDouble() * size.height;
+      final double radius = 0.8 + r.nextDouble() * 1.2;
+      final double base = 0.10 + r.nextDouble() * 0.18;
+      final double phase = r.nextDouble() * 2 * math.pi;
+      final double speed = 0.5 + r.nextDouble() * 0.7;
+      final double twinkle =
+          0.62 + 0.38 * math.sin(2 * math.pi * speed * t + phase);
+      final double a = base * twinkle;
+      canvas.drawCircle(
+        Offset(x, y),
+        radius * 2.1,
+        Paint()
+          ..color = color.withValues(alpha: a * 0.45)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.2),
+      );
+      canvas.drawCircle(Offset(x, y), radius,
+          Paint()..color = color.withValues(alpha: a));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DotField old) => old.ms != ms;
+}
+
+/// The veil over the top and bottom edges: a smooth darkening that puts the
+/// content in the middle and lets the edges fall away. Drawn as two gradients
+/// rather than one, so nothing banded has to be tuned.
+class _Veil extends StatelessWidget {
+  const _Veil();
+
+  Widget _band(BuildContext context, bool top) => Container(
+        height: MediaQuery.sizeOf(context).height * SplashStyle.veilShare,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+            end: top ? Alignment.bottomCenter : Alignment.topCenter,
+            colors: <Color>[
+              Colors.black.withValues(alpha: SplashStyle.veilStrength),
+              Colors.black.withValues(alpha: SplashStyle.veilStrength * 0.55),
+              Colors.black.withValues(alpha: 0.0),
+            ],
+            stops: const <double>[0.0, 0.45, 1.0],
+          ),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) => Column(
+        children: <Widget>[
+          _band(context, true),
+          const Spacer(),
+          _band(context, false),
+        ],
+      );
 }
 
 /// One glyph of the wordmark, with the tracking of the set word and the rise of

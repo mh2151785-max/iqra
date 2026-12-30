@@ -104,6 +104,9 @@ Future<void> main() async {
     // one request a day, off the main thread, silent on failure
     unawaited(HijriService.instance.refreshIfStale());
     await Content.instance.init();
+    // The launch screen's verse is read from the mushaf database, so it is
+    // fetched here, before the first frame, rather than typed into the screen.
+    await SplashStyle.loadVerse();
     await Bookmarks.instance.init();
     await Notes.instance.init();
     await Khatma.instance.init();
