@@ -830,7 +830,7 @@ class _LocationPageState extends State<LocationPage> {
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();
       if (!enabled) {
-        setState(() => _error = 'خدمة الموقع مغلقة في الجهاز');
+        setState(() => _error = Tr.t('خدمة الموقع مغلقة في الجهاز'));
         return;
       }
       var perm = await Geolocator.checkPermission();
@@ -839,7 +839,7 @@ class _LocationPageState extends State<LocationPage> {
       }
       if (perm == LocationPermission.denied ||
           perm == LocationPermission.deniedForever) {
-        setState(() => _error = 'الإذن مرفوض — اختر مدينتك من القائمة');
+        setState(() => _error = Tr.t('الإذن مرفوض — اختر مدينتك من القائمة'));
         return;
       }
       final pos = await Geolocator.getCurrentPosition(
@@ -851,7 +851,7 @@ class _LocationPageState extends State<LocationPage> {
       PrayerService.instance.compute();
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = 'تعذّر تحديد الموقع — اختر مدينتك من القائمة');
+      setState(() => _error = Tr.t('تعذّر تحديد الموقع — اختر مدينتك من القائمة'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -898,8 +898,8 @@ class _LocationPageState extends State<LocationPage> {
                       Text(Tr.t('موقعي الحالي'), style: t.bodyLarge),
                       Text(
                         _busy
-                            ? 'جارٍ تحديد الموقع…'
-                            : 'يُستخدم لحساب المواقيت والقبلة فقط',
+                            ? Tr.t('جارٍ تحديد الموقع…')
+                            : Tr.t('يُستخدم لحساب المواقيت والقبلة فقط'),
                         style: t.bodySmall,
                       ),
                     ],
@@ -916,7 +916,7 @@ class _LocationPageState extends State<LocationPage> {
                 style: t.bodySmall?.copyWith(color: p.warning),
               ),
             ),
-          SectionHeader('المدن'),
+          SectionHeader(Tr.t('المدن')),
           for (final c in kCities)
             Padding(
               padding: const EdgeInsets.only(bottom: IqraSpace.s2),
@@ -1018,7 +1018,7 @@ class CalculationPage extends StatelessWidget {
                       Expanded(child: Text(Tr.t(kMethods[key]!), style: t.bodyLarge)),
                       if (key == 'egyptian')
                         Text(
-                          'المعتمدة في مصر',
+                          Tr.t('المعتمدة في مصر'),
                           style: t.bodySmall?.copyWith(color: p.inkTertiary),
                         ),
                     ],
@@ -1990,7 +1990,7 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                     child: Text.rich(
                       TextSpan(
                         children: <InlineSpan>[
-                          TextSpan(text: 'القبلة ', style: t.bodySmall),
+                          TextSpan(text: Tr.t('القبلة '), style: t.bodySmall),
                           TextSpan(
                             text: degrees(
                               bearing.round(),
@@ -1998,7 +1998,7 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                             ),
                             style: tabular(t.titleLarge!),
                           ),
-                          TextSpan(text: ' من الشمال', style: t.bodySmall),
+                          TextSpan(text: Tr.t(' من الشمال'), style: t.bodySmall),
                         ],
                       ),
                     ),
@@ -2007,7 +2007,10 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                     const SizedBox(height: IqraSpace.s1),
                     Center(
                       child: Text(
-                        'الهاتف الآن على ${degrees(heading.round(), latin: s.latinDigits)} من الشمال',
+                        Tr.t('الهاتف الآن على {d} من الشمال',
+                            <String, String>{
+                              'd': degrees(heading.round(), latin: s.latinDigits),
+                            }),
                         style: t.bodySmall?.copyWith(color: p.inkSecondary),
                       ),
                     ),
@@ -2060,8 +2063,8 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                     const SizedBox(height: IqraSpace.s2),
                     Center(
                       child: Text(
-                        'حرّك الهاتف على شكل ٨ في الهواء حتى تستقر البوصلة.\n'
-                        'يختفي هذا التنبيه وحده عندما تصحّ القراءة.',
+                        Tr.t('حرّك الهاتف على شكل ٨ في الهواء حتى تستقر البوصلة.\n'
+                            'يختفي هذا التنبيه وحده عندما تصحّ القراءة.'),
                         style: t.bodySmall?.copyWith(
                           color: p.warning,
                           height: 1.6,
@@ -2111,8 +2114,12 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                           const SizedBox(width: IqraSpace.s3),
                           Expanded(
                             child: Text(
-                              'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. '
-                              'الاتجاه من الشمال هو ${degrees(bearing.round(), latin: s.latinDigits)} — استخدمه بوصلةً ثابتة.',
+                              Tr.t('لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. '
+                                  'الاتجاه من الشمال هو {d} — استخدمه بوصلةً ثابتة.',
+                                  <String, String>{
+                                    'd': degrees(bearing.round(),
+                                        latin: s.latinDigits),
+                                  }),
                               style: t.bodySmall?.copyWith(height: 1.6),
                             ),
                           ),
@@ -2764,15 +2771,18 @@ class _BatteryCard extends StatelessWidget {
 String _shortList(PrayerNotifications n) {
   final List<String> parts = <String>[];
   if (n.shortSalawat > 0) {
-    parts.add('الصلاة على النبي ${Settings.instance.n(n.shortSalawat)}');
+    parts.add(Tr.t('الصلاة على النبي {n}',
+        <String, String>{'n': Settings.instance.n(n.shortSalawat)}));
   }
   if (n.shortDaily > 0) {
-    parts.add('رسالة اليوم ${Settings.instance.n(n.shortDaily)}');
+    parts.add(Tr.t('رسالة اليوم {n}',
+        <String, String>{'n': Settings.instance.n(n.shortDaily)}));
   }
   if (n.shortPrayer > 0) {
-    parts.add('الصلاة ${Settings.instance.n(n.shortPrayer)}');
+    parts.add(Tr.t('الصلاة {n}',
+        <String, String>{'n': Settings.instance.n(n.shortPrayer)}));
   }
-  return parts.join('، ');
+  return parts.join(Tr.isEnglish ? ', ' : '، ');
 }
 
 /// The one line a person needs: is an alert coming, and the single button that

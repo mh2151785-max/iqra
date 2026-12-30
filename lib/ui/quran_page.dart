@@ -369,7 +369,7 @@ class IndexPage extends StatelessWidget {
         title: Text(Tr.t('الفهرس')),
         actions: <Widget>[
           IconButton(
-            tooltip: 'الأجزاء والأحزاب',
+            tooltip: Tr.t('الأجزاء والأحزاب'),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => const DivisionsPage())),
             icon: const Icon(Icons.grid_view_outlined, size: 22),
@@ -384,10 +384,10 @@ class IndexPage extends StatelessWidget {
           }
           final list = snap.data ?? const <Surah>[];
           if (list.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.menu_book_outlined,
-              title: 'فهرس المصحف غير متاح',
-              message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+              title: Tr.t('فهرس المصحف غير متاح'),
+              message: Tr.t('لم تُثبَّت بيانات المصحف على هذا الجهاز.'),
             );
           }
           return ListView.separated(
@@ -511,7 +511,7 @@ class _PageBoxTooSmall extends StatelessWidget {
             const SizedBox(height: IqraSpace.s4),
             OutlinedButton(
               onPressed: onOpenDisplaySettings,
-              child: const Text('إعدادات العرض'),
+              child: Text(Tr.t('إعدادات العرض')),
             ),
           ],
         ),
@@ -1107,7 +1107,7 @@ class _ReaderPageState extends State<ReaderPage> {
       await Bookmarks.instance.remove(existing.id);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('حُذفت العلامة')),
+          SnackBar(content: Text(Tr.t('حُذفت العلامة'))),
         );
       }
       return;
@@ -1119,11 +1119,11 @@ class _ReaderPageState extends State<ReaderPage> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('اسم العلامة'),
+        title: Text(Tr.t('اسم العلامة')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'اسم العلامة'),
+          decoration: InputDecoration(hintText: Tr.t('اسم العلامة')),
         ),
         actions: <Widget>[
           TextButton(
@@ -1143,7 +1143,7 @@ class _ReaderPageState extends State<ReaderPage> {
     );
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('حُفظت العلامة')),
+        SnackBar(content: Text(Tr.t('حُفظت العلامة'))),
       );
     }
   }
@@ -1185,7 +1185,7 @@ class _ReaderPageState extends State<ReaderPage> {
         }),
       if (surahs.length == 1)
         if (_surahRows[surahs.first] != null)
-          _surahRows[surahs.first]!.meccan ? 'مكية' : 'مدنية',
+          _surahRows[surahs.first]!.meccan ? Tr.t('مكية') : Tr.t('مدنية'),
       'صفحة ${ar('$_page', latin: false)}',
     ];
     return (title: title, meta: parts.join(' · '));
@@ -1340,7 +1340,7 @@ class _ReaderPageState extends State<ReaderPage> {
               Padding(
                 padding: const EdgeInsets.only(right: IqraSpace.s2h),
                 child: Tooltip(
-                  message: 'هذه الصفحة تُمرَّر عموديًا عند هذا الحجم',
+                  message: Tr.t('هذه الصفحة تُمرَّر عموديًا عند هذا الحجم'),
                   child: Icon(Icons.swap_vert,
                       size: 17, color: context.midad.inkTertiary),
                 ),
@@ -1365,7 +1365,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   ? null
                   : Bookmarks.instance.at(_ayahs.first.surah, _ayahs.first.ayah);
               return IconButton(
-                tooltip: here == null ? 'أضف علامة' : 'احذف العلامة',
+                tooltip: here == null ? Tr.t('أضف علامة') : Tr.t('احذف العلامة'),
                 onPressed: _ayahs.isEmpty ? null : () => _toggleBookmark(context),
                 icon: Icon(here == null ? Icons.bookmark_border : Icons.bookmark,
                     size: 22),
@@ -1803,13 +1803,13 @@ class _AyahPanelState extends State<AyahPanel> {
                       Expanded(
                         child: _PanelAction(
                             icon: Icons.play_circle_outline,
-                            label: 'تشغيل من هنا',
+                            label: Tr.t('تشغيل من هنا'),
                             onTap: widget.onPlay),
                       ),
                       Expanded(
                         child: _PanelAction(
                             icon: Icons.edit_note,
-                            label: 'الملاحظة',
+                            label: Tr.t('الملاحظة'),
                             onTap: widget.onNote),
                       ),
                     ],
@@ -2119,15 +2119,15 @@ class _TafsirPageState extends State<TafsirPage> {
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Text(_entry?.sourceName ?? 'لا يوجد تفسير',
+                      child: Text(_entry?.sourceName ?? Tr.t('لا يوجد تفسير'),
                           style: t.labelLarge),
                     ),
                     DropdownButton<String>(
                       value: _source,
-                      underline: const SizedBox.shrink(),
-                      items: const <DropdownMenuItem<String>>[
-                        DropdownMenuItem(value: 'mokhtasar', child: Text('المختصر')),
-                        DropdownMenuItem(value: 'saadi', child: Text('السعدي')),
+                      underline: SizedBox.shrink(),
+                      items: <DropdownMenuItem<String>>[
+                        DropdownMenuItem(value: 'mokhtasar', child: Text(Tr.t('المختصر'))),
+                        DropdownMenuItem(value: 'saadi', child: Text(Tr.t('السعدي'))),
                       ],
                       onChanged: (v) {
                         if (v == null) return;
@@ -2140,8 +2140,8 @@ class _TafsirPageState extends State<TafsirPage> {
                 if (_entry == null)
                   EmptyState(
                     icon: Icons.menu_book_outlined,
-                    title: 'لا يوجد تفسير لهذه الآية',
-                    message: 'في هذا المصدر. جرّب مصدرًا آخر.',
+                    title: Tr.t('لا يوجد تفسير لهذه الآية'),
+                    message: Tr.t('في هذا المصدر. جرّب مصدرًا آخر.'),
                     actionLabel: _source == 'mokhtasar' ? 'السعدي' : 'المختصر',
                     onAction: () {
                       setState(() => _source = _source == 'mokhtasar' ? 'saadi' : 'mokhtasar');
@@ -2206,7 +2206,7 @@ class _SearchPageState extends State<SearchPage> {
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('البحث القرآني')),
+      appBar: AppBar(title: Text(Tr.t('البحث القرآني'))),
       body: Column(
         children: <Widget>[
           Padding(
@@ -2216,8 +2216,8 @@ class _SearchPageState extends State<SearchPage> {
               autofocus: true,
               textInputAction: TextInputAction.search,
               onSubmitted: _run,
-              decoration: const InputDecoration(
-                hintText: 'ابحث عن كلمة أو عبارة',
+              decoration: InputDecoration(
+                hintText: Tr.t('ابحث عن كلمة أو عبارة'),
                 prefixIcon: Icon(Icons.search, size: 20),
               ),
             ),
@@ -2225,16 +2225,16 @@ class _SearchPageState extends State<SearchPage> {
           if (_busy) const LinearProgressIndicator(minHeight: 2),
           Expanded(
             child: _results == null
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.search,
-                    title: 'ابحث في المصحف',
-                    message: 'يتجاهل البحث التشكيل وصور الألف.',
+                    title: Tr.t('ابحث في المصحف'),
+                    message: Tr.t('يتجاهل البحث التشكيل وصور الألف.'),
                   )
                 : _results!.isEmpty
                     ? EmptyState(
                         icon: Icons.search_off,
                         title: Tr.t('لا نتائج لـ «{q}»', <String, String>{'q': _query}),
-                        message: 'جرّب كلمة أخرى أو صيغة أقصر.',
+                        message: Tr.t('جرّب كلمة أخرى أو صيغة أقصر.'),
                       )
                     : ListView.separated(
                         itemCount: _results!.length,
@@ -2370,10 +2370,10 @@ class _RecitersPageState extends State<RecitersPage> {
     return Scaffold(
       appBar: AppBar(title: Text(Tr.t('القراء'))),
       body: all.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.mic_none,
-              title: 'قائمة القراء غير محمّلة',
-              message: 'لم تُقرأ قائمة التلاوات المرفقة.',
+              title: Tr.t('قائمة القراء غير محمّلة'),
+              message: Tr.t('لم تُقرأ قائمة التلاوات المرفقة.'),
             )
           : Column(children: <Widget>[
               Padding(
@@ -2383,12 +2383,12 @@ class _RecitersPageState extends State<RecitersPage> {
                   onChanged: (String v) => setState(() => _query = v),
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
-                    hintText: 'ابحث باسم القارئ',
+                    hintText: Tr.t('ابحث باسم القارئ'),
                     prefixIcon: const Icon(Icons.search, size: 20),
                     suffixIcon: _query.isEmpty
                         ? null
                         : IconButton(
-                            tooltip: 'مسح',
+                            tooltip: Tr.t('مسح'),
                             icon: const Icon(Icons.close, size: 18),
                             onPressed: () => setState(() => _query = ''),
                           ),
@@ -2469,7 +2469,7 @@ class _RecitersPageState extends State<RecitersPage> {
                     const SizedBox(width: IqraSpace.s3),
                     Expanded(
                       child: Text(
-                        'التلاوات تُبثّ من الشبكة ولا تُحفظ على الجهاز؛ تحتاج اتصالًا للاستماع.',
+                        Tr.t('التلاوات تُبثّ من الشبكة ولا تُحفظ على الجهاز؛ تحتاج اتصالًا للاستماع.'),
                         style: t.bodySmall?.copyWith(
                             color: p.inkTertiary, height: 1.5),
                       ),
@@ -2519,10 +2519,10 @@ class BookmarksPage extends StatelessWidget {
                   children: <Widget>[
                     Icon(Icons.bookmark_border, size: 44, color: p.inkTertiary),
                     const SizedBox(height: 12),
-                    Text('لا علامات بعد', style: t.titleLarge),
+                    Text(Tr.t('لا علامات بعد'), style: t.titleLarge),
                     const SizedBox(height: 6),
                     Text(
-                      'افتح المصحف وأضف علامة من شريط الصفحة، وسمِّها كما تشاء.',
+                      Tr.t('افتح المصحف وأضف علامة من شريط الصفحة، وسمِّها كما تشاء.'),
                       textAlign: TextAlign.center,
                       style: t.bodySmall,
                     ),
@@ -2574,7 +2574,7 @@ class BookmarksPage extends StatelessWidget {
                           final name = await showDialog<String>(
                             context: context,
                             builder: (ctx) => AlertDialog(
-                              title: const Text('تعديل الاسم'),
+                              title: Text(Tr.t('تعديل الاسم')),
                               content: TextField(
                                   controller: controller, autofocus: true),
                               actions: <Widget>[
@@ -2595,8 +2595,8 @@ class BookmarksPage extends StatelessWidget {
                           await Bookmarks.instance.remove(b.id);
                         }
                       },
-                      itemBuilder: (context) => const <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(value: 'rename', child: Text('تعديل الاسم')),
+                      itemBuilder: (context) => <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(value: 'rename', child: Text(Tr.t('تعديل الاسم'))),
                         PopupMenuItem<String>(value: 'delete', child: Text('حذف')),
                       ],
                     ),
@@ -2626,7 +2626,7 @@ Future<void> showNoteEditor(BuildContext context, Ayah ayah) async {
         maxLines: 5,
         minLines: 3,
         textAlignVertical: TextAlignVertical.top,
-        decoration: const InputDecoration(hintText: 'اكتب ملاحظتك هنا'),
+        decoration: InputDecoration(hintText: Tr.t('اكتب ملاحظتك هنا')),
       ),
       actions: <Widget>[
         if (existing != null)
@@ -2679,10 +2679,10 @@ class NotesPage extends StatelessWidget {
                   children: <Widget>[
                     Icon(Icons.edit_note, size: 44, color: p.inkTertiary),
                     const SizedBox(height: 12),
-                    Text('لا ملاحظات بعد', style: t.titleLarge),
+                    Text(Tr.t('لا ملاحظات بعد'), style: t.titleLarge),
                     const SizedBox(height: 6),
                     Text(
-                      'اضغط رقم الآية في المصحف ثم «أضف ملاحظة».',
+                      Tr.t('اضغط رقم الآية في المصحف ثم «أضف ملاحظة».'),
                       textAlign: TextAlign.center,
                       style: t.bodySmall,
                     ),
@@ -2728,8 +2728,8 @@ class NotesPage extends StatelessWidget {
                           await Notes.instance.remove(n.id);
                         }
                       },
-                      itemBuilder: (context) => const <PopupMenuEntry<String>>[
-                        PopupMenuItem<String>(value: 'edit', child: Text('تعديل')),
+                      itemBuilder: (context) => <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(value: 'edit', child: Text(Tr.t('تعديل'))),
                         PopupMenuItem<String>(value: 'delete', child: Text('حذف')),
                       ],
                     ),
@@ -4062,15 +4062,15 @@ class _PageFrameState extends State<_PageFrame> {
         ? const Center(child: CircularProgressIndicator())
         : _error != null
             ? ErrorState(
-                title: 'تعذّر عرض هذه الصفحة',
-                message: 'لم تُقرأ بيانات المصحف. أعد المحاولة.',
+                title: Tr.t('تعذّر عرض هذه الصفحة'),
+                message: Tr.t('لم تُقرأ بيانات المصحف. أعد المحاولة.'),
                 onRetry: _load,
               )
             : _ayahs.isEmpty
-                ? const EmptyState(
+                ? EmptyState(
                     icon: Icons.menu_book_outlined,
-                    title: 'لا نص لهذه الصفحة',
-                    message: 'لم تُثبَّت بيانات المصحف على هذا الجهاز.',
+                    title: Tr.t('لا نص لهذه الصفحة'),
+                    message: Tr.t('لم تُثبَّت بيانات المصحف على هذا الجهاز.'),
                   )
                 : _body(context, tone);
     return Container(
@@ -4601,8 +4601,8 @@ class _SurahPickerPageState extends State<SurahPickerPage> {
                   padding: const EdgeInsets.fromLTRB(IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s3),
                   child: Text(
                     widget.recitation.highlightAvailable
-                        ? 'تلاوة مع توقيت الآيات — يُجلب توقيت كل سورة عند تشغيلها'
-                        : 'تلاوة عامة — لا تظليل آية بآية لهذا القارئ',
+                        ? Tr.t('تلاوة مع توقيت الآيات — يُجلب توقيت كل سورة عند تشغيلها')
+                        : Tr.t('تلاوة عامة — لا تظليل آية بآية لهذا القارئ'),
                     style: t.bodySmall,
                   ),
                 ),
@@ -4794,7 +4794,7 @@ class _PageSlice extends StatelessWidget {
     final TextTheme t = Theme.of(context).textTheme;
     final IqraPageTone tone = context.pageTone;
     if (empty) {
-      return Text('لم تُسجّل موضعًا بعد',
+      return Text(Tr.t('لم تُسجّل موضعًا بعد'),
           style: t.bodySmall?.copyWith(color: tone.ink));
     }
     return FutureBuilder<List<Ayah>>(
