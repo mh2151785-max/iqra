@@ -712,6 +712,19 @@ class _ReaderPageState extends State<ReaderPage> {
   /// held; anything further is released.
   final Map<int, _PagePicture> _pagePictures = <int, _PagePicture>{};
 
+  /// How many pages either side are kept as pictures. Six pages at 2x is
+  /// 780x1680 each, five megabytes apiece, thirty in all - a size a mid-range
+  /// phone carries without complaint, and enough that a run of turns never has
+  /// to make a new picture while the finger is moving.
+  static const int _kPictureReach = 3;
+
+  /// True from the moment a drag starts until it ends. Nothing is photographed
+  /// while it is set: the picture is made while he is still, never while he is
+  /// turning, so the turn never pays for it.
+  bool _turning = false;
+
+  bool _mayPhotograph() => !_turning;
+
   /// What a picture is a picture of: the same page in another size, step, tone
   /// or language is not the same picture and must not be shown.
   String get _pictureKey => <String>[
@@ -739,7 +752,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   void _releaseFarPictures() {
     final List<int> far = _pagePictures.keys
-        .where((int p) => (p - _page).abs() > 1)
+        .where((int p) => (p - _page).abs() > _kPictureReach)
         .toList(growable: false);
     for (final int p in far) {
       final _PagePicture? gone = _pagePictures.remove(p);
@@ -1702,7 +1715,13 @@ class _ReaderPageState extends State<ReaderPage> {
           return const Center(child: CircularProgressIndicator());
         }
         return Stack(children: <Widget>[
-          PageView.builder(
+          NotificationListener<ScrollNotification>(
+            onNotification: (ScrollNotification n) {
+              if (n is ScrollStartNotification) _turning = true;
+              if (n is ScrollEndNotification) _turning = false;
+              return false;
+            },
+            child: PageView.builder(
               controller: _controller,
               // The page either side is built and laid out before the hand
               // asks for it. Turning a page used to be the frame that paid for
@@ -1731,6 +1750,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   current: p == _page,
                   pictureKey: key,
                   onPicture: _storePicture,
+                  mayPhotograph: _mayPhotograph,
                   highlightSurah: _audioSurah ?? _arrivalSurah,
                   highlightAyah: _audioAyah ?? _arrivalAyah,
                   onAyahTap: _showAyahSheet,
@@ -1741,6 +1761,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   },
                 );
               },
+            ),
             ),
         ]);
         }),
@@ -4181,6 +4202,7 @@ class _PageFrame extends StatefulWidget {
     this.current = true,
     this.pictureKey = '',
     this.onPicture,
+    this.mayPhotograph,
   });
   final int page;
   final int? highlightSurah;
@@ -4197,6 +4219,10 @@ class _PageFrame extends StatefulWidget {
 
   /// Hands the page's own pixels up, to be kept for the next turn.
   final void Function(int page, ui.Image image, String key)? onPicture;
+
+  /// False while a page is being turned: the picture is made while the reader
+  /// is still, never on a frame the finger is moving in.
+  final bool Function()? mayPhotograph;
 
   /// Where each line of this page ends, in global coordinates, top to bottom.
   /// The chrome uses them to end its opaque edge in a gap between two lines
@@ -4384,8 +4410,14 @@ class _PageFrameState extends State<_PageFrame> {
   void _askForPicture() {
     if (_pictureAsked || widget.onPicture == null || widget.current) return;
     _pictureAsked = true;
-    Timer(const Duration(milliseconds: 220), () async {
-      if (!mounted) return;
+    // Long enough that a reader turning pages one after another is never
+    // photographed mid-turn: the work is only worth doing while he is still.
+    Timer(const Duration(milliseconds: 700), () async {
+      if (!mounted || widget.current) return;
+      if (widget.mayPhotograph != null && !widget.mayPhotograph!()) {
+        _pictureAsked = false;
+        return;
+      }
       final RenderObject? ro = context.findRenderObject();
       if (ro is! RenderRepaintBoundary) return;
       // A boundary that has not painted since its last change has nothing to
@@ -4400,7 +4432,11 @@ class _PageFrameState extends State<_PageFrame> {
         _pictureAsked = false;
         return;
       }
-      final ui.Image image = await ro.toImage(pixelRatio: 3.0);
+      // 2x: the picture is only ever seen while a page is moving, and the page
+      // he stops on is drawn live at full resolution. Half the pixels is half
+      // the memory and half the work, at a quality the eye cannot catch in
+      // motion.
+      final ui.Image image = await ro.toImage(pixelRatio: 2.0);
       if (!mounted) {
         image.dispose();
         return;
