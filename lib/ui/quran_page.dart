@@ -3879,6 +3879,10 @@ class _PageFrameState extends State<_PageFrame> {
   MushafPageLayout? _cachedLayout;
   String? _cachedLayoutKey;
 
+  /// The factor the page was shrunk by to fit the paper, 1 when it was not.
+  /// Reported by the audit so the shrunk pages are counted, not guessed at.
+  double _appliedScale = 1;
+
   @override
   void initState() {
     super.initState();
@@ -4093,8 +4097,10 @@ class _PageFrameState extends State<_PageFrame> {
           // 2. A short page is centred in the paper - the spare room is split
           //    above and below - and is not enlarged to fill it. The face is
           //    one value for the whole mushaf.
-          MushafPageLayout measureAt(double? lead, ShortPagePlacement where) =>
-              mushafPageLayout(
+          MushafPageLayout measureAt(double? lead, ShortPagePlacement where,
+              [double scale = 1]) {
+            if (scale == 1) {
+              return mushafPageLayout(
                 sections: sections,
                 base: base,
                 width: c.maxWidth,
@@ -4103,6 +4109,24 @@ class _PageFrameState extends State<_PageFrame> {
                 placement: where,
                 fixedPitch: lead,
               );
+            }
+            // The whole page shrinks together: the face and the pitch by the
+            // same factor, so the page keeps the print's proportions and only
+            // gets smaller. Scaling one without the other would either pack the
+            // lines or leave the words swimming in gaps.
+            final TextStyle shrunk = base.copyWith(
+              fontSize: (base.fontSize ?? faceSize) * scale,
+            );
+            return mushafPageLayout(
+              sections: _sections(context, tone, shrunk),
+              base: shrunk,
+              width: c.maxWidth,
+              height: c.maxHeight,
+              scaler: MediaQuery.textScalerOf(context),
+              placement: where,
+              fixedPitch: lead == null ? null : lead * scale,
+            );
+          }
           MushafPageLayout built = measureAt(pitch, place);
           if (built.overflow) {
             for (final double cut in <double>[0.02, 0.04, 0.06, 0.08]) {
@@ -4112,9 +4136,24 @@ class _PageFrameState extends State<_PageFrame> {
               if (!trial.overflow) break;
             }
           }
+          double scale = 1;
+          if (built.overflow) {
+            // The owner's third rule, 30 December: when a page still runs over
+            // after the leading has given all 8% it may give, shrink the whole
+            // page - face and spacing together - just enough to fit, and never
+            // by more than 8%. A page that would need more than that scrolls
+            // and is reported with its number instead of being hidden.
+            for (final double s in <double>[0.98, 0.96, 0.94, 0.92]) {
+              final MushafPageLayout trial = measureAt(pitch * s, place, s);
+              built = trial;
+              scale = s;
+              if (!trial.overflow) break;
+            }
+          }
           if (!built.overflow && built.fill < 0.9) {
             built = measureAt(pitch, ShortPagePlacement.centreAll);
           }
+          _appliedScale = scale;
           layout = built;
           _cachedLayout = layout;
           _cachedLayoutKey = layoutKey;
@@ -4128,7 +4167,8 @@ class _PageFrameState extends State<_PageFrame> {
               'over=${layout.overflow} '
               'overBy=${layout.overflowBy.toStringAsFixed(1)} '
               'lines=${layout.lines} cap=${layout.capacity} '
-              'topGap=${layout.topGap.toStringAsFixed(1)}');
+              'topGap=${layout.topGap.toStringAsFixed(1)} '
+              'scale=${_appliedScale.toStringAsFixed(2)}');
         }
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
