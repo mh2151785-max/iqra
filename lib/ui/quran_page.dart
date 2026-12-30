@@ -4227,9 +4227,13 @@ class _PageFrameState extends State<_PageFrame> {
             // of them the page's own gap. The first line used to sit against
             // the bar with no paper above it (owner, 29 December: «مفيش هامش
             // علوي للصفحة ... لازم هامش علوي زي هامش الكتاب»).
+            // The fit test lets a page absorb kPageAbsorbDp past the box, and
+            // the Column has to be given that same slack or it reports a
+            // RenderFlex overflow of exactly that amount on the densest pages
+            // at the largest size (measured: 2.0 px on 24 pages, step 4).
             padding: EdgeInsets.only(
               top: layout.topPad + IqraSpace.s6,
-              bottom: IqraSpace.s6,
+              bottom: IqraSpace.s6 - kPageAbsorbDp,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
