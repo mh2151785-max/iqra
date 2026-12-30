@@ -124,6 +124,23 @@ class BackupService {
     );
   }
 
+  /// Deletes one backup from the app's own folder, for good.
+  ///
+  /// There was no way to remove a backup he made: the row offered sharing and
+  /// restoring and nothing else, so the only way to get rid of one was to
+  /// clear the app's data (owner, 31 December).
+  Future<void> delete(String path) async {
+    final File f = File(path);
+    if (!await f.exists()) {
+      throw const BackupException('النسخة غير موجودة.');
+    }
+    try {
+      await f.delete();
+    } catch (_) {
+      throw const BackupException('تعذّر حذف النسخة.');
+    }
+  }
+
   Future<List<BackupFile>> list() async {
     final Directory d = await _dir();
     final List<BackupFile> out = <BackupFile>[];

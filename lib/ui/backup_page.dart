@@ -144,6 +144,50 @@ class _BackupPageState extends State<BackupPage> {
     }
   }
 
+  /// Deletes one backup, after asking. The wording says plainly that the file
+  /// goes for good, because there is no undo for it.
+  Future<void> _delete(BackupFile b) async {
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: Text(Tr.t('حذف النسخة')),
+        content: Text(
+          Tr.t('ستُحذف نسخة {w} من الجهاز نهائيًا، ولا يمكن استرجاعها.',
+              <String, String>{'w': _when(b.at)}),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(Tr.t('إلغاء')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(Tr.t('حذف')),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() => _busy = true);
+    try {
+      await BackupService.instance.delete(b.path);
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(Tr.t('حُذفت النسخة.'))));
+    } on BackupException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(Tr.t('تعذّر حذف النسخة.'))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _share(BackupFile b) async {
     final bool ok = await shareBackupFile(b.path);
     if (!mounted) return;
@@ -256,10 +300,26 @@ class _BackupPageState extends State<BackupPage> {
                         }),
                         style: t.bodySmall,
                       ),
-                      trailing: IconButton(
-                        tooltip: 'مشاركة النسخة',
-                        onPressed: _busy ? null : () => _share(b),
-                        icon: const Icon(Icons.ios_share, size: IqraSpace.s6),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          IconButton(
+                            tooltip: 'مشاركة النسخة',
+                            onPressed: _busy ? null : () => _share(b),
+                            icon: const Icon(Icons.ios_share,
+                                size: IqraSpace.s6),
+                          ),
+                          // A backup he made himself has to be his to remove.
+                          // The row offered sharing and restoring only, so the
+                          // one way to get rid of a backup was to clear the
+                          // app's data (owner, 31 December).
+                          IconButton(
+                            tooltip: 'حذف النسخة',
+                            onPressed: _busy ? null : () => _delete(b),
+                            icon: const Icon(Icons.delete_outline,
+                                size: IqraSpace.s6),
+                          ),
+                        ],
                       ),
                     ),
                 ],
