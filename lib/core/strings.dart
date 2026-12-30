@@ -923,6 +923,18 @@ class Tr {
     'خريطة وقت الآيات مثبّتة، ولم يُتحقَّق منها بعد مقابل طول الملف. يُتحقَّق منها تلقائيًا بعد أن يقرأ المشغّل طول التلاوة.': 'The verse timing map is installed, and it has not yet been checked against the file’s length. It is checked automatically once the player has read the recitation’s length.',
     'خريطة الوقت تغطي أول السورة فقط، فلا تظليل بعد آخر آية فيها. الصوت يعمل إلى نهاية السورة.': 'The timing map covers only the start of the surah, so there is no highlight after its last timed verse. The audio plays to the end of the surah.',
     'خرائط وقت الآيات تأتي مع التطبيق لكل قارئ معروض. شغّل تلاوة ثم عُد إلى هنا لترى حالتها.': 'The verse timing maps ship with the app for every reciter it lists. Play a recitation, then come back here to see its state.',
+    'المواقيت محسوبة على طريقة الهيئة المصرية العامة للمساحة لموقع المدينة المختارة.': 'The times are calculated by the Egyptian General Authority of Survey’s method, for the chosen city.',
+    'إعادة المحاولة': 'Try again',
+    'سيحلّ محتوى نسخة {w} محلّ ما على الجهاز الآن: الختمة والعلامات والملاحظات ونطاقات الحفظ والإعدادات.': 'The contents of the backup from {w} will replace what is on the device now: the khatma, the bookmarks, the notes, the memorisation ranges and the settings.',
+    'جهاز غير معروف': 'Unknown device',
+    'أندرويد {v} (SDK {s})': 'Android {v} (SDK {s})',
+    '(لم يكتب المستخدم وصفًا)': '(the user wrote no description)',
+    'الجهاز: {v}': 'Device: {v}',
+    'اللغة: {v}': 'Language: {v}',
+    'الشاشة: {v}': 'Screen: {v}',
+    'المظهر: {v}': 'Appearance: {v}',
+    'طريقة الحساب: {v}': 'Calculation method: {v}',
+    'المدينة: {v}': 'City: {v}',
   };
 
   /// Whether the language row is offered in More.

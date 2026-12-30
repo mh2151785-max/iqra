@@ -6,6 +6,7 @@
 // composed text on the clipboard so nothing is lost. It never pretends a
 // report was delivered.
 import 'dart:convert';
+import '../core/strings.dart';
 
 import 'dart:io' show Platform;
 
@@ -78,10 +79,10 @@ class DeviceInfo {
       manufacturer,
       model,
     ].where((String s) => s.trim().isNotEmpty).join(' ');
-    if (device.isEmpty && android.isEmpty) return 'جهاز غير معروف';
+    if (device.isEmpty && android.isEmpty) return Tr.t('جهاز غير معروف');
     return <String>[
       if (device.isNotEmpty) device,
-      if (android.isNotEmpty) 'أندرويد $android (SDK $sdk)',
+      if (android.isNotEmpty) Tr.t('أندرويد {v} (SDK {s})', <String, String>{'v': android, 's': sdk}),
     ].join(' · ');
   }
 }
@@ -122,7 +123,7 @@ String composeReport({
 }) {
   final StringBuffer b = StringBuffer();
   b.writeln(
-    userText.trim().isEmpty ? '(لم يكتب المستخدم وصفًا)' : userText.trim(),
+    userText.trim().isEmpty ? Tr.t('(لم يكتب المستخدم وصفًا)') : userText.trim(),
   );
   b.writeln();
   b.writeln('---');
@@ -132,12 +133,12 @@ String composeReport({
   // compare it with the one I name. Everything else in this body follows his
   // digit preference like every other sentence he sees.
   b.writeln('iqra ${ar(appVersion, latin: true)} (${ar(appBuild, latin: true)})');
-  b.writeln('الجهاز: ${device.oneLine}');
-  if (locale != null) b.writeln('اللغة: $locale');
-  if (screen != null) b.writeln('الشاشة: $screen');
-  if (theme != null) b.writeln('المظهر: $theme');
-  if (method != null) b.writeln('طريقة الحساب: $method');
-  if (city != null) b.writeln('المدينة: $city');
+  b.writeln(Tr.t('الجهاز: {v}', <String, String>{'v': device.oneLine}));
+  if (locale != null) b.writeln(Tr.t('اللغة: {v}', <String, String>{'v': locale}));
+  if (screen != null) b.writeln(Tr.t('الشاشة: {v}', <String, String>{'v': screen}));
+  if (theme != null) b.writeln(Tr.t('المظهر: {v}', <String, String>{'v': theme}));
+  if (method != null) b.writeln(Tr.t('طريقة الحساب: {v}', <String, String>{'v': method}));
+  if (city != null) b.writeln(Tr.t('المدينة: {v}', <String, String>{'v': city}));
   return b.toString().trimRight();
 }
 

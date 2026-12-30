@@ -104,10 +104,11 @@ class _BackupPageState extends State<BackupPage> {
     final bool? ok = await showDialog<bool>(
       context: context,
       builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('استعادة النسخة'),
+        title: Text(Tr.t('استعادة النسخة')),
         content: Text(
-          'سيحلّ محتوى نسخة ${_when(b.at)} محلّ ما على الجهاز الآن: '
-          'الختمة والعلامات والملاحظات ونطاقات الحفظ والإعدادات.',
+          Tr.t('سيحلّ محتوى نسخة {w} محلّ ما على الجهاز الآن: '
+              'الختمة والعلامات والملاحظات ونطاقات الحفظ والإعدادات.',
+              <String, String>{'w': _when(b.at)}),
         ),
         actions: <Widget>[
           TextButton(

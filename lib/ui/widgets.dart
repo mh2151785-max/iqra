@@ -247,7 +247,7 @@ class ErrorState extends StatelessWidget {
             ),
             if (onRetry != null) ...<Widget>[
               const SizedBox(height: IqraSpace.s5),
-              OutlinedButton(onPressed: onRetry, child: Text(retryLabel)),
+              OutlinedButton(onPressed: onRetry, child: Text(Tr.t(retryLabel))),
             ],
           ],
         ),
