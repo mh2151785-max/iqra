@@ -158,7 +158,12 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                   const SizedBox(height: IqraSpace.s4),
                   // A slice of the page he stopped on, in the face the page
                   // itself is set in.
-                  _PageSlice(page: s.lastPage, empty: s.lastSurah == null),
+                  _PageSlice(
+                    page: s.lastPage,
+                    surah: s.lastSurah,
+                    ayah: s.lastAyah,
+                    empty: s.lastSurah == null,
+                  ),
                   const SizedBox(height: IqraSpace.s3),
                   Row(
                     children: <Widget>[
@@ -5077,8 +5082,20 @@ class SurahBand extends StatelessWidget {
 /// It is the card's whole point: a page number is a fact, two lines of the page
 /// are the thing he was reading.
 class _PageSlice extends StatelessWidget {
-  const _PageSlice({required this.page, required this.empty});
+  const _PageSlice({
+    required this.page,
+    required this.surah,
+    required this.ayah,
+    required this.empty,
+  });
   final int page;
+
+  /// The verse he stopped at. The slice begins there, not at the top of the
+  /// page: a card that previews the page from its first line shows him a verse
+  /// he has already read, and the one he is coming back to is somewhere below,
+  /// out of the two lines the card has (owner, 31 December).
+  final int? surah;
+  final int? ayah;
   final bool empty;
 
   /// About 5% of the card's own width, measured off the shipped card's frame on
@@ -5150,7 +5167,18 @@ class _PageSlice extends StatelessWidget {
             // two lines, found by halving. A word cut in half in scripture
             // reads as a mistake, so the slice ends where a word ends even if
             // that leaves room on the line.
+            // Where he stopped inside the page. A page that does not hold the
+            // stored verse - a stale position, or a page read from the print's
+            // own division - falls back to the top of the page rather than
+            // showing nothing.
+            int start = 0;
+            if (surah != null && ayah != null) {
+              final int at = rows.indexWhere(
+                  (Ayah a) => a.surah == surah && a.ayah == ayah);
+              if (at > 0) start = at;
+            }
             final List<String> words = rows
+                .skip(start)
                 .take(4)
                 .map((Ayah a) => a.text)
                 .join(' ')
