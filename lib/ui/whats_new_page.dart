@@ -31,11 +31,8 @@ class WhatsNewPage extends StatelessWidget {
     // the number here is the only place a version is typed into the source.
     // A page headed with a number the package does not carry is the defect he
     // reads first after every update (30 December).
-    ReleaseNote('1.3.25', <String>[
-      'فحص التحديثات بقى أصدق: لو الفحص ما تمّش، التطبيق يقولك إن الفحص تعذّر، ومش يقولك إنك على أحدث إصدار إلا لما يتأكد فعلًا.',
-      'بانر جديد للتحديث في الرئيسية، بلون ذهبي في الوضعين الفاتح والغامق.',
-      'صف «التحديثات» في «المزيد» بقى يوضّح الحالة: لم يُفحص بعد، جارٍ الفحص، أنت على أحدث إصدار، تعذّر الفحص، أو إصدار جديد متاح.',
-      'حلقة عدّاد الصلاة بقت لفة ضوء مستمرة أهدى، بلا بداية ولا نهاية.',
+    ReleaseNote('1.3.26', <String>[
+      'التلاوة بقت تبدأ من السورة اللي انت واقف عليها. قبل كده كانت تقرأ بسملة الفاتحة الأول وبعدين ترجع للسورة.',
     ]),
   ];
 
