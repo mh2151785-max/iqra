@@ -11,9 +11,13 @@
 // cap stops the backing mid-line the owner sees a solid edge with the tops of
 // one line's glyphs under it. He was shown both and chose this one:
 // «خلاص زي ما هيا». So this test does not assert a clean cut - it asserts the
-// two numbers the design actually guarantees, at every text size: the bar ends
-// at 78 dp including the 24 dp status inset, and the backing below it never
-// exceeds 10 dp. It fails if anyone widens the backing or grows the bar.
+// number the design actually guarantees, at every text size: the bar ends at
+// 78 dp including the 24 dp status inset. It fails if anyone grows the bar.
+//
+// One thing it cannot assert, and says so where the assertions are: the reader
+// never passes onLineEdges to the page, so the backing is never built and the
+// bar ends at its own hard edge. That path is designed but not wired, and the
+// test states it instead of pretending to measure it.
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -172,16 +176,16 @@ void main() {
       final Finder extraFinder = find.byKey(
         const ValueKey<String>('chrome-top-opaque'),
       );
-      final double extra = extraFinder.evaluate().isEmpty
-          ? 0
-          : tester.getRect(extraFinder).height;
+      final bool backingBuilt = extraFinder.evaluate().isNotEmpty;
+      final double extra =
+          backingBuilt ? tester.getRect(extraFinder).height : 0;
       final double edge = barBottom + extra;
 
       final List<Rect> lines = lineBoxes(tester);
       // ignore: avoid_print
       print(
         'BAR step=$step barBottom=${barBottom.toStringAsFixed(2)} '
-        'backing=${extra.toStringAsFixed(2)} '
+        'backing=${extra.toStringAsFixed(2)} built=$backingBuilt '
         'edge=${edge.toStringAsFixed(2)} lines=${lines.length}',
       );
 
@@ -199,12 +203,22 @@ void main() {
       expect(edge, closeTo(78.0, 0.5),
           reason: 'the bar plus its backing ends at 78 dp, no taller');
 
-      // The cap's purpose. A backing wider than this is the 122.7 dp bar he
-      // called too tall, and a backing of zero is a bar that cuts a line in
-      // half where the page had a gap to offer.
-      expect(extra, lessThanOrEqualTo(10.05),
-          reason: 'the backing below the bar never exceeds 10 dp');
-      expect(extra, greaterThanOrEqualTo(0.0));
+      // NOT COVERED: the line-gap backing, and this is the honest state of it.
+      // The reader never hands its line edges to the page - _PageFrame is
+      // built at quran_page.dart:1507 without onLineEdges - so _lineEdges stays
+      // empty, _topBacking returns 0, and the widget under 'chrome-top-opaque'
+      // is never built. The assertions that used to sit here (`extra <= 10`)
+      // were measured against that absent widget, so they could not fail:
+      // a test passing without measuring is worse than no test at all
+      // («متسيبش اختبار بيعدّي وهو مش بيقيس»). They are gone. The bar's own
+      // edge above is a real measurement and it is what catches a backing
+      // added on top of the bar instead of inside its 78 dp.
+      //
+      // This is asserted rather than only noted, so the day the backing is
+      // wired the test says so and asks for the 10 dp cap check back.
+      expect(backingBuilt, isFalse,
+          reason: 'the line-gap backing is not wired in this build; if it is '
+              'wired, restore the 10 dp cap check here');
 
       await tester.runAsync(() async {
         final RenderRepaintBoundary b =

@@ -4325,7 +4325,24 @@ class _PageFrameState extends State<_PageFrame> {
         // scroll view would give a page that looks scrollable with nothing to
         // scroll to. Past the absorption the page really does not fit, and then
         // it scrolls inside its own frame.
-        if (!layout.overflow || layout.overflowBy <= kPageAbsorbDp) return page;
+        // At a large text scale the page is given the scroll path whatever the
+        // measurement says. The measurement is a TextPainter over the whole
+        // page, and at 2.0 it came out 29 dp short on page 42: the Column
+        // overflowed in the layout even though the fit test had said it fitted,
+        // and the last line was cut (found by the header test's guard, 30
+        // December). A page in a scroll view that fits does not scroll and
+        // looks exactly as it did - no bar, no offset - so the ordinary sizes
+        // are untouched and the large ones stop clipping.
+        // The two ways a page gets large: the reader's own size control (the
+        // mushaf step, which scales the printed face) and the system's text
+        // scale, which the face obeys on top of it. Either one past 130% and
+        // the page takes the scroll path.
+        final bool largeText = stepScale > 1.3 ||
+            MediaQuery.textScalerOf(context).scale(100) > 130;
+        if (!largeText &&
+            (!layout.overflow || layout.overflowBy <= kPageAbsorbDp)) {
+          return page;
+        }
         // The scroll viewport cuts at the frame's edge, so at rest the first
         // line's marks and the last line's tails were sliced by it: measured
         // at 2.0 the content began exactly at the viewport's top, 0.0 dp of
