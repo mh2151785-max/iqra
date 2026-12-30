@@ -135,12 +135,27 @@ class _RootShellState extends State<RootShell> {
   /// A tap on the tab you are already in closes that tab's sub-screens; a tap
   /// on another tab switches, and [_onTabChanged] closes the one being left.
   void _select(int i) {
-    // A tap on the tab you are already in does nothing. It used to pop that
-    // tab back to its first route, so a tap meant to do nothing took him off
-    // the page he was reading and back to the tab's root - his words in the
-    // list: «الضغط على أيقونة التاب النشط بترجعني لآخر حاجة وقفت عليها — ده
-    // مش صح». Leaving a page is the back gesture's job, not the tab's.
-    if (RootShell.tab.value == i) return;
+    // A tap on the tab you are already in takes you back to that tab's first
+    // screen, and on its first screen it does nothing at all.
+    //
+    // This is the owner's word on 30 December, and it reverses his word of 29
+    // December, which is what the code used to follow («الضغط على أيقونة التاب
+    // النشط بترجعني لآخر حاجة وقفت عليها — ده مش صح»). The newer instruction
+    // wins: «لو دخلت جوّه تاب كذا خطوة، ودوست على نفس التاب تاني، لازم يرجعك
+    // لأول شاشة في التاب».
+    if (RootShell.tab.value == i) {
+      final NavigatorState? nav = RootShell.navKeys[i].currentState;
+      if (nav != null && nav.canPop()) {
+        nav.popUntil((Route<dynamic> r) => r.isFirst);
+        return;
+      }
+      // The mushaf reader is pushed on the root navigator, above the shell, so
+      // it is not in this tab's stack: closing the tab alone would leave the
+      // reader on screen over the tab it was opened from.
+      final NavigatorState root = Navigator.of(context, rootNavigator: true);
+      if (root.canPop()) root.popUntil((Route<dynamic> r) => r.isFirst);
+      return;
+    }
     RootShell.tab.value = i;
   }
 
