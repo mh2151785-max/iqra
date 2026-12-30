@@ -1165,10 +1165,18 @@ class _ReaderPageState extends State<ReaderPage> {
         _ready ? _headerLines(s) : (title: 'المصحف', meta: '');
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final TextTheme tt = Theme.of(context).textTheme;
+    // The bar sits on the mushaf's own paper, so it draws in the page's ink,
+    // not the app theme's: in the dark theme the icons and the surah name came
+    // out at 233,235,244 on 251,250,246 paper - a contrast of about 1:1
+    // (owner's measurement on the shipped screenshot, 30 December).
+    final Color barInk = context.pageTone.ink;
     final TextStyle titleStyle = (tt.titleLarge ?? const TextStyle())
-        .copyWith(height: 1.2);
-    final TextStyle metaStyle = (tt.bodySmall ?? const TextStyle())
-        .copyWith(height: 1.3, color: context.midad.inkSecondary);
+        .copyWith(height: 1.2, color: barInk);
+    final TextStyle metaStyle = (tt.bodySmall ?? const TextStyle()).copyWith(
+        height: 1.3,
+        // Also the page's ink, one step back: the theme's secondary colour is
+        // a lavender that vanishes on the paper in the dark theme.
+        color: barInk.withAlpha(170));
     // The bar is two lines now, so its height is measured from those lines at
     // the scale the reader is in, over the width the title slot really has.
     // Nothing is truncated: if the meta line wraps, the bar grows.
@@ -1262,6 +1270,9 @@ class _ReaderPageState extends State<ReaderPage> {
         // size, then the juz', the revelation place and the page. 44 dp was
         // the one-line bar; it is the floor here, not the height.
         toolbarHeight: toolbarH,
+        foregroundColor: barInk,
+        iconTheme: IconThemeData(color: barInk),
+        actionsIconTheme: IconThemeData(color: barInk),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
