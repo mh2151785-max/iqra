@@ -1306,6 +1306,9 @@ class _BulkModesStrip extends StatelessWidget {
       key: const ValueKey<String>('prayer-bulk-strip'),
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
+        // The sunken step, which the light theme already used and which now
+        // reads in the dark theme too: it used to be darker than the page
+        // there, so the group had no shape (owner, 31 December).
         color: p.surfaceSunken,
         borderRadius: BorderRadius.circular(IqraRadius.rCard),
       ),

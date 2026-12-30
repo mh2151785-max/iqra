@@ -79,7 +79,13 @@ abstract final class IqraDarkColors {
   static const Color bg = Color(0xFF090B12);
   static const Color bgElevated = Color(0xFF12141F);
   static const Color surface = Color(0xFF12141F);
-  static const Color surfaceSunken = Color(0xFF06080E);
+  // A well has to be seen. This was #06080E, darker than the page it sits on
+  // (#090B12), so every recessed container in the dark theme - the sound-mode
+  // strip, the dhikr wells, the switch tracks, the input fills - drew a shape
+  // the eye could not find, while the same shapes read clearly in the light
+  // theme (owner, 31 December: «في الوضع الليلي مفيش كارت ورا الاختيارات»).
+  // One step up from the page, one step down from a card's raised face.
+  static const Color surfaceSunken = Color(0xFF151A26);
   static const Color surfaceRaised = Color(0xFF191D2B);
   static const Color surfaceInverse = Color(0xFFEDEFF7);
   static const Color hairline = Color(0xFF232838);
