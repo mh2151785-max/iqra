@@ -3035,6 +3035,7 @@ MushafPageLayout mushafPageLayout({
 class MushafSection {
   MushafSection({
     required this.name,
+    required this.surah,
     required this.bismillah,
     this.meta,
     required this.spans,
@@ -3042,6 +3043,10 @@ class MushafSection {
     this.showBand = true,
   });
   final String name;
+
+  /// The surah this run belongs to, so the basmala line can be told apart from
+  /// the ayahs when the recitation is on the basmala itself.
+  final int surah;
 
   /// False when this run continues a surah that began on an earlier page: the
   /// band and the basmala are drawn once, at the surah's first ayah.
@@ -3243,6 +3248,7 @@ List<MushafSection> mushafSections({
       // drawn only where the surah's own first ayah sits.
       showBand: begins,
       name: surahName(entry.key),
+      surah: entry.key,
       meta: surahMeta == null ? null : surahMeta(entry.key, list.first.juz),
       bismillah: bismillah,
       spans: spans,
@@ -4140,13 +4146,27 @@ class _PageFrameState extends State<_PageFrame> {
             final TextStyle bis = style.copyWith(fontSize: (style.fontSize ?? 16) - 1);
             // A plain centred line. al-Fatiha's basmala never comes through
             // here: there it is ayah 1 and is drawn in the run, in its place.
-            return Text.rich(
+            final Widget line = Text.rich(
               TextSpan(text: sec.bismillah!),
               textAlign: TextAlign.center,
               textDirection: TextDirection.rtl,
               style: bis,
               strutStyle: mushafStrut(bis),
               textHeightBehavior: const TextHeightBehavior(),
+            );
+            // The basmala is part of the recitation: the maps time it as ayah
+            // 0, and while its audio runs this is the line that is lit. Same
+            // wash as an ayah, behind the whole centred line, because the
+            // basmala is a line of its own rather than a run inside one.
+            final bool litB = widget.highlightAyah == 0 &&
+                widget.highlightSurah == sec.surah;
+            if (!litB) return line;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                color: highlightWash(context, tone),
+                borderRadius: BorderRadius.circular(IqraRadius.rSm),
+              ),
+              child: line,
             );
           }),
         ));

@@ -181,17 +181,27 @@ class TimingRepository {
       // an ayah, so position and ayah number are two different things and the
       // drift differs per recitation. A row outside the surah is dropped and
       // a repeated ayah is kept: the highlight follows the ayah number.
+      //
+      // Ayah 0 is kept, not dropped (owner's fix, 30 December): it is the
+      // basmala the file actually plays before ayah 1, and dropping it left
+      // that stretch of audio playing with nothing highlighted. It is a
+      // timing window like any other; the reader lights the basmala line for
+      // it and ayah 1 takes over when its own window starts.
       final int ayahCount = await _ayahCountOf(surah);
       final List<AyahTiming> out = <AyahTiming>[];
       for (int i = 0; i < rows.length; i++) {
         final List<dynamic> row = rows[i] as List<dynamic>;
         if (row.length < 3) continue;
         final int ayah = (row[0] as num).toInt();
-        if (ayahCount > 0 && (ayah < 1 || ayah > ayahCount)) continue;
+        if (ayah < 0 || (ayahCount > 0 && ayah > ayahCount)) continue;
         out.add(
           AyahTiming(ayah, (row[1] as num).toInt(), (row[2] as num).toInt()),
         );
       }
+      // The highlight scan walks the list in order and takes the first window
+      // that holds the position, so the list has to be in time order: a map
+      // that lists an ayah out of place would otherwise light the wrong words.
+      out.sort((AyahTiming a, AyahTiming b) => a.startMs.compareTo(b.startMs));
       if (out.isEmpty) return SurahSource(rec.urlFor(surah), null);
       _memory[key] = out;
       return SurahSource(rec.urlFor(surah), out);
@@ -235,21 +245,57 @@ class TimingRepository {
     }
   }
 
-  /// True when the timings plausibly belong to this audio file: the last ayah
-  /// must end within 2% (or 3 s) of the real duration.
+  /// True when the map plausibly belongs to this audio file.
+  ///
+  /// A map that ends BEFORE the file is a tail - a closing du'a, a silence, the
+  /// publisher's own outro - not a mismatch: the words are all in the right
+  /// place and only the last window needs stretching. The owner's fix of
+  /// 30 December: those maps used to be thrown away, so five reciter/surah
+  /// pairs played with no highlight at all and said nothing about why. Only a
+  /// map that runs meaningfully PAST the audio is wrong, because then the words
+  /// themselves are ahead of the sound.
   bool fitsAudio(List<AyahTiming> timings, Duration? duration) {
-    // A duration that is missing or zero is the player saying "I have not read
-    // the stream yet", not the file disagreeing with the map. Judging on it
-    // threw away the timings for every recitation the moment play() asked,
-    // because setUrl returns before the stream reports its length: the player
-    // reported zero, the map's last verse ends minutes in, the guard called
-    // that a mismatch, and the highlight was silently switched off.
     if (duration == null || duration == Duration.zero) return true;
-    if (timings.isEmpty) return true; // cannot judge
-    final last = timings.last.endMs / 1000.0;
+    if (timings.isEmpty) return true;
+    final last = _lastEndMs(timings) / 1000.0;
     final real = duration.inMilliseconds / 1000.0;
     final tolerance = real * 0.02 + 3;
-    return (real - last).abs() <= tolerance;
+    return last - real <= tolerance;
+  }
+
+  /// The end of the last window in the map, whichever row carries it.
+  static int _lastEndMs(List<AyahTiming> timings) {
+    int end = 0;
+    for (final AyahTiming t in timings) {
+      if (t.endMs > end) end = t.endMs;
+    }
+    return end;
+  }
+
+  /// Stretches the final window to the real length of the file.
+  ///
+  /// The tail after the last verse is part of the recitation's own file: with
+  /// the map kept, the highlight would sit on the last ayah anyway, but the
+  /// bar's own progress would stop dead at the map's end. Stretching the last
+  /// window keeps the highlight on the final ayah and the bar moving through
+  /// the tail. Only ever lengthens, and only when the file is longer than the
+  /// map.
+  List<AyahTiming> clampedToAudio(List<AyahTiming> timings, Duration duration) {
+    if (timings.isEmpty) return timings;
+    final int real = duration.inMilliseconds;
+    if (real <= 0) return timings;
+    int idx = 0;
+    for (int i = 0; i < timings.length; i++) {
+      if (timings[i].endMs > timings[idx].endMs) idx = i;
+    }
+    if (timings[idx].endMs >= real) return timings;
+    final List<AyahTiming> out = List<AyahTiming>.of(timings);
+    out[idx] = AyahTiming(
+      timings[idx].ayah,
+      timings[idx].startMs,
+      real,
+    );
+    return out;
   }
 
   void forget(Recitation rec, int surah) => _memory.remove('${rec.id}:$surah');
@@ -511,6 +557,7 @@ class AudioService extends ChangeNotifier {
         _durSub?.cancel();
         if (timings == null) return;
         if (TimingRepository.instance.fitsAudio(timings!, later)) {
+          timings = TimingRepository.instance.clampedToAudio(timings!, later);
           _timingsVerified = true;
         } else {
           TimingRepository.instance.forget(rec, surahNo);
@@ -523,6 +570,7 @@ class AudioService extends ChangeNotifier {
       return;
     }
     if (TimingRepository.instance.fitsAudio(map, d)) {
+      timings = TimingRepository.instance.clampedToAudio(map, d);
       _timingsVerified = true;
     } else {
       TimingRepository.instance.forget(rec, surahNo);
