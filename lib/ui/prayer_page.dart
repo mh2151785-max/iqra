@@ -619,18 +619,34 @@ class _PrayerRow extends StatelessWidget {
     // has no chips: the slot where the other rows put them says what its time
     // means, in the same place.
     final Widget? chips = slot == PrayerSlot.sunrise
+        // الشروق is the end of a window, not a prayer with a mode of its own,
+        // so its capsule is drawn and not offered: the same capsule in the same
+        // place at the same size, in a muted tone, with no arrow and nothing to
+        // tap. A bare word in that column left the row looking empty beside the
+        // three that carry a capsule (30 December).
         ? SizedBox(
             width: _kChipWidth * k,
-            child: Text(
-              Tr.t('لا أذان'),
-              key: ValueKey<String>('prayer-state-${slot.name}'),
-              textAlign: TextAlign.center,
-              // The same size and line box as the pill it stands in for: the
-              // table is one size in every row, whatever the row says.
-              style: t.labelSmall?.copyWith(
-                fontSize: 10,
-                fontWeight: FontWeight.w600,
-                color: p.inkTertiary,
+            height: _kChipHeight * k,
+            child: Container(
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: p.surfaceSunken,
+                borderRadius: BorderRadius.circular(_kChipHeight / 2),
+                border: Border.all(
+                  color: p.borderControl.withValues(alpha: 0.55),
+                  width: 1.4,
+                ),
+              ),
+              child: Text(
+                Tr.t('لا أذان'),
+                key: ValueKey<String>('prayer-state-${slot.name}'),
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: t.labelSmall?.copyWith(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: p.inkTertiary,
+                ),
               ),
             ),
           )
@@ -2470,35 +2486,54 @@ class _AdhanSoundsCardState extends State<AdhanSoundsCard>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
+            // The value and its arrow sit in the middle of the row's height,
+            // not at the top of it, and one size up: beside a title and a line
+            // under it they were reading as a caption stuck to the corner, and
+            // the left edge looked empty (30 December).
             Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: <Widget>[
-                Expanded(child: Text(Tr.t('صوت الأذان'), style: t.titleLarge)),
-                if (widget.collapsible)
-                  Row(
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
-                      Text(
-                        Tr.t('الأذان {n}', <String, String>{
-                          'n': names[s.adhanRecording],
-                        }),
-                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                      ),
-                      Icon(
-                        _open ? Icons.expand_less : Icons.expand_more,
-                        size: 20,
-                        color: p.inkSecondary,
-                      ),
+                      Text(Tr.t('صوت الأذان'), style: t.titleLarge),
+                      if (collapsed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: IqraSpace.s1),
+                          child: Text(
+                            Tr.t('اضغط لاختيار المؤذن أو سماعه'),
+                            style: t.bodySmall
+                                ?.copyWith(color: p.inkSecondary),
+                          ),
+                        ),
                     ],
+                  ),
+                ),
+                if (widget.collapsible)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 14),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        Text(
+                          Tr.t('الأذان {n}', <String, String>{
+                            'n': names[s.adhanRecording],
+                          }),
+                          style: t.bodyMedium?.copyWith(color: p.inkSecondary),
+                        ),
+                        const SizedBox(width: 2),
+                        Icon(
+                          _open ? Icons.expand_less : Icons.expand_more,
+                          size: 22,
+                          color: p.inkSecondary,
+                        ),
+                      ],
+                    ),
                   ),
               ],
             ),
-            if (collapsed)
-              Padding(
-                padding: const EdgeInsets.only(top: IqraSpace.s1),
-                child: Text(
-                  Tr.t('اضغط لاختيار المؤذن أو سماعه'),
-                  style: t.bodySmall?.copyWith(color: p.inkSecondary),
-                ),
-              ),
             if (!collapsed) ...<Widget>[
               const SizedBox(height: 4),
               Text(

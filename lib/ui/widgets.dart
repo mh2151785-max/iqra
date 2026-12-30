@@ -1220,6 +1220,10 @@ double harnessCardDark() {
       return 0.06;
     case '2':
       return 0.12;
+    case '3':
+      return 0.18;
+    case '4':
+      return 0.25;
   }
   return 0;
 }
