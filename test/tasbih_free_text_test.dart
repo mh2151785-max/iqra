@@ -71,10 +71,14 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(milliseconds: 100));
 
-    // Nothing opened first: the pencil is on the card's own row.
-    final Finder affordance = find.text('اكتب ذكرك');
+    // The free field lives in the picker sheet now, on the last chip. The
+    // screen's own row opens the sheet: two taps, and the field is there.
+    await tester.tap(find.text('الذكر والهدف'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    final Finder affordance = find.text('ذكر آخر…');
     expect(affordance, findsOneWidget,
-        reason: 'the free field must be reachable without opening anything');
+        reason: 'the free field must be reachable from the screen');
     await tester.tap(affordance);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
