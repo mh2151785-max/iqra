@@ -1337,9 +1337,14 @@ class _ReaderPageState extends State<ReaderPage> {
                       final AudioService a = AudioService.instance;
                       if (a.recitation != null) {
                         return MiniPlayer(
+                          // The picker is opened with the place he is reading,
+                          // so choosing a voice is one motion on this page and
+                          // not a walk back through the surah index.
                           onPickReciter: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
-                                  builder: (_) => const RecitersPage())),
+                                  builder: (_) => RecitersPage(
+                                      startSurah: _hereSurah,
+                                      startAyah: _hereAyah))),
                           onTap: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                   builder: (_) => const PlayerPage())),
@@ -1352,9 +1357,16 @@ class _ReaderPageState extends State<ReaderPage> {
                               : RecitationCatalogue.instance.all.first);
                       return ReciterBar(
                         name: saved?.name ?? '',
+                        // Stopped as well as playing: he is inside a surah and
+                        // only wants another voice, so the picker carries this
+                        // page's surah and ayah with it (owner, 30 December:
+                        // «السهم بيوديني لفهرس السور، أنا جوّه سورة وعايز أغيّر
+                        // القارئ بس»).
                         onPick: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                                builder: (_) => const RecitersPage())),
+                                builder: (_) => RecitersPage(
+                                    startSurah: _hereSurah,
+                                    startAyah: _hereAyah))),
                         onPlay: saved == null
                             ? null
                             : () => _startSavedReciter(context, saved),
@@ -1451,6 +1463,11 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
+
+  /// The surah and ayah of the page on screen: what a reciter chosen from the
+  /// bar starts from, so the picker never loses the reader's place.
+  int? get _hereSurah => _ayahs.isEmpty ? null : _ayahs.first.surah;
+  int? get _hereAyah => _ayahs.isEmpty ? null : _ayahs.first.ayah;
 
   /// Starts the stored reciter from the page on screen, so a bar that is
   /// showing a name is also a way to hear it.
