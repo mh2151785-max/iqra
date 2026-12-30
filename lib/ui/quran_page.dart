@@ -23,6 +23,7 @@ import '../data/content.dart';
 import '../data/khatma.dart';
 import '../data/notes.dart';
 import 'divisions_page.dart';
+import 'shell.dart';
 import 'hifz_page.dart';
 import 'khatma_page.dart';
 import 'mushaf_pagination.dart';
@@ -1873,31 +1874,37 @@ class _HubRule extends StatefulWidget {
 }
 
 class _HubRuleState extends State<_HubRule>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
+  /// The rule is drawn once, from the start of the line to its end, as the tab
+  /// comes in - and then it stays still.
+  ///
+  /// The owner's word, 30 December: «الخط المفروض كأنه بيتحمل أول لما تيجي تدوس
+  /// على التاب بتاعتها، فهتلاقيه مرة واحدة بيحمل من اليمين للشمال بس». What was
+  /// here before was a light band travelling along the rule three times, which
+  /// he read as a loading bar and rejected twice.
   late final AnimationController _clock = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 700),
+    duration: const Duration(milliseconds: 500),
   )..forward();
 
-  /// The shimmer's clock: a slow sweep along the rule, a few times on entry
-  /// and then still. Endless would keep a ticker running for as long as the
-  /// tab is open - and it is the one animation on this screen, so it would
-  /// also mean nothing in the app could ever settle.
-  late final AnimationController _shimmer = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2200),
-  )..repeat(count: 3);
-
   /// Whether the route this rule lives on was animating last time the
-  /// dependencies changed. A controller started while the route is covered
-  /// runs against a muted ticker and freezes wherever it was, which left the
-  /// gold hairline half drawn after coming back from a surah.
+  /// dependencies changed: a controller started while the route is covered
+  /// runs against a muted ticker and freezes wherever it was.
   bool _ticking = true;
 
   @override
   void initState() {
     super.initState();
-    QuranEntry.count.addListener(_restart);
+    QuranEntry.count.addListener(_again);
+    // The draw belongs to entering the tab, not to the app starting: the shell
+    // builds all five tabs at launch, so a controller started here ran once,
+    // invisibly, and the line was already complete the first time the owner
+    // looked at it.
+    RootShell.tab.addListener(_onTab);
+  }
+
+  void _onTab() {
+    if (RootShell.tab.value == 2) _again();
   }
 
   @override
@@ -1910,74 +1917,33 @@ class _HubRuleState extends State<_HubRule>
 
   @override
   void dispose() {
-    QuranEntry.count.removeListener(_restart);
+    QuranEntry.count.removeListener(_again);
+    RootShell.tab.removeListener(_onTab);
     _clock.dispose();
-    _shimmer.dispose();
     super.dispose();
   }
 
-  void _restart() {
-    if (!mounted) return;
+  void _again() {
+    if (!mounted || !TickerMode.of(context)) return;
     _clock.forward(from: 0);
   }
 
   @override
   Widget build(BuildContext context) {
-    // The shipped card's rule is the page's own terracotta, not the gold we
-    // had; and a light band travels along it while the card is on screen, the
-    // shimmer he pointed at in the recording («الخط ده فيه أنيميشن شكل تحميل»).
     final Color ink = Theme.of(context).brightness == Brightness.dark
         ? IqraPageColors.nightMarker
         : IqraPageColors.paperMarker;
     return AnimatedBuilder(
-      animation: Listenable.merge(<Listenable>[_clock, _shimmer]),
+      animation: _clock,
       builder: (BuildContext context, Widget? _) => FractionallySizedBox(
         key: const ValueKey<String>('hub-rule'),
+        // Right to left: the line is drawn from the start of the Arabic line,
+        // which is the right edge, towards the left.
         alignment: AlignmentDirectional.centerEnd,
-        // Full width, always. The rule used to grow from nothing as the card
-        // came in, so any still caught it at a quarter of the card and read as
-        // a short line under the header. The shipped card's rule spans the
-        // card; the travelling band is the only motion it needs.
-        widthFactor: 1,
-        child: LayoutBuilder(
-          builder: (BuildContext c, BoxConstraints box) {
-            final double w = box.maxWidth;
-            final double band = w * 0.35;
-            final double x = -band + _shimmer.value * (w + band);
-            return SizedBox(
-              // 2.0, up from 1.2: the owner asked for a rule that is felt as a
-              // line rather than seen as a hairline (30 December: «يبقى أتخن
-              // شوية»). The travelling band stays - he corrected the reading
-              // that had it removed: «عايزه بحركة وكأن الخط يحمل».
-              height: 2.0,
-              child: ClipRect(
-                child: Stack(
-                  children: <Widget>[
-                    Positioned.fill(
-                        child: ColoredBox(color: ink.withAlpha(150))),
-                    Positioned(
-                      left: x,
-                      top: 0,
-                      bottom: 0,
-                      width: band,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          // A calmer band: the same idea, a softer edge, so
-                          // it reads as light moving along the rule rather
-                          // than a progress bar filling.
-                          gradient: LinearGradient(colors: <Color>[
-                            ink.withAlpha(30),
-                            ink.withAlpha(200),
-                            ink.withAlpha(30),
-                          ]),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+        widthFactor: Curves.easeOutCubic.transform(_clock.value),
+        child: SizedBox(
+          height: 2.0,
+          child: ColoredBox(color: ink.withAlpha(170)),
         ),
       ),
     );
@@ -4116,25 +4082,40 @@ class _PageFrameState extends State<_PageFrame> {
         if (cached != null && _cachedLayoutKey == layoutKey) {
           layout = cached;
         } else {
-          layout = mushafPageLayout(
-          sections: sections,
-          base: base,
-          width: c.maxWidth,
-          height: c.maxHeight,
-          scaler: MediaQuery.textScalerOf(context),
-          placement: place,
-          // A short page fills its paper: page 1 carries seven short verses and
-          // at the print's fixed pitch it sat in the upper third with empty
-          // paper under it. Handing the layout no pitch lets it divide the box
-          // by the lines the page actually draws, so the face grows to the
-          // page. Every page that fills its box is unaffected - there the
-          // division lands on the print's own pitch anyway.
-          // Page 1 and page 2 are the two pages the print leaves short; both
-          // are fitted to the paper instead of being set at the shipped
-          // pitch. Every other page keeps that pitch, so the body of the book
-          // has one rhythm.
-          fixedPitch: widget.page == 1 ? null : pitch,
-          );
+          // Two rules the owner set on 30 December, both about fitting the
+          // paper without ever changing the face:
+          //
+          // 1. A page that runs over its box narrows its leading, never its
+          //    glyph, and never by more than 8%: the print's rhythm gives way a
+          //    little before a page is allowed to scroll. Past 8% the page
+          //    keeps the narrowest leading and scrolls, and the audit reports
+          //    it rather than hiding it.
+          // 2. A short page is centred in the paper - the spare room is split
+          //    above and below - and is not enlarged to fill it. The face is
+          //    one value for the whole mushaf.
+          MushafPageLayout measureAt(double? lead, ShortPagePlacement where) =>
+              mushafPageLayout(
+                sections: sections,
+                base: base,
+                width: c.maxWidth,
+                height: c.maxHeight,
+                scaler: MediaQuery.textScalerOf(context),
+                placement: where,
+                fixedPitch: lead,
+              );
+          MushafPageLayout built = measureAt(pitch, place);
+          if (built.overflow) {
+            for (final double cut in <double>[0.02, 0.04, 0.06, 0.08]) {
+              final MushafPageLayout trial =
+                  measureAt(pitch * (1 - cut), place);
+              built = trial;
+              if (!trial.overflow) break;
+            }
+          }
+          if (!built.overflow && built.fill < 0.9) {
+            built = measureAt(pitch, ShortPagePlacement.centreAll);
+          }
+          layout = built;
           _cachedLayout = layout;
           _cachedLayoutKey = layoutKey;
         }
@@ -4146,7 +4127,8 @@ class _PageFrameState extends State<_PageFrame> {
               'fill=${layout.fill.toStringAsFixed(3)} '
               'over=${layout.overflow} '
               'overBy=${layout.overflowBy.toStringAsFixed(1)} '
-              'lines=${layout.lines} cap=${layout.capacity}');
+              'lines=${layout.lines} cap=${layout.capacity} '
+              'topGap=${layout.topGap.toStringAsFixed(1)}');
         }
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
