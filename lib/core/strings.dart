@@ -893,6 +893,19 @@ class Tr {
     '{n} صفحة': '{n} pages',
     'ختمات أتممتها': 'Khatmas you finished',
     '{a} من {b}': '{a} of {b}',
+    '{n} تلاوة كاملة المصحف': '{n} recitations of the whole mushaf',
+    'عليك اليوم {n} صفحة · بقي {d}': 'Due today {n} pages · {d} left',
+    '{k} · {n} آية': '{k} · {n} verses',
+    'صفحة {n}': 'Page {n}',
+    'حجم خطّ الجهاز كبير جدًا على صفحة المصحف، فلا يبقى لها موضع. صغّر حجم الخط من إعدادات العرض ثم عُد إلى هنا.': 'The device’s text size is too large for the mushaf page, so no room is left for it. Reduce the text size in Display settings, then come back.',
+    'متابعة التلاوة · صفحة {n}': 'Following the recitation · page {n}',
+    'متابعة التلاوة · {s} {a} · صفحة {p}': 'Following the recitation · {s} {a} · page {p}',
+    'تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، والنص والتفسير والبحث تعمل بدونه.': 'It could not play. The recitation needs an internet connection; the text, the tafsir and the search work without one.',
+    'هذا التفسير يغطي مقطعًا من الآية {a} إلى {b}، وليس هذه الآية وحدها.': 'This tafsir covers a passage from verse {a} to verse {b}, not this verse alone.',
+    'لا قارئ بهذا الاسم. القائمة تعرض {n} قارئًا.': 'No reciter has that name. The list shows {n} reciters.',
+    'تُظلَّل الآية الجارية': 'the current verse is highlighted',
+    'ملاحظة على {s} · {n}': 'Note on {s} · {n}',
+    'الجزء {n}': 'Juz’ {n}',
   };
 
   /// Whether the language row is offered in More.

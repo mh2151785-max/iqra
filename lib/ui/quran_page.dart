@@ -267,7 +267,9 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         Text(
                           RecitationCatalogue.instance.complete.isEmpty
                               ? Tr.t('جارٍ تحميل القائمة…')
-                              : '${Settings.instance.n(RecitationCatalogue.instance.complete.length)} تلاوة كاملة المصحف',
+                              : Tr.t('{n} تلاوة كاملة المصحف', <String, String>{
+        'n': Settings.instance.n(RecitationCatalogue.instance.complete.length),
+      }),
                           style: t.bodySmall,
                         ),
                       ],
@@ -307,8 +309,14 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         Text(
                           !Khatma.instance.hasPlan
                               ? Tr.t('لم تبدأ خطة بعد — ابدأ خطة')
-                              : 'عليك اليوم ${Settings.instance.n(Khatma.instance.todayRemaining)} صفحة · '
-                                  'بقي ${dayCountPhrase(Khatma.instance.daysLeft, latin: Settings.instance.latinDigits)}',
+                              : Tr.t('عليك اليوم {n} صفحة · بقي {d}',
+                                  <String, String>{
+                                    'n': Settings.instance
+                                        .n(Khatma.instance.todayRemaining),
+                                    'd': dayCountPhrase(
+                                        Khatma.instance.daysLeft,
+                                        latin: Settings.instance.latinDigits),
+                                  }),
                           style: t.bodySmall,
                         ),
                       ],
@@ -398,11 +406,15 @@ class IndexPage extends StatelessWidget {
               return ListTile(
                 onTap: () => openReader(context, surah: s.number),
                 title: Text(s.displayName, style: t.bodyLarge),
-                subtitle: Text('${s.kindAr} · ${Settings.instance.n(s.ayahCount)} آية',
+                subtitle: Text(
+                    '${Tr.t(s.kindAr)} · ${Tr.t('{n} آية', <String, String>{'n': Settings.instance.n(s.ayahCount)})}',
                     style: t.bodySmall),
                 trailing: MushafLayout.instance.ready
                     ? Text(
-                        'صفحة ${Settings.instance.n(MushafLayout.instance.pageOfAyah(s.number, 1))}',
+                        Tr.t('صفحة {n}', <String, String>{
+                  'n': Settings.instance.n(
+                      MushafLayout.instance.pageOfAyah(s.number, 1)),
+                }),
                         style: t.bodySmall)
                     : null,
               );
@@ -503,8 +515,8 @@ class _PageBoxTooSmall extends StatelessWidget {
             Icon(Icons.text_fields, size: 28, color: p.inkTertiary),
             const SizedBox(height: IqraSpace.s4),
             Text(
-              'حجم خطّ الجهاز كبير جدًا على صفحة المصحف، فلا يبقى لها موضع. '
-              'صغّر حجم الخط من إعدادات العرض ثم عُد إلى هنا.',
+              Tr.t('حجم خطّ الجهاز كبير جدًا على صفحة المصحف، فلا يبقى لها موضع. '
+                  'صغّر حجم الخط من إعدادات العرض ثم عُد إلى هنا.'),
               textAlign: TextAlign.center,
               style: t.bodyMedium?.copyWith(height: 1.7),
             ),
@@ -888,10 +900,13 @@ class _ReaderPageState extends State<ReaderPage> {
     final int? surah = _audioSurah;
     final int? ayah = _audioAyah;
     if (surah == null || ayah == null) {
-      return 'متابعة التلاوة · صفحة $page';
+      return Tr.t('متابعة التلاوة · صفحة {n}', <String, String>{'n': page});
     }
-    return 'متابعة التلاوة · ${surahNameFor(surah)} '
-        '${Settings.instance.n(ayah)} · صفحة $page';
+    return Tr.t('متابعة التلاوة · {s} {a} · صفحة {p}', <String, String>{
+      's': Tr.t(surahNameFor(surah)),
+      'a': Settings.instance.n(ayah),
+      'p': page,
+    });
   }
 
   /// The ayah the player moved to while the page was turning, applied as soon
@@ -1186,7 +1201,7 @@ class _ReaderPageState extends State<ReaderPage> {
       if (surahs.length == 1)
         if (_surahRows[surahs.first] != null)
           _surahRows[surahs.first]!.meccan ? Tr.t('مكية') : Tr.t('مدنية'),
-      'صفحة ${ar('$_page', latin: false)}',
+      Tr.t('صفحة {n}', <String, String>{'n': ar('$_page', latin: false)}),
     ];
     return (title: title, meta: parts.join(' · '));
   }
@@ -1620,9 +1635,9 @@ class _ReaderPageState extends State<ReaderPage> {
           Settings.instance.reciterCode = rec.code;
           if (!context.mounted) return;
           if (AudioService.instance.error != null) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-              content: Text('تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، '
-                  'والنص والتفسير والبحث تعمل بدونه.'),
+            ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: Text(Tr.t('تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، '
+                  'والنص والتفسير والبحث تعمل بدونه.')),
             ));
           }
         },
@@ -1870,7 +1885,8 @@ class _PanelAction extends StatelessWidget {
 /// Shares one ayah: its text, its reference, and the app's own line.
 Future<void> shareAyah(Ayah a) async {
   final s = Settings.instance;
-  final text = '${a.text}\n\n${surahNameFor(a.surah)} · الآية ${s.n(a.ayah)}'
+  final text = '${a.text}\n\n'
+      '${Tr.t(surahNameFor(a.surah))} · ${Tr.t('الآية {n}', <String, String>{'n': s.n(a.ayah)})}'
       '\n$appShareText';
   try {
     const MethodChannel channel = MethodChannel('app.iqra/notifications');
@@ -2107,7 +2123,7 @@ class _TafsirPageState extends State<TafsirPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Text('${_names[widget.ayah.surah] ?? ''} · الآية ${s.n(widget.ayah.ayah)}',
+                      Text('${Tr.t(_names[widget.ayah.surah] ?? '')} · ${Tr.t('الآية {n}', <String, String>{'n': s.n(widget.ayah.ayah)})}',
                           style: t.labelMedium?.copyWith(color: tone.marker)),
                       const SizedBox(height: 8),
                       Text(widget.ayah.text,
@@ -2158,7 +2174,11 @@ class _TafsirPageState extends State<TafsirPage> {
                         borderRadius: BorderRadius.circular(IqraRadius.rSm),
                       ),
                       child: Text(
-                        'هذا التفسير يغطي مقطعًا من الآية ${s.n(_entry!.passageStart)} إلى ${s.n(_entry!.passageEnd)}، وليس هذه الآية وحدها.',
+                        Tr.t('هذا التفسير يغطي مقطعًا من الآية {a} إلى {b}، وليس هذه الآية وحدها.',
+                          <String, String>{
+                            'a': s.n(_entry!.passageStart),
+                            'b': s.n(_entry!.passageEnd),
+                          }),
                         style: t.bodySmall?.copyWith(height: 1.6),
                       ),
                     ),
@@ -2243,7 +2263,7 @@ class _SearchPageState extends State<SearchPage> {
                           final h = _results![i];
                           return ListTile(
                             title: Text(
-                              '${_names[h.ayah.surah] ?? ''} · الآية ${Settings.instance.n(h.ayah.ayah)}',
+                              '${Tr.t(_names[h.ayah.surah] ?? '')} · ${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(h.ayah.ayah)})}',
                               style: t.labelLarge,
                             ),
                             subtitle: Text(
@@ -2400,8 +2420,8 @@ class _RecitersPageState extends State<RecitersPage> {
                 Padding(
                   padding: const EdgeInsets.all(IqraSpace.s6),
                   child: Text(
-                    'لا قارئ بهذا الاسم. القائمة تعرض '
-                    '${Settings.instance.n(all.length)} قارئًا.',
+                    Tr.t('لا قارئ بهذا الاسم. القائمة تعرض {n} قارئًا.',
+                    <String, String>{'n': Settings.instance.n(all.length)}),
                     style: t.bodySmall,
                     textAlign: TextAlign.center,
                   ),
@@ -2442,7 +2462,7 @@ class _RecitersPageState extends State<RecitersPage> {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(r.name, style: t.bodyLarge, maxLines: 1),
                   ),
-                  subtitle: Text('${r.style} · تُظلَّل الآية الجارية',
+                  subtitle: Text('${r.style} · ${Tr.t('تُظلَّل الآية الجارية')}',
                       style: t.bodySmall),
                   trailing: Icon(
                     r.highlightAvailable ? Icons.graphic_eq : Icons.play_arrow,
@@ -2555,10 +2575,14 @@ class BookmarksPage extends StatelessWidget {
                             <String>[
                               if (!_sameSurahName(b.name, _names[b.surah] ?? ''))
                                 _names[b.surah] ?? '',
-                              'الآية ${Settings.instance.n(b.ayah)}',
+                              Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(b.ayah)}),
                               // The page is computed now: a stored page number
                               // would be a lie after a change of page box.
-                              'صفحة ${Settings.instance.n(MushafLayout.instance.ready ? MushafLayout.instance.pageOfAyah(b.surah, b.ayah) : b.page)}',
+                              Tr.t('صفحة {n}', <String, String>{
+                'n': Settings.instance.n(MushafLayout.instance.ready
+                    ? MushafLayout.instance.pageOfAyah(b.surah, b.ayah)
+                    : b.page),
+              }),
                             ].where((String s) => s.isNotEmpty).join(' · '),
                             style: t.bodySmall,
                           ),
@@ -2619,7 +2643,10 @@ Future<void> showNoteEditor(BuildContext context, Ayah ayah) async {
   final action = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('ملاحظة على ${_names[ayah.surah] ?? ''} · ${Settings.instance.n(ayah.ayah)}'),
+      title: Text(Tr.t('ملاحظة على {s} · {n}', <String, String>{
+                    's': Tr.t(_names[ayah.surah] ?? ''),
+                    'n': Settings.instance.n(ayah.ayah),
+                  })),
       content: TextField(
         controller: controller,
         autofocus: true,
@@ -2710,8 +2737,8 @@ class NotesPage extends StatelessWidget {
                           Text(n.text, style: t.bodyLarge?.copyWith(height: 1.6)),
                           const SizedBox(height: 6),
                           Text(
-                            '${_names[n.surah] ?? ''} · الآية ${Settings.instance.n(n.ayah)} · '
-                            'صفحة ${Settings.instance.n(n.page)}',
+                            '${Tr.t(_names[n.surah] ?? '')} · ${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(n.ayah)})} · '
+                            '${Tr.t('صفحة {n}', <String, String>{'n': Settings.instance.n(n.page)})}',
                             style: t.bodySmall?.copyWith(color: p.inkTertiary),
                           ),
                         ],
@@ -4500,8 +4527,8 @@ String _surahNameOf(int n) => _names[n] ?? '';
 String surahHeaderMeta(int surah, int juz) {
   final s = Settings.instance;
   final Surah? row = _surahRows[surah];
-  if (row == null) return 'الجزء ${s.n(juz)}';
-  return '${row.kindAr} · ${ayahCountPhrase(row.ayahCount, latin: s.latinDigits)} · الجزء ${s.n(juz)}';
+  if (row == null) return Tr.t('الجزء {n}', <String, String>{'n': s.n(juz)});
+  return '${Tr.t(row.kindAr)} · ${ayahCountPhrase(row.ayahCount, latin: s.latinDigits)} · ${Tr.t('الجزء {n}', <String, String>{'n': s.n(juz)})}';
 }
 
 /// The journey the owner described: القرآن ← القارئ ← السورة ← التلاوة.
@@ -4802,7 +4829,7 @@ class _PageSlice extends StatelessWidget {
       builder: (BuildContext c, AsyncSnapshot<List<Ayah>> snap) {
         final List<Ayah> rows = snap.data ?? const <Ayah>[];
         if (rows.isEmpty) {
-          return Text('صفحة ${Settings.instance.n(page)}',
+          return Text(Tr.t('صفحة {n}', <String, String>{'n': Settings.instance.n(page)}),
               style: t.bodySmall?.copyWith(color: tone.ink));
         }
         return LayoutBuilder(
