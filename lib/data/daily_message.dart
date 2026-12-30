@@ -12,6 +12,7 @@
 // adhkar database with its own reference. Nothing on the card is typed into the
 // app, so nothing on it can drift from the scripture or be invented.
 import 'prayer.dart';
+import '../core/surah_names_en.dart';
 import 'home_ayah.dart';
 import '../core/format.dart';
 import '../core/strings.dart';
@@ -239,8 +240,12 @@ String slotTitle(MessageSlot slot) => switch (slot) {
 /// separator is the reader being told two different things about one verse. The
 /// number is Arabic-Indic because it is content, in both places and in both
 /// languages, the same rule the mushaf itself follows.
-String ayahReference(String surahName, int ayah) =>
-    '${plainArabic(surahName)} · الآية ${ar('$ayah', latin: false)}';
+String ayahReference(String surahName, int ayah, {int? surah}) {
+  final String name = Tr.isEnglish && surah != null && surahNameEn(surah).isNotEmpty
+      ? surahNameEn(surah)
+      : plainArabic(surahName);
+  return '${name} · ${Tr.t('الآية {n}', <String, String>{'n': ar('$ayah', latin: false)})}';
+}
 
 /// The same letters without the marks. The surah names come from the database
 /// fully vocalised, and a reference under a headline reads as a label, not as

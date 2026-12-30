@@ -122,3 +122,8 @@ const List<String> kSurahNamesEn = <String>[
   'Al-Falaq',
   'An-Nas',
 ];
+
+/// The English name of a surah by its number, or an empty string when the
+/// number is outside the list.
+String surahNameEn(int surah) =>
+    surah >= 1 && surah <= kSurahNamesEn.length ? kSurahNamesEn[surah - 1] : '';

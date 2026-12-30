@@ -5,6 +5,7 @@
 // size is not in the set - the type is never shrunk for one verse, because a
 // smaller verse beside a larger one tells a reader the words differ in weight.
 import 'package:flutter/material.dart';
+import '../core/surah_names_en.dart';
 import '../core/strings.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
@@ -177,7 +178,9 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
         HomeAyahCache.instance.forDay(widget.now);
     if (held != null) {
       _ayah = held.ayah;
-      _surahName = held.surahName;
+      _surahName = Tr.isEnglish
+          ? surahNameEn(held.message.ayah.surah)
+          : held.surahName;
       _caption = slotTitle(held.message.slot);
       return;
     }
@@ -202,7 +205,11 @@ class _HomeAyahSectionState extends State<HomeAyahSection> {
     if (!mounted) return;
     // From the cache the content fills when it opens, not a second query: the
     // card already knows which surah it is showing.
-    final String name = a == null ? '' : Content.instance.surahNameOf(a.surah);
+    final String name = a == null
+        ? ''
+        : (Tr.isEnglish
+            ? surahNameEn(a.surah)
+            : Content.instance.surahNameOf(a.surah));
     if (!mounted) return;
     setState(() {
       _ayah = a;

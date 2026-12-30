@@ -9,6 +9,7 @@
 // they used to be a separate strip below the card, and these three variants
 // put them inside the same card in three ways (owner, 30 December).
 import 'dart:math' as math;
+import '../core/strings.dart';
 
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -273,7 +274,7 @@ class _Column extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         Text(
-          slot.ar,
+          Tr.t(slot.ar),
           maxLines: 1,
           overflow: TextOverflow.clip,
           style: t.labelSmall?.copyWith(
@@ -528,7 +529,7 @@ class DesignPreviewPage extends StatelessWidget {
               times: times,
               nextKey: next?.slot.key ?? '',
               nextAt: next?.at,
-              nextName: next == null ? '' : next.slot.ar,
+              nextName: next == null ? '' : Tr.t(next.slot.ar),
               nextLabel: next?.tomorrow == true ? 'فجر الغد' : 'الصلاة القادمة',
               progress: pr.progress(),
               ringText: fmtRemaining(

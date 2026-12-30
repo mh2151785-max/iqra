@@ -580,7 +580,7 @@ class _PrayerTimesRowState extends State<PrayerTimesRow>
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
                       Text(
-                        slot.ar,
+                        Tr.t(slot.ar),
                         maxLines: 1,
                         overflow: TextOverflow.clip,
                         style: t.labelSmall?.copyWith(
