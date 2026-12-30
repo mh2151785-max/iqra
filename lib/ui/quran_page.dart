@@ -1475,14 +1475,20 @@ class _ReaderPageState extends State<ReaderPage> {
   Future<void> _startSavedReciter(
       BuildContext context, Recitation rec) async {
     if (_ayahs.isEmpty) return;
-    final int surahNo = _ayahs.first.surah;
+    // The page's own first ayah, not the surah's: a page that opens with the
+    // tail of the previous surah used to send playback to that surah's ayah 1,
+    // so a reader on page 440 (فاطر 45, then يس) heard فاطر from its opening
+    // basmala instead of the line in front of him (owner's report, 30
+    // December). The surah is still the ayah's own surah; only the start
+    // follows the page.
+    final Ayah first = _ayahs.first;
+    final int surahNo = first.surah;
     final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(surahNo);
     if (ayahs.isEmpty) return;
-    final Ayah first = ayahs.first;
     await AudioService.instance.play(
       rec: rec,
-      surahNo: first.surah,
-      name: _surahNameOf(first.surah),
+      surahNo: surahNo,
+      name: _surahNameOf(surahNo),
       ayahCount: ayahs.length,
       startAyah: first.ayah,
     );
