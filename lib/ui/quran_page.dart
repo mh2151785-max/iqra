@@ -424,6 +424,11 @@ Future<void> openReader(BuildContext context,
 /// text stops here; the paper does not.
 const double _kReaderStripHeight = 64;
 
+/// Test hook: when set, every page frame prints the fill it measured for its
+/// own box. Off in the app; a test turns it on to audit every page of a surah
+/// at a given size without a browser in the loop.
+bool iqraPrintFill = false;
+
 /// The printed page's own side margin, as a share of the screen's width. The
 /// owner measured it on the video: the text runs from x=23 to x=517 of a 540 px
 /// frame, so 4.2% a side - the paper itself is edge to edge.
@@ -4093,6 +4098,16 @@ class _PageFrameState extends State<_PageFrame> {
           );
           _cachedLayout = layout;
           _cachedLayoutKey = layoutKey;
+        }
+        if (iqraPrintFill) {
+          // ignore: avoid_print
+          print('IQRA_FILL page=${widget.page} step=${Settings.instance.mushafStep} '
+              'box=${c.maxHeight.toStringAsFixed(1)} '
+              'needed=${layout.needed.toStringAsFixed(1)} '
+              'fill=${layout.fill.toStringAsFixed(3)} '
+              'over=${layout.overflow} '
+              'overBy=${layout.overflowBy.toStringAsFixed(1)} '
+              'lines=${layout.lines} cap=${layout.capacity}');
         }
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (layout.topGap > 0) {
