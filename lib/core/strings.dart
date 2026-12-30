@@ -371,6 +371,8 @@ class Tr {
     'مراجعة الحفظ': 'Memorisation review',
     'هل حفظت هذه الآية؟': 'Have you memorised this ayah?',
     'الصلاة على النبي': 'Salawat on the Prophet',
+    'اللهم صل على محمد وعلى آل محمد':
+        'O Allah, send blessings upon Muhammad and the family of Muhammad.',
     'من «المزيد» ثم «التنبيهات والأذان» تختار لكل صلاة نمط تنبيهها: أذان، أو هزاز، أو صامت.':
         'From «More», then «Notifications and adhan», you choose each prayer’s alert mode: adhan, vibrate, or silent.',
     'وفي الصفحة نفسها مفتاح «إظهار آية الصلاة في الإشعارات»، وقسم «الصلاة على النبي».':
@@ -603,6 +605,14 @@ class Tr {
     'داكن': 'Dark',
     'دليل المستخدم': 'User guide',
     'ذكر آخر…': 'Another dhikr…',
+    // The tasbih's dhikr names in English (owner, 30 December). The words being
+    // counted are Arabic in both languages; these are the names the chips and
+    // the line over the counter carry.
+    'سبحان الله': 'SubhanAllah',
+    'الحمد لله': 'Alhamdulillah',
+    'الله أكبر': 'Allahu Akbar',
+    'لا إله إلا الله': 'La ilaha illa Allah',
+    'أستغفر الله': 'Astaghfirullah',
     'رملي': 'Sand',
     'ستعود للمراجعة غدًا.': 'It comes back for review tomorrow.',
     'سهرتُ عليه ليالٍ، وتعبْتُ فيه، ولم أُرد به دنيا.': 'I sat up with it for nights, worked hard on it, and sought no worldly gain from it.',

@@ -1094,10 +1094,43 @@ class _TasbihPageState extends State<TasbihPage> {
                 const Spacer(flex: 2),
                 // What is being counted, in the scripture face: the words are
                 // the reason the screen exists, the number is the tally.
+                //
+                // It was described here and not drawn: the line had been taken
+                // out of the column and only its comment was left, so a chosen
+                // dhikr was saved and never seen. The owner, 30 December, with
+                // two screenshots: «اسم الذكر مش موجود خالص» and «كان المفروض إن
+                // هو يظهر فوق خالص باسم كبير كده».
+                //
                 // No dhikr means no line at all: he does not always want one,
                 // and an empty box where the words were would read as a value
                 // that failed to load. The circle stays where it is.
-
+                if (s.tasbihDhikr.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                        left: IqraSpace.s6, right: IqraSpace.s6,
+                        bottom: IqraSpace.s5),
+                    child: Text(
+                      // The presets have English names and answer in English;
+                      // his own words have no entry and are shown exactly as he
+                      // wrote them.
+                      Tr.t(s.tasbihDhikr),
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      // The scripture face draws Arabic only: the English
+                      // names came out as nothing at all, a blank line where
+                      // the dhikr should be. Arabic keeps the mushaf face, the
+                      // English names wear the interface face.
+                      style: TextStyle(
+                        fontFamily: RegExp(r'[\u0600-\u06FF]')
+                                .hasMatch(Tr.t(s.tasbihDhikr))
+                            ? IqraFonts.mushaf
+                            : IqraFonts.ui,
+                        fontSize: 27,
+                        height: 1.45,
+                        color: p.ink,
+                      ),
+                    ),
+                  ),
                 GestureDetector(
                   onTap: _tap,
                   child: AnimatedScale(
