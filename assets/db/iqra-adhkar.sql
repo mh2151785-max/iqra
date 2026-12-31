@@ -564,11 +564,19 @@ INSERT INTO "categories" VALUES('morning_evening','Morning and evening','أذك�
 --IQRA-STMT--
 INSERT INTO "categories" VALUES('prayer','Prayer','أذكار الصلاة',2,61);
 --IQRA-STMT--
-INSERT INTO "categories" VALUES('sleep','Sleep','أذكار النوم',3,20);
+INSERT INTO "categories" VALUES('sleep','Sleep and waking','أذكار النوم والاستيقاظ',3,24);
 --IQRA-STMT--
 INSERT INTO "categories" VALUES('daily','Daily','أذكار اليوم',4,120);
 --IQRA-STMT--
 INSERT INTO "categories" VALUES('duas','Duas','أدعية',5,46);
+--IQRA-STMT--
+INSERT INTO "categories" VALUES('hardship','Hardship and grief','أذكار الهم والحزن',6,6);
+--IQRA-STMT--
+INSERT INTO "categories" VALUES('travel','Travel','أذكار السفر',7,11);
+--IQRA-STMT--
+INSERT INTO "categories" VALUES('food','Food and drink','أذكار الطعام والشراب',8,11);
+--IQRA-STMT--
+INSERT INTO "categories" VALUES('home_mosque','Home and mosque','أذكار المنزل والمسجد',9,6);
 --IQRA-STMT--
 CREATE TABLE chapter_categories (
   category_slug TEXT NOT NULL REFERENCES categories(slug),
@@ -840,6 +848,58 @@ INSERT INTO "chapter_categories" VALUES('duas',119,24);
 INSERT INTO "chapter_categories" VALUES('duas',125,25);
 --IQRA-STMT--
 INSERT INTO "chapter_categories" VALUES('duas',129,26);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',68,1);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',69,2);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',70,3);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',71,4);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',72,5);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',73,6);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',74,7);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('food',76,8);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('hardship',34,1);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('hardship',35,2);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('home_mosque',10,1);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('home_mosque',11,2);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('home_mosque',12,3);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('home_mosque',13,4);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('home_mosque',14,5);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('sleep',1,5);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',95,1);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',96,2);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',97,3);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',99,4);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',100,5);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',101,6);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',102,7);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',103,8);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',104,9);
+--IQRA-STMT--
+INSERT INTO "chapter_categories" VALUES('travel',105,10);
 --IQRA-STMT--
 CREATE TABLE chapters (
   id         INTEGER PRIMARY KEY,   -- 1..132, the book's own order
@@ -1117,7 +1177,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 --IQRA-STMT--
 INSERT INTO "meta" VALUES('dataset','iqra-adhkar');
 --IQRA-STMT--
-INSERT INTO "meta" VALUES('dataset_version','2.0.3');
+INSERT INTO "meta" VALUES('dataset_version','2.1.0');
 --IQRA-STMT--
 INSERT INTO "meta" VALUES('book','حصن المسلم من أذكار الكتاب والسنة');
 --IQRA-STMT--
@@ -1169,9 +1229,11 @@ INSERT INTO "meta" VALUES('repeat_counts','{"1": 240, "3": 16, "4": 1, "7": 3, "
 --IQRA-STMT--
 INSERT INTO "meta" VALUES('morning_evening_occasions','{"both": 14, "evening": 1, "morning": 3}');
 --IQRA-STMT--
-INSERT INTO "meta" VALUES('category_counts','{"daily": 120, "duas": 46, "morning_evening": 24, "prayer": 61, "sleep": 20}');
+INSERT INTO "meta" VALUES('category_counts','{"daily": 120, "duas": 46, "food": 11, "hardship": 6, "home_mosque": 6, "morning_evening": 24, "prayer": 61, "sleep": 24, "travel": 11}');
 --IQRA-STMT--
-INSERT INTO "meta" VALUES('category_source','build/adhkar_categories.json (app-level grouping of the book''s chapters by number, not the author''s own arrangement)');
+INSERT INTO "meta" VALUES('category_source','build/adhkar_categories.json (app-level grouping of the book''s chapters by number, not the author''s own arrangement) for the five original categories. The four added in dataset_version 2.1.0 come from the review document''s own section headings, and sleep took the waking chapter; category_promotions records each one''s chapters.');
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('category_promotions','Four categories were added on 1 January 2027 from the section headings of the review document, and the sleep category took the waking chapter. hardship = chapters 34 and 35 (the review''s six adhkar of الهم والحزن: two the book prints in chapter 34, four in chapter 35); travel = chapters 95, 96, 97, 99, 100, 101, 102, 103, 104, 105 (the review''s eleven; chapter 98 دعاء دخول السوق stays in daily only); food = chapters 68, 69, 70, 71, 72, 73, 74, 76 (the review''s eleven; chapter 75 ما يقول الصائم إذا سابه أحد stays in daily only); home_mosque = chapters 10, 11, 12, 13, 14 (the review''s six); sleep = chapters 1, 28, 29, 30, 31 (chapter 1 added, so the card reads النوم والاستيقاظ). No chapter left the category it was already in, and no adhkar row was added, removed or edited: the chapters join the new categories many-to-one, so the four new categories show the same rows daily already holds, and the corpus still holds 271 adhkar. Because of that the category item_counts no longer partition the 271 - daily, sleep and the four new categories overlap by design - and categories.item_count is still the sum over the chapters each one holds.');
 --IQRA-STMT--
 INSERT INTO "meta" VALUES('morning_evening_decision','One card, not two. The book prints a single chapter, ''أذكار الصباح والمساء'' (24 adhkar; the chapter''s unvocalised opening line is kept as the chapter preamble, not counted as a dhikr). A faithful split is not possible from the text: most entries give one wording only, some print both wordings inside one entry, and the evening variants of several entries are printed as the author''s footnotes. Instead every entry carries an `occasion` field, classified one by one in build/adhkar_occasions.json from the entry''s own words and from the author''s own note bound to it, with an exact quote and a basis (reading or inference) per entry, so a screen can filter without any text being changed.');
 --IQRA-STMT--

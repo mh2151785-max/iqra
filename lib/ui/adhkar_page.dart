@@ -1,4 +1,4 @@
-// Adhkar: six sections, the dhikr cards, the tasbih.
+// Adhkar: the section cards, the dhikr cards, the tasbih.
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -52,6 +52,14 @@ class AdhkarPage extends StatelessWidget {
     'daily': (Icons.event_note_outlined, 2),
     'sleep': (Icons.bedtime_outlined, 3),
     'duas': (Icons.volunteer_activism_outlined, 4),
+    // The four sections promoted on 1 January 2027. A slug missing here still
+    // draws (the fallback below is a circle), so these are the card's face, not
+    // a requirement of the data: the categories table is what decides whether a
+    // section exists.
+    'hardship': (Icons.favorite_border, 3),
+    'travel': (Icons.flight_takeoff, 2),
+    'food': (Icons.restaurant, 4),
+    'home_mosque': (Icons.home_outlined, 1),
   };
 
   @override
