@@ -3984,7 +3984,15 @@ class AyahHighlightPainter extends CustomPainter {
     required this.start,
     required this.end,
     required this.wash,
+    this.live,
   });
+
+  /// The ayah's own boxes, read from the paragraph that is on screen. For a
+  /// selection that runs over several lines these are line-level boxes, and a
+  /// justified line the ayah fills is a full-width box: that is the mark, not
+  /// an error. The painter's own layout of the same words was a second space,
+  /// and a mark drawn in a second space lands off the words it belongs to.
+  final List<Rect>? live;
 
   final List<InlineSpan> spans;
   final List<PlaceholderDimensions> placeholders;
@@ -4044,6 +4052,18 @@ class AyahHighlightPainter extends CustomPainter {
   /// disagreement between them says nothing about the mark.
   AyahMarkLayout computeMarkLayout(Size size) {
     final Rect column = Rect.fromLTRB(-6, 0, size.width + 6, size.height);
+    final List<Rect>? boxes = live;
+    if (boxes != null && boxes.isNotEmpty) {
+      // The paper's own edges: a box that hangs past the left edge of the
+      // paragraph is cut at 0, never drawn on the sheet's edge.
+      final List<Rect> cut = <Rect>[];
+      for (final Rect b in boxes) {
+        final double l = math.max(0, b.left);
+        final double r = math.min(size.width, b.right);
+        if (r > l) cut.add(Rect.fromLTRB(l, b.top, r, b.bottom));
+      }
+      return AyahMarkLayout(cut, cut, column);
+    }
     if (size.width <= 0 || end <= start) {
       return AyahMarkLayout(const <Rect>[], const <Rect>[], column);
     }
@@ -4500,6 +4520,7 @@ class _PageFrameState extends State<_PageFrame> {
   int _litStart = -1;
   int _litEnd = -1;
   bool _litProbed = false;
+  List<Rect>? _litRects;
   double _lastFitWidth = 0;
   String? _lastSharedKey;
   void _measureRealFit(double box, void Function(int, bool)? report) {
@@ -4601,6 +4622,26 @@ class _PageFrameState extends State<_PageFrame> {
             final List<TextBox> boxes = walk.getBoxesForSelection(
                 TextSelection(baseOffset: 0, extentOffset: plain.length));
             final Set<double> tops = <double>{};
+            // The trailing short boxes are the ayah's own number: the reader
+            // needs it legible, so the wash goes under the words and the
+            // number stays on the paper.
+            final double widest = boxes.isEmpty
+                ? 0
+                : boxes.map((TextBox b) => b.right - b.left).reduce(math.max);
+            final List<Rect> marks = <Rect>[
+              for (final TextBox b in boxes)
+                if (b.right - b.left >= widest * 0.25)
+                  Rect.fromLTRB(b.left, b.top, b.right, b.bottom),
+            ];
+            if (mounted) {
+              setState(() {
+                _litRects = marks;
+                // The sections carry the painter: rebuilt, or the mark keeps
+                // the boxes it was created with.
+                _sectionsCache = null;
+                _sectionsCacheKey = null;
+              });
+            }
             for (final TextBox b in boxes) {
               tops.add(b.top);
             }
@@ -5277,6 +5318,7 @@ class _PageFrameState extends State<_PageFrame> {
                         start: sec.litStart!,
                         end: sec.litEnd ?? sec.litStart!,
                         wash: highlightWash(runContext, tone),
+                        live: _litRects,
                       ),
                       ),
                     ),
