@@ -606,24 +606,57 @@ class LaunchGate extends StatefulWidget {
   State<LaunchGate> createState() => _LaunchGateState();
 }
 
-class _LaunchGateState extends State<LaunchGate> {
+class _LaunchGateState extends State<LaunchGate> with WidgetsBindingObserver {
   late bool _welcome = !Settings.instance.welcomeSeen;
   bool _splash = true;
   Timer? _hold;
 
+  /// A real departure was seen: the app went to `paused`, which is another app
+  /// or the home screen. Coming back from that counts as a fresh open - the
+  /// splash, then home - because that is what he asked for: «اخر تاب انا دوست
+  /// عليها لما باجي افتح واخرج من التطبيق اجي افتحه تاني بيجربني عندها».
+  ///
+  /// A notification shade, a call banner or the app switcher only reach
+  /// `inactive`, and coming back from those does nothing at all: no splash, no
+  /// tab change, no movement. That distinction is the whole rule.
+  bool _departed = false;
+  bool _handling = false;
+
   @override
   void initState() {
     super.initState();
-    // The splash belongs to the process coming up and to nothing else. It used
-    // to be replayed on every resume, which meant pulling the notification
-    // shade down and back up replayed it: a resume is not a launch.
+    WidgetsBinding.instance.addObserver(this);
+    _startSplash();
+  }
+
+  void _startSplash() {
+    _hold?.cancel();
+    _splash = true;
     _hold = Timer(SplashStyle.total, () {
       if (mounted) setState(() => _splash = false);
     });
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _departed = true;
+      return;
+    }
+    if (state != AppLifecycleState.resumed) return;
+    if (!_departed || _handling) return;
+    // One return is one open: the flag is cleared before anything else, so a
+    // second resumed in the same return cannot replay it again.
+    _departed = false;
+    _handling = true;
+    RootShell.tab.value = 0;
+    if (mounted) setState(_startSplash);
+    _handling = false;
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _hold?.cancel();
     super.dispose();
   }
