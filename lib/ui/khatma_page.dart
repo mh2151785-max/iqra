@@ -245,7 +245,12 @@ class KhatmaPage extends StatelessWidget {
             Padding(
               padding: EdgeInsetsDirectional.only(bottom: IqraSpace.s5),
               child: Text(
-                _aheadBehind(k, s),
+                // What is left and when it ends, in one line. The old line
+                // read «قرأت اليوم ٢٩٢ من ٢٩٢» - a ratio of a number to itself
+                // - and a four-cell row repeated the same facts beside it.
+                '${Tr.t('بقي')} ${s.n(plan.toPage - plan.fromPage + 1 - k.pagesRead)} '
+                '${Tr.t('صفحة')} · ${Tr.t('ينتهي')} '
+                '${fmtGregorian(plan.targetDate, latin: false)}',
                 key: const ValueKey<String>('khatma-sentence'),
                 style: t.bodySmall?.copyWith(height: 1.7),
               ),
@@ -261,86 +266,6 @@ class KhatmaPage extends StatelessWidget {
                 color: IqraPageColors.gold(
                     Theme.of(context).brightness == Brightness.dark),
               ),
-            ),
-            const SizedBox(height: IqraSpace.s3),
-            // Four equal columns, each label centred over its value, one gap
-            // between neighbours and the same inset at both ends - a Wrap laid
-            // these out by width, so the centres drifted and «بقي من الأيام»
-            // crowded «ينتهي».
-            LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints c) {
-                final List<Widget> stats = <Widget>[
-                  _stat(t, Tr.t('قرأت'),
-          Tr.t('{a} من {b}', <String, String>{
-            'a': s.n(k.pagesRead),
-            'b': s.n(plan.totalPages),
-          })),
-                  _stat(t, Tr.t('بقي'),
-          Tr.t('{n} صفحة', <String, String>{'n': s.n(k.remainingPages)})),
-                  _stat(t, Tr.t('بقي من الأيام'), dayCountPhrase(k.daysLeft, latin: false)),
-                  // Non-breaking spaces: a date split across two lines reads
-                  // as damage, and «٢٠٢٧» alone on a line is not a date.
-                  _stat(
-                      t,
-                      Tr.t('ينتهي'),
-                      fmtGregorian(plan.targetDate, latin: false),
-                      whole: true),
-                ];
-                // Four equal columns when a column is wide enough for its
-                // widest content; two rows of two when it is not. Equal
-                // columns that force «صفحة» to break into «صفخ / ة» is not
-                // symmetry, it is damage.
-                final double k2 = MediaQuery.textScalerOf(context).scale(1.0);
-                final TextPainter probe = TextPainter(
-                  text: TextSpan(
-                    text: 'بقي من الأيام',
-                    style: t.bodySmall?.copyWith(
-                        fontSize: (IqraType.micro.size) * k2),
-                  ),
-                  textDirection: TextDirection.rtl,
-                  maxLines: 1,
-                )..layout();
-                final double need = probe.width + 8;
-                probe.dispose();
-                final double columnW = (c.maxWidth - 3 * IqraSpace.s2) / 4;
-                final bool twoRows = columnW < need;
-                Widget cell(int i, Widget w) => Expanded(
-                      flex: 1,
-                      child: Padding(
-                        padding: EdgeInsetsDirectional.only(
-                          start: i == 0 ? 0 : IqraSpace.s2,
-                        ),
-                        child: w,
-                      ),
-                    );
-                List<Widget> rowOf(List<int> idx) => <Widget>[
-                      for (final int i in idx) cell(i, stats[i]),
-                    ];
-                if (!twoRows) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: rowOf(<int>[0, 1, 2, 3]),
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        for (int i = 0; i < 2; i++) cell(i, stats[i]),
-                      ],
-                    ),
-                    const SizedBox(height: IqraSpace.s3),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        for (int i = 2; i < 4; i++) cell(i - 2, stats[i]),
-                      ],
-                    ),
-                  ],
-                );
-              },
             ),
             const SizedBox(height: IqraSpace.s4),
             // One button, and it opens what it names: the portion at its first
