@@ -138,7 +138,6 @@ class Settings extends ChangeNotifier {
   /// rather than making him scroll. A marker records that the mapping ran, so
   /// it never runs twice.
   static const String _kStepsMigrated = 'mushafStepsEven';
-  static const String _kStepsThree = 'mushafStepsThree';
   Future<void> _migrateMushafSteps() async {
     if (_p.getBool(_kStepsMigrated) != true) {
       final int? old = _p.getInt('mushafStep');
@@ -148,21 +147,8 @@ class Settings extends ChangeNotifier {
       }
       await _p.setBool(_kStepsMigrated, true);
     }
-    // Five steps became three (18.7 / 22.0 / 27.8). Every stored index moves to
-    // the step nearest its own size, and nobody's page shrinks: the old default
-    // (18.7) is the new small, 20 is nearest small, 22 is medium, and both 25.4
-    // and 27.8 are large.
-    if (_p.getBool(_kStepsThree) == true) return;
-    final int? oldStep = _p.getInt('mushafStep');
-    const List<int> toThree = <int>[0, 0, 1, 2, 2];
-    if (oldStep != null &&
-        oldStep >= 0 &&
-        oldStep < toThree.length &&
-        toThree[oldStep] != oldStep) {
-      await _p.setInt('mushafStep', toThree[oldStep]);
-    }
-    await _p.setBool(_kStepsThree, true);
   }
+
 
   // ---- appearance
   ThemeMode get themeMode {

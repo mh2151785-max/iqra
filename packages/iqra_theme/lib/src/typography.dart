@@ -57,11 +57,10 @@ abstract final class IqraMushafText {
 
   /// The five steps in reading order, for the size selector in the reader.
   static const List<TypeStep> steps = <TypeStep>[
-    // Three steps, not five: five were not felt. Small is the size the app
-    // already shipped as its default (18.7), so no page gets smaller; large is
-    // the largest the reader has ever offered (27.8).
     IqraMushafType.mushafFit,
+    IqraMushafType.mushafS,
     IqraMushafType.mushafM,
+    IqraMushafType.mushafL,
     IqraMushafType.mushafXL,
   ];
 

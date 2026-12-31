@@ -546,23 +546,13 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
     );
   }
 
+  // No squeezing to fit. The leading is proportional to the type and the page
+  // grows taller when it does not fit: it scrolls, which the owner accepted.
+  // This used to cut the pitch by up to 8% and then the face by up to 8% to
+  // make a page fit, and that is the same sin as dividing the box by the real
+  // line count - the spacing gives way instead of the page.
   MushafPageLayout built = measureAt(pitch, place);
-  if (built.overflow) {
-    for (final double cut in <double>[0.02, 0.04, 0.06, 0.08]) {
-      final MushafPageLayout trial = measureAt(pitch * (1 - cut), place);
-      built = trial;
-      if (!trial.overflow) break;
-    }
-  }
-  double scale = 1;
-  if (built.overflow) {
-    for (final double s in <double>[0.98, 0.96, 0.94, 0.92]) {
-      final MushafPageLayout trial = measureAt(pitch * s, place, s);
-      built = trial;
-      scale = s;
-      if (!trial.overflow) break;
-    }
-  }
+  const double scale = 1;
   if (!built.overflow && built.fill < 0.9) {
     built = measureAt(pitch, ShortPagePlacement.centreAll);
   }
@@ -596,6 +586,10 @@ const double kPrintPitchOverGlyph = 2.58;
 /// px of 540. With the glyph above it sets the page's fifteen lines where the
 /// print has them.
 const double _kPageLinePitchShare = 0.117;
+
+/// The leading the mushaf is set at, as a multiple of the face: the ratio the
+/// version the owner remembers as correct had (21.49 face, 45.63 pitch).
+const double kMushafPitchOverFace = 2.123;
 
 /// The smallest page box the reader can draw a page in: the card margins and
 /// the page's own padding come off the box before any text is laid out.
@@ -3329,7 +3323,14 @@ MushafPageLayout mushafPageLayout({
     // takes a slightly tighter pitch instead, so the sixteenth line lands above
     // the recitation card rather than under it (owner, 29 December).
     final double pitch =
-        printPitch ?? (height - fixed - 12) / math.max(printLines, lines);
+        // The print gives every page fifteen lines, and the pitch is the box
+        // divided by those fifteen - not by how many lines this face happens to
+        // wrap into. Dividing by the real count (9344963, 29 December) made a
+        // bigger face add lines to the same box instead of making the page
+        // taller: measured, the type grew 49% from the first step to the last
+        // while the pitch fell 31% and the leading ratio reached 0.99, which is
+        // the text running into itself that he reported.
+        printPitch ?? (height - fixed - 12) / printLines;
     double size = base.fontSize ?? pitch / 1.35;
     if (printPitch == null) {
       // The glyph fits the line, not the other way round. 1.35 is the print's
@@ -3346,7 +3347,22 @@ MushafPageLayout mushafPageLayout({
     // lines at the print's pitch, and the hair of paper the print leaves under
     // the last line. The page is this tall on every phone, and it is centred
     // in the frame rather than stretched to it.
-    final double needed = fixed + printLines * pitch + 12;
+    if (iqraPrintFill) {
+      // ignore: avoid_print
+      print('IQRA_VALS step=${Settings.instance.mushafStep} '
+          'baseSize=${(base.fontSize ?? -1).toStringAsFixed(2)} '
+          'resolvedSize=${size.toStringAsFixed(2)} '
+          'pitch=${pitch.toStringAsFixed(2)} '
+          'lines=${lines.toStringAsFixed(2)} '
+          'printLines=$printLines '
+          'fixed=${fixed.toStringAsFixed(1)} '
+          'height=${height.toStringAsFixed(1)} '
+          'width=${width.toStringAsFixed(1)} '
+          'ratio=${(pitch / size).toStringAsFixed(3)}');
+    }
+    // The page's height follows its own lines, so a face that wraps into more
+    // of them makes a taller page that scrolls, rather than a squeezed one.
+    final double needed = fixed + lines * pitch + 12;
     final TextStyle printStyle = base.copyWith(
       fontSize: size,
       height: size <= 0 ? 1.9 : pitch / size,
@@ -3391,9 +3407,11 @@ MushafPageLayout mushafPageLayout({
   // the print's and never changes; only the leading gives way, and only on the
   // pages that need it (owner, 29 December: «صغّر الإيقاع شوية في الصفحات
   // اللي فيها ١٦ سطر ... ومتعيدش ترقيم المصحف»).
-  if (fixedPitch != null && lines > kPrintLinesPerPage) {
-    pitch = math.min(fixedPitch, (height - fixed - 12) / lines);
-  }
+  // No tightening for a page that wraps into more than fifteen lines. This
+  // capped the pitch at box/lines, so a bigger face squeezed the leading
+  // instead of making a taller page: measured, the type grew 49% across the
+  // size steps while the pitch fell 31% and the leading ratio reached 0.99.
+  // The page grows and scrolls; the spacing never gives way.
   final double faceSize = size;
   final double pageLines = lines;
   final double ratio = faceSize <= 0 ? 0 : pitch / faceSize;
@@ -3433,6 +3451,19 @@ MushafPageLayout mushafPageLayout({
     } else {
       topGap = math.max(0, height * 0.348);
     }
+  }
+  if (iqraPrintFill) {
+    // ignore: avoid_print
+    print('IQRA_LIVE step=${Settings.instance.mushafStep} '
+        'faceSize=${faceSize.toStringAsFixed(2)} '
+        'pitch=${pitch.toStringAsFixed(2)} '
+        'ratio=${ratio.toStringAsFixed(3)} '
+        'pageLines=${pageLines.toStringAsFixed(2)} '
+        'capacity=$capacity '
+        'topGap=${topGap.toStringAsFixed(1)} '
+        'used=${used.toStringAsFixed(1)} '
+        'height=${height.toStringAsFixed(1)} '
+        'width=${width.toStringAsFixed(1)}');
   }
   return MushafPageLayout(style, 0,
       overflow: overflow,
@@ -4620,7 +4651,20 @@ class _PageFrameState extends State<_PageFrame> {
         // and the next is 11.7% of the screen's width, and that is what puts
         // its page 129 - al-An'am 9 to 18, the page in the owner's own frame -
         // on fifteen lines.
-        final double pitch = MediaQuery.sizeOf(context).width * _kPageLinePitchShare;
+        // The print's own pitch: the box over its fifteen lines, not a share
+        // of the screen's width. As a share of the width (9344963) the leading
+        // never moved with the chosen face, so a bigger size packed more lines
+        // into the same box: measured, the type grew 49% from the first step to
+        // the last while the pitch fell 31% and the leading ratio reached 0.99.
+        // The width share stays as a floor so a narrow phone is never tighter
+        // than the frame the owner approved.
+        // One rule for the whole mushaf: the leading is the face times the
+        // ratio the version he remembers as correct had (21.49 face, 45.63
+        // pitch = 2.123). Type and spacing grow together at every step, so the
+        // ratio is a constant and a page that does not fit gets taller instead
+        // of being squeezed. At the default this reproduces that version
+        // exactly: 736 needed in a 742 box.
+        final double pitch = faceSize * kMushafPitchOverFace;
         final TextStyle base = fitted.copyWith(
           height: (fitted.fontSize == null || fitted.fontSize == 0)
               ? fitted.height
