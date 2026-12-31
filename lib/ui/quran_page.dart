@@ -4637,12 +4637,20 @@ class _PageFrameState extends State<_PageFrame> {
         // body of a letter is 4.6% of the screen's width - 18 dp on a 390 dp
         // screen - and the leading is 2.58 faces. Its page carries thirteen to
         // sixteen wrapped lines at that size, so no line count is imposed.
-        final double faceSize =
-            MediaQuery.sizeOf(context).width * _kPageGlyphShare * stepScale;
-        final TextStyle fitted = IqraMushafText
-            .fittedFor(c.maxWidth,
-                step: Settings.instance.mushafStep, color: tone.ink)
-            .copyWith(fontSize: faceSize);
+        // The size that is drawn is the size that was chosen. This used to be
+        // a share of the screen's width (5.51% x width), which quietly replaced
+        // every step's face with a bigger one: at the default it drew 21.49
+        // where the fit step asks for 18.7, so pages wrapped into 17-21 lines
+        // where the paper holds fifteen, and the pitch was then squeezed to
+        // make them fit. The fit is what guarantees fifteen lines a page.
+        final TextStyle fitted = IqraMushafText.fittedFor(c.maxWidth,
+            step: Settings.instance.mushafStep, color: tone.ink);
+        final double faceSize = Settings.instance.mushafStep == 0
+            // The fit step is the size at which every page wraps to the
+            // paper's fifteen lines; measured, the densest page (552) is 12 dp
+            // over at the interpolated 19.0 and fits at 18.7.
+            ? IqraMushafType.mushafFit.size
+            : (fitted.fontSize ?? IqraMushafType.mushafFit.size);
         // The line pitch is the video's, not the font's default: 11.5% of the
         // width between one line's start and the next. Derived here so every
         // screen gets the same rhythm the printed page has.
