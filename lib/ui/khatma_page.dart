@@ -163,29 +163,35 @@ class KhatmaPage extends StatelessWidget {
           children: <Widget>[
             Text(k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم'), style: t.headlineMedium),
             const SizedBox(height: 4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: <Widget>[
-                Text(
-                  s.n(k.todayRemaining),
-                  style: t.displayLarge?.copyWith(
-                      color: k.todayDone ? p.prayerNext : p.ink),
-                ),
-                const SizedBox(width: 6),
-                // The count grammar, not a ternary on 1: 21 takes a singular
-                // noun, so «٢١ صفحة» and not «٢١ صفحات».
-                Text(pageCountPhrase(k.todayRemaining),
-                    style: t.titleLarge?.copyWith(color: p.inkSecondary)),
-              ],
-            ),
-            const SizedBox(height: 4),
-            Text(
-              need == 0
-                  ? Tr.t('لا ورد اليوم')
-                  : Tr.t('من صفحة {a} إلى صفحة {b}', <String, String>{'a': s.n(from), 'b': s.n(to)}),
-              style: t.titleLarge?.copyWith(color: p.ink),
-            ),
+            // A finished portion has nothing remaining, and a zero rendered as
+            // a numeral is a bare dot in this face: the reader saw «• صفحة»
+            // where a number should be (his screenshot, 31 December). The
+            // count row is only drawn when there is something left to read.
+            if (!k.todayDone)
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: <Widget>[
+                  Text(
+                    s.n(k.todayRemaining),
+                    style: t.displayLarge?.copyWith(color: p.ink),
+                  ),
+                  const SizedBox(width: 6),
+                  // The count grammar, not a ternary on 1: 21 takes a singular
+                  // noun, so «٢١ صفحة» and not «٢١ صفحات».
+                  Text(pageCountPhrase(k.todayRemaining),
+                      style: t.titleLarge?.copyWith(color: p.inkSecondary)),
+                ],
+              ),
+            if (!k.todayDone) ...<Widget>[
+              const SizedBox(height: 4),
+              Text(
+                need == 0
+                    ? Tr.t('لا ورد اليوم')
+                    : Tr.t('من صفحة {a} إلى صفحة {b}', <String, String>{'a': s.n(from), 'b': s.n(to)}),
+                style: t.titleLarge?.copyWith(color: p.ink),
+              ),
+            ],
             const SizedBox(height: 2),
             // The sentence's own line box, tall enough to hold its glyphs, and
             // clearance under it: the track used to sit on the lower half of
