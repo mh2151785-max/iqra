@@ -4,6 +4,8 @@
 // what is actually left over the days that are left, so a missed day raises it
 // by itself. The plan can be set by a number of days or by a finish date, and
 // the pages per day it shows are pages of the mushaf this app ships.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -154,7 +156,20 @@ class _KhatmaPageState extends State<KhatmaPage> {
                               style: t.bodyMedium,
                             ),
                           ),
-                          Text(Tr.t('{n} صفحة', <String, String>{'n': Settings.instance.n(day.count)}),
+                          // What he read, not how many: «من صفحة ٢٠ إلى ٣١»
+                          // says more than «١٢ صفحة», and a page is where he
+                          // left off.
+                          Text(
+                              day.pages.isEmpty
+                                  ? Tr.t('{n} صفحة', <String, String>{
+                                      'n': Settings.instance.n(day.count)
+                                    })
+                                  : Tr.t('من صفحة {a} إلى {b}', <String, String>{
+                                      'a': Settings.instance.n(
+                                          day.pages.reduce(math.min)),
+                                      'b': Settings.instance.n(
+                                          day.pages.reduce(math.max)),
+                                    }),
                               style: t.bodySmall),
                         ],
                       ),
