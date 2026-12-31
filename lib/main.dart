@@ -103,8 +103,12 @@ Future<void> main() async {
       ),
     );
     AudioService.instance.bind(handler);
-  } catch (_) {
-    // Without the platform service the app still plays in the foreground.
+  } catch (e) {
+    // Without the platform service the app still plays, but nothing shows the
+    // recitation outside the app and there is no way to stop it from the shade.
+    // Swallowing this is why a phone could play with no notification and
+    // nothing to read about it.
+    AudioService.instance.backgroundError = '$e';
   }
   // On a desktop build the mobile sqflite plugin does not exist; the same
   // databases open over FFI so the app runs there for real. On the web there

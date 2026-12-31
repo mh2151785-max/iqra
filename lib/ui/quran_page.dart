@@ -391,8 +391,10 @@ class IndexPage extends StatelessWidget {
       body: FutureBuilder<List<Surah>>(
         future: Content.instance.surahs(),
         builder: (context, snap) {
+          // No spinner at the top of the list: it sat in the first row under
+          // the bar and read as a mark in the app bar itself.
           if (snap.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const SizedBox.shrink();
           }
           final list = snap.data ?? const <Surah>[];
           if (list.isEmpty) {
@@ -459,6 +461,11 @@ Future<void> openReader(BuildContext context,
 /// The height the recitation strip takes at the foot of the reader. The page's
 /// text stops here; the paper does not.
 const double _kReaderStripHeight = 64;
+
+/// The reader's top bar, from the screen's top edge to its foot. The page box
+/// is the whole screen and the bar is drawn over it, so the page carries this
+/// much at its head while the bars are up or its first line sits under them.
+const double kReaderTopBarHeight = 54;
 
 /// Test hook: when set, every page frame prints the fill it measured for its
 /// own box. Off in the app; a test turns it on to audit every page of a surah
@@ -1083,8 +1090,12 @@ class _ReaderPageState extends State<ReaderPage> {
     // verse it has reached rather than on wherever the stored position was
     // when he left. The ayah is lit like an arrival, because it is one.
     final AudioService audio = AudioService.instance;
-    final int? liveSurah = audio.isPlaying ? audio.surah : null;
-    final int? liveAyah = audio.isPlaying ? audio.currentAyah : null;
+    // Ayah 0 is the basmala window the timing maps carry before ayah 1, not a
+    // verse. Treated as one it sent the reader to the surah's FIRST page and
+    // then saved that page over the stored position.
+    final int liveAyahNo = audio.isPlaying ? (audio.currentAyah ?? 0) : 0;
+    final int? liveAyah = liveAyahNo > 0 ? liveAyahNo : null;
+    final int? liveSurah = liveAyah != null ? audio.surah : null;
     final int wanted = widget.page ??
         MushafLayout.instance.pageOfAyah(
           widget.surah ?? liveSurah ?? Settings.instance.lastSurah ?? 1,
@@ -1190,7 +1201,7 @@ class _ReaderPageState extends State<ReaderPage> {
   void _savePosition(int page) {
     int? surah;
     int? ayah;
-    if (_audioSurah != null && _audioAyah != null &&
+    if (_audioSurah != null && _audioAyah != null && _audioAyah! > 0 &&
         _pageOfAyah['$_audioSurah:$_audioAyah'] == page) {
       surah = _audioSurah;
       ayah = _audioAyah;
@@ -1216,9 +1227,9 @@ class _ReaderPageState extends State<ReaderPage> {
         ayah = here.first.ayah;
       }
     }
+    final int kept = ayah ?? Settings.instance.lastAyah ?? 1;
     unawaited(Settings.instance.setReadingPosition(
-        page, surah ?? Settings.instance.lastSurah ?? 1,
-        ayah ?? Settings.instance.lastAyah ?? 1));
+        page, surah ?? Settings.instance.lastSurah ?? 1, kept < 1 ? 1 : kept));
   }
 
   /// The hand turned the page. That is the reader taking the page back from the
@@ -1482,6 +1493,10 @@ class _ReaderPageState extends State<ReaderPage> {
           // page is the whole screen. Restored in dispose, so leaving the
           // reader never leaves the app immersive.
           _setImmersive(!v);
+          // The page's head inset follows the bar: without this the first line
+          // stays cut under a bar that is no longer there, or stays cut when it
+          // comes back.
+          setState(() {});
         },
         // The page's own paper under the bars, so a bar reads as a band of the
         // page rather than a card laid over the words.
@@ -1751,11 +1766,17 @@ class _ReaderPageState extends State<ReaderPage> {
                     child: RawImage(image: picture.image, fit: BoxFit.fill),
                   );
                 }
-                return _PageFrame(
+                // The mushaf page is a fixed composition of 604 printed pages,
+                // so it does not take the system text scale: at scale 2.0 the
+                // type grew and the geometry did not and the page came apart.
+                return MediaQuery.withNoTextScaling(
+                    child: _PageFrame(
                   key: ValueKey<int>(p),
                   page: p,
                   current: p == _page,
                   pictureKey: key,
+                  topClearance: _barsVisible ? kReaderTopBarHeight : 0,
+                  bottomClearance: _pageFootInset(context),
                   onPicture: _storePicture,
                   mayPhotograph: _mayPhotograph,
                   highlightSurah: _audioSurah ?? _arrivalSurah,
@@ -1766,7 +1787,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     if (!mounted || q != _page || over == _pageScrolls) return;
                     setState(() => _pageScrolls = over);
                   },
-                );
+                ));
               },
             ),
             ),
@@ -4210,7 +4231,17 @@ class _PageFrame extends StatefulWidget {
     this.pictureKey = '',
     this.onPicture,
     this.mayPhotograph,
+    this.topClearance = 0,
+    this.bottomClearance = 0,
   });
+
+  /// The room the reader's top bar takes at the head of the page.
+  final double topClearance;
+
+  /// The room the recitation strip takes at the foot of the page. It comes off
+  /// the viewport, not the paper, so a dense page can scroll its last line
+  /// clear of the strip.
+  final double bottomClearance;
   final int page;
   final int? highlightSurah;
   final int? highlightAyah;
@@ -4562,7 +4593,7 @@ class _PageFrameState extends State<_PageFrame> {
         // printed page's own face, and the four larger ones grow it. Without
         // this the size selector moved a number and nothing on the page.
         final double stepScale =
-            IqraMushafText.steps[Settings.instance.mushafStep].size /
+            IqraMushafText.steps[Settings.instance.mushafStep.clamp(0, IqraMushafText.steps.length - 1)].size /
                 IqraMushafText.steps.first.size;
         // A page drawn from the print's own division takes its face from the
         // widest line in the book, not from a share of the screen: at 20 the
@@ -4733,7 +4764,7 @@ class _PageFrameState extends State<_PageFrame> {
           }
         }
         final EdgeInsets pagePad = EdgeInsets.only(
-          top: layout.topPad + IqraSpace.s6,
+          top: layout.topPad + IqraSpace.s6 + widget.topClearance,
           bottom: IqraSpace.s6 - kPageAbsorbDp,
         );
         final Widget page = ClipRect(
@@ -4781,10 +4812,13 @@ class _PageFrameState extends State<_PageFrame> {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (mounted) _measureRealFit(columnBox, report);
         });
-        return SingleChildScrollView(
-          primary: false,
-          physics: const ClampingScrollPhysics(),
-          child: page,
+        return Padding(
+          padding: EdgeInsets.only(bottom: widget.bottomClearance),
+          child: SingleChildScrollView(
+            primary: false,
+            physics: const ClampingScrollPhysics(),
+            child: page,
+          ),
         );
       }),
     );

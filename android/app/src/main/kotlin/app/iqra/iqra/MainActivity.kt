@@ -7,13 +7,20 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
 import io.flutter.embedding.android.FlutterActivity
+import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONArray
 
 private const val PREVIEW_NOTIFICATION_ID = 4200
 
-class MainActivity : FlutterActivity() {
+// AudioServiceActivity, not a plain FlutterActivity: audio_service hands the
+// running FlutterEngine to its background service through this class, and with
+// a plain activity AudioService.init fails on the device - which used to be
+// swallowed, so the recitation played with no notification and no way to stop
+// it outside the app. It is a FlutterActivity subclass, so configureFlutterEngine
+// and every channel below are unchanged.
+class MainActivity : AudioServiceActivity() {
     private val channelName = "app.iqra/notifications"
 
     private val qiblaSensor by lazy { QiblaSensor(this) }

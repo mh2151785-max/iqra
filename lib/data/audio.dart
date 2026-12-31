@@ -364,6 +364,10 @@ class AudioService extends ChangeNotifier {
     });
   }
 
+  /// Why the background service is not running, when it is not. Empty when it
+  /// started.
+  String backgroundError = '';
+
   Recitation? recitation;
   int? surah;
   String surahName = '';
@@ -720,6 +724,9 @@ class AudioService extends ChangeNotifier {
     final int end = ts[i].endMs;
     if (end <= start) return null;
     final int pos = position.inMilliseconds;
+    // A window the recitation has already left is not a clock: it printed
+    // «0:06 / 0:06» for a surah the audio had moved past.
+    if (pos >= end) return null;
     final int elapsed = (pos - start).clamp(0, end - start);
     return (
       elapsed: Duration(milliseconds: elapsed),
@@ -833,7 +840,9 @@ class AudioService extends ChangeNotifier {
   /// Saves the ayah the recitation is on, and the page that holds it.
   void _saveRecitationPosition(int ayah) {
     final int? s = surah;
-    if (s == null) return;
+    // Ayah 0 is the basmala window; saving it wrote ayah 0 into the reading
+    // position and resumed the reader at the surah's first page.
+    if (s == null || ayah < 1) return;
     final int page = MushafLayout.instance.ready
         ? MushafLayout.instance.pageOfAyah(s, ayah)
         : Settings.instance.lastPage;

@@ -406,7 +406,23 @@ class MiniPlayer extends StatelessWidget {
 
   Widget _time(AudioService a, TextTheme t, Color ink) {
     final ({Duration elapsed, Duration total})? pr = a.ayahProgress;
-    if (pr == null) return const SizedBox.shrink();
+    if (pr == null) {
+      // No ayah window: the surah's own clock is still a real number, so the
+      // strip shows where the recitation is in the file rather than going
+      // blank - a bar with no time at all reads as broken.
+      final Duration? whole = a.duration;
+      if (whole == null || whole <= Duration.zero) {
+        return const SizedBox.shrink();
+      }
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(start: IqraSpace.s2h),
+        child: Text(
+          ltrRun('${fmtPosition(a.position, latin: true)} / '
+              '${fmtPosition(whole, latin: true)}'),
+          style: t.bodySmall?.copyWith(color: ink),
+        ),
+      );
+    }
     return Padding(
       padding: const EdgeInsetsDirectional.only(start: IqraSpace.s2h),
       // The digits follow the app's own setting: the bar is read in an Arabic
