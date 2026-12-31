@@ -10,6 +10,7 @@ import 'package:iqra_theme/iqra_theme.dart';
 import '../core/format.dart';
 import '../core/geomagnetic.dart';
 import '../core/haptics.dart';
+import '../core/place.dart';
 import '../core/time_zone.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
@@ -21,6 +22,7 @@ import 'home_ayah_card.dart';
 import 'salawat_design.dart';
 import 'widgets.dart';
 import 'direction.dart';
+import 'entries.dart';
 import '../core/clock.dart';
 
 class PrayerPage extends StatelessWidget {
@@ -1786,7 +1788,8 @@ class QiblaPage extends StatefulWidget {
   State<QiblaPage> createState() => _QiblaPageState();
 }
 
-class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
+class _QiblaPageState extends State<QiblaPage>
+    with WidgetsBindingObserver, RouteAware {
   double? _heading;
 
   /// The dial listens to this, so a heading change repaints the needle and not
@@ -1821,18 +1824,60 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
   /// degrees.
   bool _arrivalArmed = true;
 
+  // ---- the sensor runs only while this screen is the one he is looking at
+  //
+  // It used to run from the moment the screen opened until it was disposed, and
+  // nothing tied it to being seen: he was reading the mushaf, moved the phone,
+  // and found the qibla needle had followed him - «فبعرف ان القبلة شغالة في
+  // الخلفية، وده مش صح» (31 December). A magnetometer left on is battery and
+  // CPU on every screen, so three things decide it now: the tab is showing, no
+  // screen is pushed over this one, and the app is in the foreground.
+  bool _tabShowing = true;
+  bool _covered = false;
+  bool _foreground = true;
+  bool _sensorOn = false;
+  PageRoute<dynamic>? _route;
+
+  // ---- where the bearing's place came from, so the screen can say it
+  bool _placeRefused = false;
+  bool _placeFailed = false;
+  bool _placeHandPicked = false;
+
+  bool get _wantSensor => _tabShowing && !_covered && _foreground;
+
+  /// One place that starts and stops everything the screen costs: the platform
+  /// sensor and the poll that reads it. Called whenever visibility changes, and
+  /// it does nothing when nothing changed, so it cannot double-start.
+  void _syncSensors() {
+    final bool want = _wantSensor;
+    if (want == _sensorOn) return;
+    _sensorOn = want;
+    if (want) {
+      compassStart();
+      _poll?.cancel();
+      _poll = Timer.periodic(const Duration(milliseconds: 60), (_) => _tick());
+    } else {
+      compassStop();
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     // The heading comes from the platform's rotation vector, polled ten times a
     // second: faster than a needle needs, and far cheaper than a rebuild per
-    // sensor sample, which is what made the screen feel heavy.
-    compassStart();
-    // Polled at the sensor's own rate. The rotation vector is registered at
-    // SENSOR_DELAY_UI, about 60 ms, so a slower timer was sampling less often
-    // than the platform updates and adding up to a tenth of a second of pure
-    // latency before a reading was even looked at.
-    _poll = Timer.periodic(const Duration(milliseconds: 60), (_) => _tick());
+    // sensor sample, which is what made the screen feel heavy. Polled at the
+    // sensor's own rate - SENSOR_DELAY_UI is about 60 ms, so a slower timer was
+    // sampling less often than the platform updates and adding up to a tenth of
+    // a second of pure latency before a reading was even looked at - and only
+    // while the screen is visible.
+    _syncSensors();
+    // The screen is meaningless without a place, so it asks for one: the owner's
+    // decision (31 December) is that the qibla asks for the location when it
+    // opens, and says which place the bearing belongs to if he says no.
+    unawaited(_refreshPlace());
     // Held, not thrown away: an uncancelled timer outlives the page it was
     // created for, which is how a closed screen keeps waking the device.
     _sensorCheck = Timer(const Duration(seconds: 3), () {
@@ -1848,16 +1893,87 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A tab that is not on screen is muted by the shell's TickerMode, which is
+    // the cheapest true answer to "is this screen showing" - the shell keeps
+    // every tab alive, so a hidden tab's screens are built and never disposed.
+    final bool showing = TickerMode.of(context);
+    if (showing != _tabShowing) {
+      _tabShowing = showing;
+      _syncSensors();
+    }
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route is PageRoute<dynamic> && route != _route) {
+      if (_route != null) {
+        for (final RouteObserver<ModalRoute<dynamic>> o in PlaceRoutes.all) {
+          o.unsubscribe(this);
+        }
+      }
+      _route = route;
+      for (final RouteObserver<ModalRoute<dynamic>> o in PlaceRoutes.all) {
+        o.subscribe(this, route);
+      }
+    }
+  }
+
+  /// A screen was pushed over this one - the mushaf reader, a settings page:
+  /// the sensor has no business running behind it.
+  @override
+  void didPushNext() {
+    _covered = true;
+    _syncSensors();
+  }
+
+  /// That screen was popped: this one is on top again.
+  @override
+  void didPopNext() {
+    _covered = false;
+    _syncSensors();
+  }
+
+  @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Coming back to the screen after the app was in the background is the
-    // other moment the position may have moved, and it costs nothing to ask
-    // again: the answer is a pure function of place and date.
-    if (state == AppLifecycleState.resumed) _loadDeclination();
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      _syncSensors();
+      // Coming back to the screen is the other moment the position may have
+      // moved, and the declination belongs to a place: both are asked again.
+      _loadDeclination();
+      unawaited(_refreshPlace());
+      return;
+    }
+    // Paused, inactive, hidden, detached: none of them is a screen he is
+    // looking at, and a magnetometer in the background is the defect he found.
+    _foreground = false;
+    _syncSensors();
+  }
+
+  /// Asks where he is and says so on the screen.
+  Future<void> _refreshPlace() async {
+    final Settings s = Settings.instance;
+    if (s.locationEverChosen && !s.locationFromGps) {
+      if (mounted) setState(() => _placeHandPicked = true);
+      return;
+    }
+    final PlaceResult r = await refreshPlaceFromDevice();
+    if (!mounted) return;
+    setState(() {
+      _placeRefused = r == PlaceResult.refused;
+      _placeFailed = r == PlaceResult.failed;
+      _placeHandPicked = r == PlaceResult.notAsked;
+    });
   }
 
   void _onPlaceChanged() {
     final s = Settings.instance;
-    if (_declLat != s.lat || _declLng != s.lng) _loadDeclination();
+    if (_declLat != s.lat || _declLng != s.lng) {
+      _loadDeclination();
+      // The bearing is a function of the stored place and is read in build, so
+      // a new place has to rebuild the screen - otherwise the dial keeps the
+      // direction of the city he was in before.
+      if (mounted) setState(() {});
+    }
   }
 
   Future<void> _tick() async {
@@ -1957,6 +2073,13 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
     _sensorCheck?.cancel();
     Settings.instance.removeListener(_onPlaceChanged);
     WidgetsBinding.instance.removeObserver(this);
+    if (_route != null) {
+      for (final RouteObserver<ModalRoute<dynamic>> o in PlaceRoutes.all) {
+        o.unsubscribe(this);
+      }
+    }
+    // A last stop even though _syncSensors has already done it: the screen
+    // leaving is the one moment a sensor must not survive.
     compassStop();
     super.dispose();
   }
@@ -2051,6 +2174,42 @@ class _QiblaPageState extends State<QiblaPage> with WidgetsBindingObserver {
                             style: tabular(t.titleLarge!),
                           ),
                           TextSpan(text: Tr.t(' من الشمال'), style: t.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: IqraSpace.s2),
+                  // The place the bearing belongs to, named on the screen. A
+                  // bearing with no place on it is a number he has to trust;
+                  // this is the line that lets him check it, and one tap opens
+                  // the place so a wrong one is one tap from right.
+                  InkWell(
+                    onTap: () =>
+                        PrayerPage._push(context, const LocationPage()),
+                    borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                    child: Padding(
+                      padding:
+                          const EdgeInsets.symmetric(vertical: IqraSpace.s1),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          Icon(Icons.place_outlined,
+                              size: 16, color: p.inkSecondary),
+                          const SizedBox(width: IqraSpace.s1),
+                          Flexible(
+                            child: Text(
+                              qiblaPlaceLine(
+                                fromGps: s.locationFromGps,
+                                city: s.cityNameLocalized,
+                                refused: _placeRefused,
+                                failed: _placeFailed,
+                                handPicked: _placeHandPicked,
+                              ),
+                              textAlign: TextAlign.center,
+                              style: t.bodySmall
+                                  ?.copyWith(color: p.inkSecondary),
+                            ),
+                          ),
                         ],
                       ),
                     ),

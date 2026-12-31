@@ -29,6 +29,7 @@ import 'data/params_doc.dart';
 import 'data/prayer.dart';
 import 'ui/home_page.dart';
 import 'data/update_check.dart';
+import 'ui/entries.dart';
 import 'ui/shell.dart';
 import 'ui/splash_page.dart';
 import 'ui/welcome_page.dart';
@@ -279,6 +280,9 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
         return MaterialApp(
           title: Tr.t('iqra'),
           debugShowCheckedModeBanner: false,
+          // The qibla screen turns its sensor off when a screen is pushed over
+          // it; that is seen here, on the navigator the reader is pushed onto.
+          navigatorObservers: <NavigatorObserver>[PlaceRoutes.root],
           theme: IqraTheme.light(tone: IqraPageTone.byName(settings.pageTone)),
           darkTheme: IqraTheme.dark(
             tone: IqraPageTone.byName(settings.pageTone),

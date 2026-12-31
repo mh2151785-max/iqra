@@ -672,7 +672,11 @@ Future<void> reschedule({int days = 30}) async {
     required int days,
   }) async {
     final Settings s = Settings.instance;
-    if (!s.dailyMessageNotify) return const <Map<String, Object>>[];
+    // The switch the screen writes, not the one it used to: this read
+    // `dailyMessageNotify` - the old `daily_notify` key - while the «آية
+    // الصلاة» switch wrote `prayer_ayah_notify`, so the reminder was never
+    // scheduled for anyone who turned it on, on any build. One key, one answer.
+    if (!s.prayerAyahNotify) return const <Map<String, Object>>[];
     final List<DailyMessageAlert> alerts = buildDailyMessageSchedule(
       timesOn: PrayerService.instance.timesOn,
       now: now,

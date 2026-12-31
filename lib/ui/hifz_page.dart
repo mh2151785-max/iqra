@@ -4,6 +4,8 @@
 // instead of re-basing the schedule to today. Ranges are real: they come from
 // the surah's own ayah count, and a range that overlaps one he already keeps is
 // refused rather than merged, so the progress number cannot double-count.
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
@@ -428,185 +430,208 @@ class _HifzEditorState extends State<HifzEditorDialog> {
     final t = Theme.of(context).textTheme;
     final s = Settings.instance;
     final p = context.midad;
-    // One axis: the title and every block below it start at the same edge, so
-    // nothing in this dialog floats free of the thing it describes.
-    const EdgeInsets axis = EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s6, IqraSpace.s7, IqraSpace.s0);
+    // A large text scale turns two buttons side by side into two half-words, so
+    // they go one above the other and each takes the full width.
+    final bool stackActions = MediaQuery.textScalerOf(context).scale(14) > 20;
+
+    // One axis: the title and every block below it start at the same edge, and
+    // every field takes the whole width of the dialog. The two ayah fields used
+    // to share a row inside a dialog that was never wider than a phone column,
+    // which is what he saw as squeezed - «محتاج يكبر ويبقى منسق شويه» (31
+    // December).
     Widget labelled(String label, Widget field) => Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(label,
-                style: t.labelMedium?.copyWith(color: p.inkSecondary)),
-            const SizedBox(height: 4),
+            Text(label, style: t.labelMedium?.copyWith(color: p.inkSecondary)),
+            const SizedBox(height: IqraSpace.s2h),
             field,
           ],
         );
-    // The pair of ayah fields is one control in two halves: equal widths, each
-    // caption centred over the box it names, so «من الآية» and «إلى الآية»
-    // read as a range rather than as two unrelated inputs (owner's note, 30
-    // December: the sheet's alignment and hierarchy).
-    Widget ayahField(String label, TextEditingController c) => Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: t.labelMedium?.copyWith(color: p.inkSecondary),
-            ),
-            const SizedBox(height: 4),
-            TextField(
-              controller: c,
-              textAlign: TextAlign.center,
-              keyboardType: TextInputType.number,
-              inputFormatters: const <TextInputFormatter>[
-                ArabicDigitInputFormatter(),
-              ],
-              decoration: const InputDecoration(isDense: true),
-              onChanged: (_) => setState(() => _error = null),
-            ),
-          ],
+
+    Widget ayahField(String label, TextEditingController c) => labelled(
+          label,
+          TextField(
+            controller: c,
+            textAlign: TextAlign.start,
+            keyboardType: TextInputType.number,
+            inputFormatters: const <TextInputFormatter>[
+              ArabicDigitInputFormatter(),
+            ],
+            decoration: const InputDecoration(),
+            onChanged: (_) => setState(() => _error = null),
+          ),
         );
-    return AlertDialog(
-      titlePadding: axis,
-      contentPadding: const EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s4, IqraSpace.s7, IqraSpace.s0),
-      title: Text(Tr.t('نطاق حفظ جديد')),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            labelled(
-              Tr.t('السورة'),
-              DropdownButtonFormField<Surah>(
-                value: _surah,
-                isExpanded: true,
-                decoration: const InputDecoration(isDense: true),
-                items: <DropdownMenuItem<Surah>>[
-                  for (final Surah su in widget.surahs)
-                    DropdownMenuItem<Surah>(
-                      value: su,
-                      child: Text('${s.n(su.number)} · ${su.displayName}',
-                          overflow: TextOverflow.ellipsis),
-                    ),
-                ],
-                onChanged: (Surah? su) {
-                  if (su == null) return;
-                  setState(() {
-                    _surah = su;
-                    _from.text = '١';
-                    _to.text = toArabicDigits('${su.ayahCount}');
-                    _error = null;
-                  });
-                },
+
+    final Widget addButton = FilledButton(
+      onPressed: _submit,
+      style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      child: Text(Tr.t('أضف')),
+    );
+    final Widget cancelButton = TextButton(
+      onPressed: () => Navigator.of(context).pop(),
+      style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+      child: Text(Tr.t('إلغاء')),
+    );
+
+    // A width of its own, not the platform's column: the dialog used to be
+    // whatever the framework chose - narrow on a large screen, and a stretch of
+    // empty box inside it - which is what he saw. 520 is a reading column; on a
+    // phone it is the screen less a margin either side. The size is set on the
+    // box itself because a dialog's child is laid out with a tight width, so a
+    // maximum alone is ignored.
+    final double dialogWidth = math.min(
+        MediaQuery.sizeOf(context).width - IqraSpace.s5 * 2, 520.0);
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(
+          horizontal: IqraSpace.s5, vertical: IqraSpace.s6),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(IqraRadius.rLg)),
+      child: SizedBox(
+        key: const ValueKey<String>('hifzRangeDialog'),
+        width: dialogWidth,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(
+              IqraSpace.s6, IqraSpace.s6, IqraSpace.s6, IqraSpace.s5),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(Tr.t('نطاق حفظ جديد'), style: t.titleLarge),
+              const SizedBox(height: IqraSpace.s5),
+              labelled(
+                Tr.t('السورة'),
+                DropdownButtonFormField<Surah>(
+                  value: _surah,
+                  isExpanded: true,
+                  decoration: const InputDecoration(),
+                  items: <DropdownMenuItem<Surah>>[
+                    for (final Surah su in widget.surahs)
+                      DropdownMenuItem<Surah>(
+                        value: su,
+                        child: Text('${s.n(su.number)} · ${su.displayName}',
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (Surah? su) {
+                    if (su == null) return;
+                    setState(() {
+                      _surah = su;
+                      _from.text = '١';
+                      _to.text = toArabicDigits('${su.ayahCount}');
+                      _error = null;
+                    });
+                  },
+                ),
               ),
-            ),
-            const SizedBox(height: IqraSpace.s4),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Expanded(child: ayahField(Tr.t('من الآية'), _from)),
-                const SizedBox(width: IqraSpace.s3),
-                Expanded(child: ayahField(Tr.t('إلى الآية'), _to)),
-              ],
-            ),
-            const SizedBox(height: IqraSpace.s3),
-            // What will be recorded, before it is recorded: the range, its
-            // length, and when the first question comes. The owner asked for
-            // this line by name, so a person knows what he is about to keep.
-            Builder(builder: (BuildContext c) {
-              final int? from = _fromValue;
-              final int? to = _toValue;
-              if (from == null || to == null || to < from) {
-                return const SizedBox.shrink();
-              }
-              final int n = to - from + 1;
-              final Settings st = Settings.instance;
-              // Its own block, set apart from the fields: the summary is what
-              // will be kept, and a line of grey text between two inputs read
-              // as a caption on the field above it rather than as the result
-              // of both.
-              return Container(
-                width: double.infinity,
-                margin: const EdgeInsets.only(top: IqraSpace.s1),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: IqraSpace.s3, vertical: IqraSpace.s2h),
-                decoration: BoxDecoration(
-                  color: context.midad.ink.withAlpha(10),
-                  borderRadius: BorderRadius.circular(IqraRadius.rMd),
-                ),
-                child: Text(
-                  // The count carries its own Arabic number word: «١ آية»,
-                  // «٢ آيتان», «٣–١٠ آيات», «١١ فأكثر آية». A single «آيات»
-                  // printed «١ آيات» and «٢ آيات» for a one- and a two-ayah
-                  // range, and this line ships to people.
-                  Tr.t('سيُسجَّل: {s} {r} · {n} {w} · أول مراجعة غدًا',
-                      <String, String>{
-                        's': _surah.displayName,
-                        'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
-                        'n': st.n(n),
-                        'w': _ayahWord(n),
-                      }),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(c).textTheme.bodySmall?.copyWith(
-                        color: context.midad.inkSecondary,
-                      ),
-                ),
-              );
-            }),
-            // The line that stood here repeated the block above it in other
-            // words - «الفاتحة: ٧ آية، من ١ إلى ٧» after «الفاتحة ١-٧ · ٧ آيات»
-            // - so it says the one thing the block does not: how many ayahs
-            // the surah has in all, which is what bounds the two fields.
-            Text(
-              Tr.t('عدد آيات السورة {n}', <String, String>{
-                'n': s.n(_surah.ayahCount),
+              const SizedBox(height: IqraSpace.s4),
+              ayahField(Tr.t('من الآية'), _from),
+              const SizedBox(height: IqraSpace.s4),
+              ayahField(Tr.t('إلى الآية'), _to),
+              const SizedBox(height: IqraSpace.s4),
+              // What will be recorded, before it is recorded: the range, its
+              // length, and when the first question comes. Its own block, set
+              // apart from the fields, so it reads as the result of both rather
+              // than as a caption on the field above it.
+              Builder(builder: (BuildContext c) {
+                final int? from = _fromValue;
+                final int? to = _toValue;
+                if (from == null || to == null || to < from) {
+                  return const SizedBox.shrink();
+                }
+                final int n = to - from + 1;
+                final Settings st = Settings.instance;
+                return Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: IqraSpace.s4, vertical: IqraSpace.s3),
+                  decoration: BoxDecoration(
+                    color: p.ink.withAlpha(10),
+                    borderRadius: BorderRadius.circular(IqraRadius.rMd),
+                  ),
+                  child: Text(
+                    // The count carries its own Arabic number word: «١ آية»,
+                    // «٢ آيتان», «٣–١٠ آيات», «١١ فأكثر آية». A single «آيات»
+                    // printed «١ آيات» and «٢ آيات» for a one- and a two-ayah
+                    // range, and this line ships to people.
+                    Tr.t('سيُسجَّل: {s} {r} · {n} {w} · أول مراجعة غدًا',
+                        <String, String>{
+                          's': _surah.displayName,
+                          'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
+                          'n': st.n(n),
+                          'w': _ayahWord(n),
+                        }),
+                    textAlign: TextAlign.center,
+                    style: t.bodySmall
+                        ?.copyWith(color: p.inkSecondary, height: 1.5),
+                  ),
+                );
               }),
-              style: t.bodySmall?.copyWith(color: p.inkSecondary),
-            ),
-            const SizedBox(height: IqraSpace.s3),
-            // A proper row: the caption and its explanation on one axis, the
-            // switch on the other, and the whole row is the label for it.
-            InkWell(
-              onTap: () => setState(() => _memorised = !_memorised),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2h),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(Tr.t('أحفظه بالفعل'), style: t.bodyMedium),
-                          Text(Tr.t('يبدأ في جدول المراجعة من اليوم'),
-                              style: t.bodySmall?.copyWith(color: p.inkSecondary)),
-                        ],
+              const SizedBox(height: IqraSpace.s2h),
+              // How many ayahs the surah has in all, which is what bounds the
+              // two fields above.
+              Text(
+                Tr.t('عدد آيات السورة {n}', <String, String>{
+                  'n': s.n(_surah.ayahCount),
+                }),
+                style: t.bodySmall?.copyWith(color: p.inkSecondary),
+              ),
+              const SizedBox(height: IqraSpace.s3),
+              // The switch row: the caption and its explanation on one axis, the
+              // switch on the other, and the whole row is the label for it.
+              InkWell(
+                onTap: () => setState(() => _memorised = !_memorised),
+                borderRadius: BorderRadius.circular(IqraRadius.rSm),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: IqraSpace.s2h),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(Tr.t('أحفظه بالفعل'), style: t.bodyMedium),
+                            const SizedBox(height: 2),
+                            Text(Tr.t('يبدأ في جدول المراجعة من اليوم'),
+                                style: t.bodySmall
+                                    ?.copyWith(color: p.inkSecondary)),
+                          ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(width: IqraSpace.s3),
+                      Switch(
+                        value: _memorised,
+                        onChanged: (bool v) => setState(() => _memorised = v),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: IqraSpace.s2),
+                  child: Text(_error!,
+                      style: t.bodySmall?.copyWith(color: p.error)),
+                ),
+              const SizedBox(height: IqraSpace.s5),
+              // The buttons on their own line under the content, never beside
+              // the fields: each is at least 48 dp tall and takes half the width
+              // - the whole width when the text is large.
+              if (stackActions) ...<Widget>[
+                addButton,
+                const SizedBox(height: IqraSpace.s2h),
+                cancelButton,
+              ] else
+                Row(
+                  children: <Widget>[
+                    Expanded(child: cancelButton),
                     const SizedBox(width: IqraSpace.s3),
-                    Switch(
-                      value: _memorised,
-                      onChanged: (bool v) => setState(() => _memorised = v),
-                    ),
+                    Expanded(child: addButton),
                   ],
                 ),
-              ),
-            ),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(top: IqraSpace.s2),
-                child: Text(_error!,
-                    style: t.bodySmall?.copyWith(color: p.error)),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
-      actionsAlignment: MainAxisAlignment.center,
-      actionsPadding: const EdgeInsets.fromLTRB(IqraSpace.s7, IqraSpace.s3, IqraSpace.s7, IqraSpace.s5),
-      actions: <Widget>[
-        TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(Tr.t('إلغاء'))),
-        FilledButton(onPressed: _submit, child: Text(Tr.t('أضف'))),
-      ],
     );
   }
 }

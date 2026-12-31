@@ -34,7 +34,10 @@ void main() {
     PrayerService.clock = () => DateTime(2026, 12, 26, 4, 0);
     PrayerService.instance.debugSetNow(DateTime(2026, 12, 26, 4, 0));
     PrayerService.instance.compute();
-    await Settings.instance.setDailyMessageNotify(true);
+    // The switch the screen actually writes. This test used to turn on
+    // `dailyMessageNotify`, the old key nothing read, which is why it stayed
+    // green while the reminder was never scheduled in the app.
+    await Settings.instance.setPrayerAyahNotify(true);
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (MethodCall call) async {

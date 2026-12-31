@@ -14,40 +14,47 @@ import 'widgets.dart';
 
 /// One release: the version it shipped in and what changed in it.
 class ReleaseNote {
-  const ReleaseNote(this.lines);
+  const ReleaseNote(this.version, this.lines);
 
-  /// What changed, newest first inside the release.
+  /// The version this entry belongs to, as the package spells it.
   ///
-  /// The release's number is deliberately NOT here. It is read from the
-  /// package the build ships as ([AppVersion]), so a page headed with a
-  /// version the app does not carry is impossible rather than merely
-  /// corrected - which is what happened to 1.3.29, whose page still said
-  /// 1.3.27 because the number was typed into this list by hand (audit,
-  /// 31 December).
+  /// The key is the fix for a real defect. This list used to carry no versions
+  /// at all while the page printed the *installed* version above it, so every
+  /// release re-labelled the same old lines as new: on 1.3.38 the page told him
+  /// the mushaf turned pages faster, which was a feature reverted in 1.3.34. The
+  /// page now shows the entry whose version is the one the package reports, and
+  /// nothing else.
+  final String version;
+
+  /// What changed in that release, newest first inside the release.
   final List<String> lines;
 }
 
 class WhatsNewPage extends StatefulWidget {
   const WhatsNewPage({super.key});
 
-  /// The current release only. The page answers «ما الجديد في هذا الإصدار» -
-  /// this release - so a past version's lines are history, not news, and he
-  /// read them as two releases offered side by side (30 December). The older
-  /// entry stays in git history, not on the page.
+  /// Every release the app carries notes for, newest first.
+  ///
+  /// One entry per release, keyed by its own number. The newest entry must be
+  /// the version in pubspec.yaml - test/whats_new_test.dart reads the file and
+  /// fails the build if it is not, so a release cannot ship without saying what
+  /// changed in it, and an old list cannot be re-labelled as new.
   static const List<ReleaseNote> notes = <ReleaseNote>[
-    ReleaseNote(<String>[
-      'يفتح المصحف على الآية التي توقفت عندها ويظل التمييز عليها، وتعرض «متابعة القراءة» في الرئيسية الآية ورقم الصفحة.',
-      'تعرض بطاقة المصحف في تبويب القرآن الآية التي توقفت عندها بدل أول الصفحة.',
-      'أصبحت خلفية بطاقة الصلاة محصورة داخل حدودها.',
-      'أصبح عنوان تبويب الأذكار كسائر التبويبات، دون إطار حوله.',
-      'أصبح سطر التاريخ في الرئيسية أوضح.',
-      'أصبح بيان حقوق النشر في صفحة المصادر على استقامة واحدة.',
-      'يمكنك حذف نسخة احتياطية صنعتها، بعد تأكيد واضح أنها تُحذف نهائيًا.',
-      'تستمر التلاوة في العمل عند الخروج من شاشة القراءة، مع زر إيقاف في الإشعار.',
-      'أصبح تقليب صفحة المصحف أسرع: الصفحة التي تقرأها تبقى حيّة، واللتان حولها تُعرضان كصورة جاهزة أثناء التقليب.',
-      'أصبحت شاشة «ابدأ ختمة» على شبكة واحدة واضحة.',
+    ReleaseNote('1.3.39', <String>[
+      'أوقات الصلاة كانت تُحسب للقاهرة افتراضيًا إذا لم يكن موقعك محفوظًا. صارت تُحسب من موقعك، والقبلة كذلك.',
+      'القبلة تسأل عن موقعك عند فتحها، فإن رفضتَ تقول الشاشة لأي مكان تُحسب بدل أن تعرض رقمًا صامتًا.',
+      'نافذة «نطاق حفظ جديد» أوسع: كل حقل في سطره، والملخّص وحده في سطر، والزرّان أسفلها.',
+      'شاشة «ما الجديد» تعرض ما تغيّر في هذا الإصدار وحده، لا ما تغيّر في إصدارات سابقة.',
     ]),
   ];
+
+  /// The entry for one version, or null when this build carries none.
+  static ReleaseNote? entryFor(String version) {
+    for (final ReleaseNote n in notes) {
+      if (n.version == version) return n;
+    }
+    return null;
+  }
 
   @override
   State<WhatsNewPage> createState() => _WhatsNewPageState();
@@ -68,23 +75,38 @@ class _WhatsNewPageState extends State<WhatsNewPage> {
     }
   }
 
-@override
+  /// The release this build is, and nothing else.
+  ///
+  /// While the platform has not answered yet the newest entry is shown, because
+  /// by the guard above the newest entry *is* this build. Once the number is
+  /// known it must match: a build with no entry of its own says so rather than
+  /// borrowing an older release's news.
+  ReleaseNote? get _entry => _version.isEmpty
+      ? WhatsNewPage.notes.first
+      : WhatsNewPage.entryFor(_version);
+
+  @override
   Widget build(BuildContext context) {
     final TextTheme t = Theme.of(context).textTheme;
+    final ReleaseNote? entry = _entry;
     return Scaffold(
       appBar: AppBar(title: Text(Tr.t('ما الجديد في هذا الإصدار'))),
       body: ListView(
         padding: const EdgeInsets.all(IqraSpace.s5),
         children: <Widget>[
-          for (final ReleaseNote n in WhatsNewPage.notes) ...<Widget>[
-            IqraCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  if (_version.isNotEmpty)
-                    Text(_version, style: t.labelLarge),
-                  const SizedBox(height: IqraSpace.s2),
-                  for (final String line in n.lines)
+          IqraCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (_version.isNotEmpty) Text(_version, style: t.labelLarge),
+                const SizedBox(height: IqraSpace.s2),
+                if (entry == null)
+                  Text(
+                    Tr.t('لا توجد ملاحظات لهذا الإصدار.'),
+                    style: t.bodyMedium,
+                  )
+                else
+                  for (final String line in entry.lines)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 6),
                       child: Row(
@@ -97,11 +119,9 @@ class _WhatsNewPageState extends State<WhatsNewPage> {
                         ],
                       ),
                     ),
-                ],
-              ),
+              ],
             ),
-            const SizedBox(height: IqraSpace.s3),
-          ],
+          ),
         ],
       ),
     );

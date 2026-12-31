@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import 'daily_hifz_sheet.dart';
+import 'entries.dart';
 import '../core/settings.dart';
 import '../data/prayer.dart';
 import '../core/strings.dart';
@@ -298,6 +299,7 @@ class _RootShellState extends State<RootShell> {
   Widget _tabBody(int i, Widget root) {
     return Navigator(
       key: RootShell.navKeys[i],
+      observers: <NavigatorObserver>[PlaceRoutes.tabs[i]],
       onGenerateRoute: (settings) => MaterialPageRoute<dynamic>(
         settings: settings,
         builder: (_) => root,

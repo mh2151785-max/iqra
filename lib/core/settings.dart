@@ -318,6 +318,11 @@ class Settings extends ChangeNotifier {
   String get method => _p.getString('method') ?? 'egyptian';
   bool get locationFromGps => _p.getBool('locGps') ?? false;
 
+  /// Whether he has ever chosen a place himself - a city from the list, or a
+  /// GPS fix he asked for. False on an install that never did, where the
+  /// coordinates are still the Cairo default and nothing has said so.
+  bool get locationEverChosen => _p.getString('city') != null || locationFromGps;
+
   /// The zone the prayer times are shown in. Empty means "the device's own
   /// zone"; the settings page can pin a zone instead, which is what a traveller
   /// or someone watching a city from abroad needs.
@@ -473,17 +478,6 @@ class Settings extends ChangeNotifier {
   // The card on home shows the message whether or not any of this is on: this
   // is the notification alone. Off until he asks for it, because a reminder he
   // did not ask for is the annoyance the feature exists to avoid.
-
-  /// Whether the daily message's notification starts switched on for an
-  /// install that has never touched it. This one line is the whole answer to
-  /// "off or on by default": nothing else in the app reads a second default.
-  bool get dailyMessageNotify =>
-      _p.getBool('daily_notify') ?? kDailyMessageNotifyDefault;
-
-  Future<void> setDailyMessageNotify(bool on) async {
-    await _p.setBool('daily_notify', on);
-    notifyListeners();
-  }
 
   /// Which windows may notify, by window name (afterFajr, daytime,
   /// afterMaghrib, beforeSleep). One by default, the first of the day.

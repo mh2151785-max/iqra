@@ -318,6 +318,25 @@ class Tr {
     'القراءة': 'Reading',
     'بياناتك': 'Your data',
     'ما الجديد في هذا الإصدار': "What's new",
+    'لا توجد ملاحظات لهذا الإصدار.': 'There are no release notes for this build.',
+    'القبلة محسوبة من موقعك الحالي. اضغط لتغيير الموقع.':
+        'The qibla is calculated from your current location. Tap to change the location.',
+    'القبلة محسوبة من {city}، وهي المدينة التي اخترتها. اضغط لتغييرها.':
+        'The qibla is calculated from {city}, the city you chose. Tap to change it.',
+    'القبلة محسوبة من {city}، لا من موقعك: لم يُسمح بالموقع. اضغط لتغيير الموقع.':
+        'The qibla is calculated from {city}, not from your location: the location was not allowed. Tap to change it.',
+    'تعذّر تحديد موقعك. القبلة محسوبة من {city}. اضغط لتغيير الموقع.':
+        'Your location could not be determined. The qibla is calculated from {city}. Tap to change it.',
+    'القبلة محسوبة من {city}. اضغط لتغيير الموقع.':
+        'The qibla is calculated from {city}. Tap to change the location.',
+    'أوقات الصلاة كانت تُحسب للقاهرة افتراضيًا إذا لم يكن موقعك محفوظًا. صارت تُحسب من موقعك، والقبلة كذلك.':
+        'Prayer times were calculated for Cairo by default when no location was saved. They now follow your location, and so does the qibla.',
+    'القبلة تسأل عن موقعك عند فتحها، فإن رفضتَ تقول الشاشة لأي مكان تُحسب بدل أن تعرض رقمًا صامتًا.':
+        'The qibla asks for your location when it opens; if you refuse, the screen says which place the bearing belongs to instead of showing a silent number.',
+    'نافذة «نطاق حفظ جديد» أوسع: كل حقل في سطره، والملخّص وحده في سطر، والزرّان أسفلها.':
+        'The new memorisation range is wider: every field on its own line, the summary alone on its line, and the buttons below.',
+    'شاشة «ما الجديد» تعرض ما تغيّر في هذا الإصدار وحده، لا ما تغيّر في إصدارات سابقة.':
+        'This screen lists only what changed in this release, not what changed in earlier ones.',
     'عن iqra': 'About iqra',
     'حالة الإشعارات': 'Notification status',
     'لم يستجب النظام للسؤال. أعد الفحص': 'The system did not answer. Check again',
