@@ -1787,15 +1787,15 @@ class _ReaderPageState extends State<ReaderPage> {
               onPageChanged: _onPageChanged,
               itemBuilder: (BuildContext context, int i) {
                 final int p = i + 1;
-                final _PagePicture? picture = _pagePictures[p];
-                final String key = _pictureKey;
-                if (p != _page && picture != null && picture.key == key) {
-                  // A picture of a page he is not on: the turn moves it instead
-                  // of laying the page out again.
-                  return RepaintBoundary(
-                    child: RawImage(image: picture.image, fit: BoxFit.fill),
-                  );
-                }
+                // The page either side is drawn live, not from a picture. The
+                // picture was a bitmap stretched into the page's slot with
+                // BoxFit.fill, so any difference between the size it was
+                // captured at and the size it was drawn into showed up as a
+                // stretch, and the turn ended by snapping to a correctly laid
+                // out page (5deef1b, reverted here). The speed it bought is
+                // kept where it came from - the neighbour is measured while the
+                // reader's page stands still (080af22) - and the turn draws the
+                // real page from that layout.
                 // The mushaf page is a fixed composition of 604 printed pages,
                 // so it does not take the system text scale: at scale 2.0 the
                 // type grew and the geometry did not and the page came apart.
@@ -1804,7 +1804,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   key: ValueKey<int>(p),
                   page: p,
                   current: p == _page,
-                  pictureKey: key,
+                  pictureKey: _pictureKey,
                   topClearance: _barsVisible ? kReaderTopBarHeight : 0,
                   bottomClearance: _pageFootInset(context),
                   onPicture: _storePicture,
