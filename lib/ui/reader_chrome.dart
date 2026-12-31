@@ -165,6 +165,10 @@ class ReaderChromeState extends State<ReaderChrome> {
   Timer? _holdTimer;
   bool _held = false;
 
+  /// Whether the bars were up when this press began, so a tap that put them up
+  /// on the touch knows whether its release should take them down again.
+  bool _visibleAtDown = false;
+
   @override
   void dispose() {
     _holdTimer?.cancel();
@@ -219,6 +223,17 @@ class ReaderChromeState extends State<ReaderChrome> {
               _held = false;
               _holdTimer?.cancel();
               _holdTimer = Timer(kLongPressTimeout, () => _held = true);
+              // The bar comes up on the touch, not on the release. Waiting for
+              // the finger to lift is what made one tap feel like a delayed
+              // one: «لما باجي ادوس ضغطه البنر بيظهر بالعافيه». A tap that
+              // starts with the bar down shows it at once; the same tap ends by
+              // hiding it again only if it was already up.
+              _visibleAtDown = _visible;
+              if (!_visible) {
+                setState(() => _visible = true);
+                widget.onVisibilityChanged?.call(true);
+                _restartAutoHide();
+              }
             },
             onTapCancel: () {
               _holdTimer?.cancel();
@@ -230,7 +245,7 @@ class ReaderChromeState extends State<ReaderChrome> {
                 _held = false;
                 return;
               }
-              toggle();
+              if (_visibleAtDown) toggle();
             },
             // No long-press recogniser here on purpose. The page's own
             // long-press handler is deeper in the tree, and a long press
