@@ -389,6 +389,24 @@ class _KhatmaPageState extends State<KhatmaPage> {
 
 /// The start form: a number of days or a finish date, with the per-day cost of
 /// the choice shown before anything is committed.
+
+/// What one day of a plan is, in ajza: thirty days is a whole juz a day, sixty
+/// a half, ninety a third, and any other count the nearest honest fraction of
+/// the thirty.
+String khatmaDayInWords(int days, String Function(int) digit) {
+  if (days <= 0) return '';
+  if (days == 30) return 'كل يوم: جزء واحد';
+  if (days == 60) return 'كل يوم: نصف جزء';
+  if (days == 90) return 'كل يوم: ثلث جزء';
+  if (days < 30) {
+    final int n = (30 / days).round();
+    return 'كل يوم: ${digit(n)} أجزاء';
+  }
+  final int n = (days / 30).round();
+  if (n <= 1) return 'كل يوم: جزء واحد';
+  return 'كل يوم: جزء كل ${digit(n)} أيام';
+}
+
 class _SetupForm extends StatefulWidget {
   const _SetupForm({required this.mushafPages});
   final int mushafPages;
@@ -571,6 +589,16 @@ class _SetupFormState extends State<_SetupForm> {
             ],
           ),
         ],
+        const SizedBox(height: IqraSpace.s4),
+        // What a day costs, in the unit the plan is kept in. He is choosing a
+        // plan; the screen owes him the size of a day before he starts, not
+        // after. The mushaf is thirty ajza, so the days divide that: thirty is
+        // one juz a day, sixty a half, ninety a third.
+        Text(
+          khatmaDayInWords(chosen, (int v) => s.n(v)),
+          key: const ValueKey<String>('khatma-per-day'),
+          style: t.bodyMedium?.copyWith(color: p.inkSecondary),
+        ),
         const SizedBox(height: IqraSpace.s4),
         SizedBox(
           width: double.infinity,
