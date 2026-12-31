@@ -4616,7 +4616,9 @@ class _PageFrameState extends State<_PageFrame> {
     }
     if (iqraPrintFill) {
       // ignore: avoid_print
-      print('IQRA_FIT page=${widget.page} step=${Settings.instance.mushafStep} '
+      print('IQRA_FIT page=${widget.page} probe=${widget.probe} '
+          'face=${(_cachedLayout?.style.fontSize ?? 0).toStringAsFixed(2)} '
+          'step=${Settings.instance.mushafStep} '
           'needed=${needed.toStringAsFixed(1)} box=${box.toStringAsFixed(1)} '
           'over=${(needed - box).toStringAsFixed(1)} scrolls=$scrolls');
     }
@@ -5029,7 +5031,9 @@ class _PageFrameState extends State<_PageFrame> {
           layout = built;
           _cachedLayout = layout;
           _cachedLayoutKey = layoutKey;
-          iqraRememberPageLayout(sharedKey, layout);
+          // The probe measures at trial sizes; only a page the reader could
+          // actually be shown may leave its layout for others to draw.
+          if (!widget.probe) iqraRememberPageLayout(sharedKey, layout);
           _warmNeighbours(
             page: widget.page,
             layoutKey: layoutKey,
