@@ -227,7 +227,11 @@ class MiniPlayer extends StatelessWidget {
     final double scale = MediaQuery.textScalerOf(context).scale(1);
     // Past this size the name and the time cannot share a row without one of
     // them clipping, so the time takes a row of its own underneath.
-    final bool stack = scale >= IqraLayout.miniPlayerStackScale;
+    // Width says it too, and the scale alone never could: at a 1.0 text scale
+    // on a 320 dp screen the controls left the name 13.5 dp, and «مشاري راشد
+    // العفاسي» painted «مش» and stopped.
+    final bool stack = scale >= IqraLayout.miniPlayerStackScale ||
+        MediaQuery.sizeOf(context).width < IqraLayout.miniPlayerStackWidth;
     return AnimatedBuilder(
       animation: a,
       builder: (context, _) => Material(
@@ -303,43 +307,7 @@ class MiniPlayer extends StatelessWidget {
                   onPressed: a.hasHighlight ? a.nextAyah : null,
                   icon: skipForward(context, size: 20),
                 ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      // Neither line is clipped. At an accessibility text
-                      // scale the bar wraps and the card grows: an ellipsized
-                      // reciter reads as broken, and dropping the name loses
-                      // information to a setting. Measured at 2.0 in
-                      // test/mini_player_scale_test.dart, which asserts the
-                      // card stays within a stated height.
-                      Text(
-                        a.recitation?.name ?? '',
-                        // Two lines is the whole budget: the longest name in
-                        // the catalogue fits in two at every scale the bar
-                        // draws at, and a third would make the card a wall.
-                        maxLines: 2,
-                        style: t.bodyMedium,
-                      ),
-                      RecitationPositionLine(
-                        // A surah's name is chrome, and chrome follows the
-                        // language: «Al-Baqarah» beside an English «verse 2»,
-                        // never «البقرة». The name the audio service holds is
-                        // the mushaf's own Arabic, so the English name is
-                        // looked up by number and the Arabic kept only as the
-                        // fallback when the number is outside the list.
-                        surahName: Tr.isEnglish
-                            ? (surahNameEn(a.surah ?? 0).isEmpty
-                                ? a.surahName
-                                : surahNameEn(a.surah ?? 0))
-                            : a.surahName,
-                        ayah: a.hasHighlight ? a.currentAyah : null,
-                        style: t.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
+                if (!stack) Expanded(child: _nameBlock(a, t)),
                 // Repeat and speed are secondary: both live on the player
                 // page, and both were costing the reciter's name its width in
                 // the strip.
@@ -373,6 +341,14 @@ class MiniPlayer extends StatelessWidget {
                 ),
                 if (stack)
                   Padding(
+                    padding: const EdgeInsetsDirectional.only(top: IqraSpace.s2h),
+                    // Full width, on its own line: this is the case the row
+                    // could not hold whole, and half a name is the defect the
+                    // harness exists for.
+                    child: _nameBlock(a, t),
+                  ),
+                if (stack)
+                  Padding(
                     padding: const EdgeInsetsDirectional.only(
                       start: IqraSpace.s1,
                       top: IqraSpace.s1,
@@ -391,6 +367,46 @@ class MiniPlayer extends StatelessWidget {
       }),
     );
   }
+
+
+  /// The reciter's name and the position line under it, as one block: it
+  /// sits in the row while the row can hold it whole, and takes a line of its
+  /// own when it cannot.
+  Widget _nameBlock(AudioService a, TextTheme t) => Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: <Widget>[
+      // Neither line is clipped. At an accessibility text
+      // scale the bar wraps and the card grows: an ellipsized
+      // reciter reads as broken, and dropping the name loses
+      // information to a setting. Measured at 2.0 in
+      // test/mini_player_scale_test.dart, which asserts the
+      // card stays within a stated height.
+      Text(
+        a.recitation?.name ?? '',
+        // Two lines is the whole budget: the longest name in
+        // the catalogue fits in two at every scale the bar
+        // draws at, and a third would make the card a wall.
+        maxLines: 2,
+        style: t.bodyMedium,
+      ),
+      RecitationPositionLine(
+        // A surah's name is chrome, and chrome follows the
+        // language: «Al-Baqarah» beside an English «verse 2»,
+        // never «البقرة». The name the audio service holds is
+        // the mushaf's own Arabic, so the English name is
+        // looked up by number and the Arabic kept only as the
+        // fallback when the number is outside the list.
+        surahName: Tr.isEnglish
+            ? (surahNameEn(a.surah ?? 0).isEmpty
+                ? a.surahName
+                : surahNameEn(a.surah ?? 0))
+            : a.surahName,
+        ayah: a.hasHighlight ? a.currentAyah : null,
+        style: t.bodySmall,
+      ),
+    ],
+  );
 
   /// The elapsed/total pair: one left-to-right run, because two clock values
   /// either side of a neutral slash reorder inside an RTL paragraph and
@@ -754,4 +770,9 @@ abstract final class IqraLayout {
   /// a row underneath, because at this size the two cannot share a row without
   /// one of them clipping.
   static const double miniPlayerStackScale = 1.16;
+
+  /// Below this screen width the bar gives the reciter's name a line of its
+  /// own whatever the text scale is: the controls alone leave it too little to
+  /// paint a word of it (measured at 320 dp: 13.5 dp for the whole name).
+  static const double miniPlayerStackWidth = 380;
 }
