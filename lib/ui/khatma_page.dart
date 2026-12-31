@@ -217,43 +217,27 @@ class KhatmaPage extends StatelessWidget {
             // portion from a page count.
             Text(
               () {
+                final List<Ayah> here =
+                    MushafLayout.instance.ayahsOfPage(from);
+                // The juz he is standing in comes from the ayah itself, so the
+                // number is right on the first frame - no waiting on the
+                // divisions to load before the card can say what today is.
+                final int juz = here.isEmpty ? 0 : here.first.juz;
                 final String words = khatmaPortionInWords(from, to, s.n);
-                if (words.isNotEmpty) return words;
-                return k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم');
+                if (words.isEmpty) {
+                  return k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم');
+                }
+                if (juz <= 0) return words;
+                return 'الجزء ${s.n(juz)} — $words';
               }(),
               key: const ValueKey<String>('khatma-portion'),
               style: t.headlineMedium,
             ),
             const SizedBox(height: 4),
-            // A finished portion has nothing remaining, and a zero rendered as
-            // a numeral is a bare dot in this face: the reader saw «• صفحة»
-            // where a number should be (his screenshot, 31 December). The
-            // count row is only drawn when there is something left to read.
-            if (!k.todayDone)
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: <Widget>[
-                  Text(
-                    s.n(k.todayRemaining),
-                    style: t.displayLarge?.copyWith(color: p.ink),
-                  ),
-                  const SizedBox(width: 6),
-                  // The count grammar, not a ternary on 1: 21 takes a singular
-                  // noun, so «٢١ صفحة» and not «٢١ صفحات».
-                  Text(pageCountPhrase(k.todayRemaining),
-                      style: t.titleLarge?.copyWith(color: p.inkSecondary)),
-                ],
-              ),
-            if (!k.todayDone) ...<Widget>[
-              const SizedBox(height: 4),
-              Text(
-                need == 0
-                    ? Tr.t('لا ورد اليوم')
-                    : Tr.t('من صفحة {a} إلى صفحة {b}', <String, String>{'a': s.n(from), 'b': s.n(to)}),
-                style: t.titleLarge?.copyWith(color: p.ink),
-              ),
-            ],
+            // The card says what today is once. The big count, the from-page
+            // and to-page line and the sentence under them each said the same
+            // thing in a different shape, and two of them printed the same
+            // figure twice (his screenshot, 31 December).
             const SizedBox(height: 2),
             // The sentence's own line box, tall enough to hold its glyphs, and
             // clearance under it: the track used to sit on the lower half of
