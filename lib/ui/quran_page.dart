@@ -518,6 +518,7 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
   required ShortPagePlacement place,
   required double pitch,
   required double faceSize,
+  bool probe = false,
 }) {
   // One way to say "lay this page out at this size": the face, and nothing
   // else. The pitch follows from it (the face times one constant), so there is
@@ -556,8 +557,19 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
   if (Settings.instance.mushafStep == 0) {
     final String key =
         '${width.toStringAsFixed(1)}x${height.toStringAsFixed(1)}';
+    // A face measured on a previous launch for this same box: the very first
+    // frame is then already the right size.
+    if (iqraFaceBest[key] == null &&
+        Settings.instance.mushafFaceBox == key &&
+        Settings.instance.mushafFaceSize != null) {
+      iqraFaceBest[key] = Settings.instance.mushafFaceSize!;
+    }
+    final double? best = iqraFaceBest[key];
     final double? known = iqraDefaultFaceCache[key];
-    if (known != null && known < face) face = known;
+    // The probe tries the face it is testing; every other page draws the
+    // largest face known to fit, so what is on screen never overflows.
+    final double? want = probe ? known : (best ?? known);
+    if (want != null && want < face) face = want;
   }
   MushafPageLayout built = measureAt(face, place);
   if (!built.overflow && built.fill < 0.9) {
@@ -602,6 +614,10 @@ const double kMushafFitFace = 18.7;
 /// only ever comes down: a denser page that needs a smaller face lowers it for
 /// every page after it. Cleared when the box changes, because it is keyed by it.
 final Map<String, double> iqraFaceLo = <String, double>{};
+/// The largest face known to fit each box. The visible page draws this, never
+/// one that overflows: growth on a first frame reads as the page settling,
+/// shrinkage reads as a bug.
+final Map<String, double> iqraFaceBest = <String, double>{};
 final Map<String, double> iqraFaceHi = <String, double>{};
 final Map<String, double> iqraDefaultFaceCache = <String, double>{};
 const double kMushafFitBox = 730;
@@ -4476,6 +4492,7 @@ class _PageFrameState extends State<_PageFrame> {
   bool _iqraPaintProbe = false;
   bool _faceAdjusted = false;
   bool _faceSettled = false;
+  double? _cachedBestFace;
   double _lastFitWidth = 0;
   String? _lastSharedKey;
   void _measureRealFit(double box, void Function(int, bool)? report) {
@@ -4510,14 +4527,38 @@ class _PageFrameState extends State<_PageFrame> {
         double hi = iqraFaceHi[key] ?? kMushafFitFace;
         if (needed > target) {
           if (painted < hi) hi = painted;
-        } else if (painted > lo) {
-          lo = painted;
+        } else {
+          if (painted > lo) lo = painted;
+          final double? best = iqraFaceBest[key];
+          if (best == null || painted > best) {
+            iqraFaceBest[key] = painted;
+            iqraPageLayoutCache.clear();
+            // Every improvement repaints the pages at the larger size that
+            // still fits, so what is on screen only ever grows - never a page
+            // that overflows, and never one that shrinks.
+            widget.onFaceSettled?.call();
+          }
         }
         iqraFaceLo[key] = lo;
         iqraFaceHi[key] = hi;
-        final double next = hi - lo <= 0.1 ? lo : (lo + hi) / 2;
+        // The first correction is proportional - the ratio the page missed its
+        // box by - so the bracket starts near the answer instead of at the
+        // extremes, and the search lands in two or three frames rather than
+        // six. After that it is a bisection on the painted height.
+        final bool first = !iqraFaceHi.containsKey(key);
+        final double next = hi - lo <= 0.1
+            ? lo
+            : (first
+                ? (painted * target / needed).clamp(lo + 0.2, hi - 0.2)
+                : (lo + hi) / 2);
         if (hi - lo <= 0.1 && !_faceSettled) {
           _faceSettled = true;
+          final double settled = iqraFaceBest[key] ?? lo;
+          iqraDefaultFaceCache[key] = settled;
+          iqraFaceBest[key] = settled;
+          // Remembered across launches: the settle then happens once in the
+          // life of the install, not on every cold start.
+          Settings.instance.setMushafFace(key, settled);
           widget.onFaceSettled?.call();
         }
         if ((next - painted).abs() > 0.05 && !_faceAdjusted) {
@@ -4932,6 +4973,16 @@ class _PageFrameState extends State<_PageFrame> {
           tone.page.toARGB32().toString(),
           Tr.isEnglish ? 'en' : 'ar',
         ].join('|');
+        // The measured face for this box changed: nothing laid out before it is
+        // worth keeping, and the page must be drawn again at the new size.
+        final String faceKey =
+            '${c.maxWidth.toStringAsFixed(1)}x${pageBox.toStringAsFixed(1)}';
+        final double? bestFace = iqraFaceBest[faceKey];
+        if (_cachedBestFace != bestFace) {
+          _cachedBestFace = bestFace;
+          _cachedLayout = null;
+          _cachedLayoutKey = null;
+        }
         final String sharedKey = '${widget.page}|$layoutKey';
         _lastSharedKey = sharedKey;
         final MushafPageLayout? shared = iqraPageLayoutCache[sharedKey];
@@ -4969,6 +5020,7 @@ class _PageFrameState extends State<_PageFrame> {
             place: place,
             pitch: pitch,
             faceSize: faceSize,
+            probe: widget.probe,
           );
           scale = fit.scale;
           built = fit.layout;

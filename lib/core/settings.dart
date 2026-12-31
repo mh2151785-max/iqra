@@ -181,6 +181,23 @@ class Settings extends ChangeNotifier {
   /// Switching the interface language. The choice is stored and the chrome is
   /// told, because direction and every label hang off it; the mushaf and the
   /// adhkar do not change, since their text is Arabic in both.
+  /// The default face measured for a box, kept across launches.
+  ///
+  /// The size is a function of the box, and finding it costs a few frames of
+  /// offscreen measuring. Once found it is remembered by box, so the very first
+  /// frame of the next launch is already the right size and nobody ever sees
+  /// the page settle again.
+  static const String _kFaceBox = 'mushafFaceBox';
+  static const String _kFaceSize = 'mushafFaceSize';
+
+  String get mushafFaceBox => _p.getString(_kFaceBox) ?? '';
+  double? get mushafFaceSize => _p.getDouble(_kFaceSize);
+
+  Future<void> setMushafFace(String box, double face) async {
+    await _p.setString(_kFaceBox, box);
+    await _p.setDouble(_kFaceSize, face);
+  }
+
   Future<void> setLanguage(String v) async {
     await _p.setString('language', v);
     notifyListeners();
