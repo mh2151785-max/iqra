@@ -66,8 +66,43 @@ bool _isLastAyah(Ayah a) {
   return false;
 }
 
-class KhatmaPage extends StatelessWidget {
+
+/// A juz named by where it begins and where it ends, in the print's own terms.
+///
+/// The surah is named once when both ends are in the same one, and at both ends
+/// when they are not: «الجزء ١ — من الفاتحة ١ إلى البقرة ١٤١», «الجزء ٣ — من
+/// البقرة ٢٥٣ إلى آل عمران ٩٢».
+String khatmaJuzInWords(Division d, String Function(int) digit) {
+  final String startName = surahNameFor(d.startSurah);
+  final String endName = surahNameFor(d.endSurah);
+  if (d.startSurah == d.endSurah) {
+    return 'الجزء ${digit(d.index)} — من $startName ${digit(d.startAyah)} '
+        'إلى ${digit(d.endAyah)}';
+  }
+  return 'الجزء ${digit(d.index)} — من $startName ${digit(d.startAyah)} '
+      'إلى $endName ${digit(d.endAyah)}';
+}
+
+class KhatmaPage extends StatefulWidget {
   const KhatmaPage({super.key});
+
+  @override
+  State<KhatmaPage> createState() => _KhatmaPageState();
+}
+
+class _KhatmaPageState extends State<KhatmaPage> {
+  /// The mushaf's own juz boundaries, read once when the screen opens. Until
+  /// they land the card simply omits the juz end: a flash of an empty line is
+  /// worse than a line arriving.
+  List<Division>? _juzList;
+
+  @override
+  void initState() {
+    super.initState();
+    Content.instance.divisions('juz').then((List<Division> d) {
+      if (mounted) setState(() => _juzList = d);
+    }).catchError((Object _) => const <Division>[]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -228,6 +263,12 @@ class KhatmaPage extends StatelessWidget {
                   return k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم');
                 }
                 if (juz <= 0) return words;
+                final List<Division>? list = _juzList;
+                if (list != null) {
+                  for (final Division d in list) {
+                    if (d.index == juz) return khatmaJuzInWords(d, s.n);
+                  }
+                }
                 return 'الجزء ${s.n(juz)} — $words';
               }(),
               key: const ValueKey<String>('khatma-portion'),
