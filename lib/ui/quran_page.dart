@@ -682,6 +682,20 @@ class ReaderPage extends StatefulWidget {
 }
 
 class _ReaderPageState extends State<ReaderPage> {
+  /// The box the page's words are given, reported by the page itself, so the
+  /// default face is measured offstage at exactly it and never predicted.
+  double _boxW = 0;
+  double _boxH = 0;
+
+  void _noteBox(double w, double h) {
+    if ((w - _boxW).abs() < 0.01 && (h - _boxH).abs() < 0.01) return;
+    _boxW = w;
+    _boxH = h;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
   /// The page number is computed from the content, so it does not exist until
   /// the mushaf has been laid out for this phone's page box.
   int _page = 1;
@@ -1480,7 +1494,9 @@ class _ReaderPageState extends State<ReaderPage> {
     // والأعلى ما زال رماديًا فاتحًا ... ويجب أن يكون عند تغيّر أوضاع المظهر أن
     // يتماشى مع نفس اللون».
     final Color paper = context.pageTone.page;
-    return Scaffold(
+    return Stack(
+      children: <Widget>[
+      Scaffold(
       // The page does not resize for the keyboard. A note is written over the
       // mushaf, and the mushaf is a printed page: shrinking the body to the
       // keyboard's height re-fits the page in a smaller box, so the whole page
@@ -1797,6 +1813,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   highlightAyah: _audioAyah ?? _arrivalAyah,
                   onAyahTap: _showAyahSheet,
                   onLoaded: _onFrameLoaded,
+                  onBox: p == _page ? _noteBox : null,
                   onOverflow: (int q, bool over) {
                     if (!mounted || q != _page || over == _pageScrolls) return;
                     setState(() => _pageScrolls = over);
@@ -1816,6 +1833,35 @@ class _ReaderPageState extends State<ReaderPage> {
         ],
       ),
     ),
+      ),
+        if (Settings.instance.mushafStep == 0 && _boxH > 0)
+          Positioned(
+            left: 0,
+            top: 0,
+            child: Offstage(
+              offstage: true,
+              child: SizedBox(
+                width: _boxW,
+                height: _boxH,
+                child: MediaQuery.withNoTextScaling(
+                  child: _PageFrame(
+                    page: 552,
+                    current: false,
+                    probe: true,
+                    topClearance: _barsVisible ? kReaderTopBarHeight : 0,
+                    onFaceSettled: () {
+                      if (mounted) setState(() {});
+                    },
+                    highlightSurah: null,
+                    highlightAyah: null,
+                    onAyahTap: (BuildContext c, Ayah a) {},
+                    onLoaded: (int p, List<Ayah> a) {},
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -4295,7 +4341,22 @@ class _PageFrame extends StatefulWidget {
     this.mayPhotograph,
     this.topClearance = 0,
     this.bottomClearance = 0,
+    this.onBox,
+    this.onFaceSettled,
+    this.probe = false,
   });
+
+  /// Called once, by the probe, when the default face for this box is settled,
+  /// so the pages that were drawn before it can be drawn again at it.
+  final VoidCallback? onFaceSettled;
+
+  /// The true box this page's words were given, reported once per layout so the
+  /// reader can measure the default face offstage at exactly that box.
+  final void Function(double width, double height)? onBox;
+
+  /// True for the offstage frame that measures the default face. It is never
+  /// seen, and it is the only frame allowed to move the size while it works.
+  final bool probe;
 
   /// The room the reader's top bar takes at the head of the page.
   final double topClearance;
@@ -4414,6 +4475,7 @@ class _PageFrameState extends State<_PageFrame> {
 
   bool _iqraPaintProbe = false;
   bool _faceAdjusted = false;
+  bool _faceSettled = false;
   double _lastFitWidth = 0;
   String? _lastSharedKey;
   void _measureRealFit(double box, void Function(int, bool)? report) {
@@ -4432,7 +4494,7 @@ class _PageFrameState extends State<_PageFrame> {
     // that number and never bisects, so a page turn cannot make the type
     // breathe. (The next step is to run this once offscreen, before the reader
     // sees a page at all - see the note on iqraDefaultFaceCache.)
-    if (Settings.instance.mushafStep == 0 && widget.page == 552 && mounted) {
+    if (Settings.instance.mushafStep == 0 && widget.probe && mounted) {
       final double? painted = _cachedLayout?.style.fontSize;
       if (painted != null) {
         final String key =
@@ -4454,6 +4516,10 @@ class _PageFrameState extends State<_PageFrame> {
         iqraFaceLo[key] = lo;
         iqraFaceHi[key] = hi;
         final double next = hi - lo <= 0.1 ? lo : (lo + hi) / 2;
+        if (hi - lo <= 0.1 && !_faceSettled) {
+          _faceSettled = true;
+          widget.onFaceSettled?.call();
+        }
         if ((next - painted).abs() > 0.05 && !_faceAdjusted) {
           iqraDefaultFaceCache[key] = next;
           _faceAdjusted = true;
@@ -4806,6 +4872,11 @@ class _PageFrameState extends State<_PageFrame> {
         // the one it was painted on, and page 552 needed 646 dp in 538.
         final double pageBox =
             c.maxHeight - (IqraSpace.s6 + widget.topClearance + IqraSpace.s6 - kPageAbsorbDp);
+        // The frame's own head and foot padding sits inside it, so the outer
+        // box is reported: a probe given this height sees the same inner box.
+        widget.onBox?.call(
+            c.maxWidth / (1 - 2 * _kPageSideMarginShare),
+            c.maxHeight + IqraSpace.s2 + IqraSpace.s1);
         _lastFitWidth = c.maxWidth;
         final TextStyle base = fitted.copyWith(
           height: (fitted.fontSize == null || fitted.fontSize == 0)
