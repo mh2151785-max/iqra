@@ -3969,7 +3969,14 @@ class AyahHighlightPainter extends CustomPainter {
     required this.end,
     required this.wash,
     this.live,
+    this.liveRosettes,
   });
+
+  /// The ayah number's own boxes, from the same paragraph as [live]. The mark
+  /// and the medallions are then measured in one space: a test that builds a
+  /// second layout to find the medallions is comparing two spaces, and a
+  /// disagreement between them says nothing about the mark.
+  final List<Rect>? liveRosettes;
 
   /// The ayah's own boxes, read from the paragraph that is on screen. For a
   /// selection that runs over several lines these are line-level boxes, and a
@@ -4505,6 +4512,7 @@ class _PageFrameState extends State<_PageFrame> {
   int _litEnd = -1;
   bool _litProbed = false;
   List<Rect>? _litRects;
+  List<Rect>? _litRosettes;
   double _lastFitWidth = 0;
   String? _lastSharedKey;
   void _measureRealFit(double box, void Function(int, bool)? report) {
@@ -4617,9 +4625,15 @@ class _PageFrameState extends State<_PageFrame> {
                 if (b.right - b.left >= widest * 0.25)
                   Rect.fromLTRB(b.left, b.top, b.right, b.bottom),
             ];
+            final List<Rect> numbers = <Rect>[
+              for (final TextBox b in boxes)
+                if (b.right - b.left < widest * 0.25)
+                  Rect.fromLTRB(b.left, b.top, b.right, b.bottom),
+            ];
             if (mounted) {
               setState(() {
                 _litRects = marks;
+                _litRosettes = numbers;
                 // The sections carry the painter: rebuilt, or the mark keeps
                 // the boxes it was created with.
                 _sectionsCache = null;
@@ -4840,11 +4854,11 @@ class _PageFrameState extends State<_PageFrame> {
     // the page that is not changing keeps the layer it already has, and the
     // turn moves layers instead of redrawing text (owner, 31 December: the lag
     // between one page and the next).
-    if (_ayahs.isNotEmpty && !_loading) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) _askForPicture();
-      });
-    }
+    // No picture is taken any more: the page either side is drawn live from
+    // its own layout (the picture was a bitmap stretched into the page's slot,
+    // and the turn ended by snapping to a correctly laid out page). Asking for
+    // one left a timer running after every frame for an image nothing read.
+
     return RepaintBoundary(
       child: Container(
         decoration: BoxDecoration(color: tone.page),
@@ -5300,6 +5314,7 @@ class _PageFrameState extends State<_PageFrame> {
                         end: sec.litEnd ?? sec.litStart!,
                         wash: highlightWash(runContext, tone),
                         live: _litRects,
+                        liveRosettes: _litRosettes,
                       ),
                       ),
                     ),

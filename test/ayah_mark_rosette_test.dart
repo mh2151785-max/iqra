@@ -92,6 +92,11 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 700)));
       await tester.pump(const Duration(milliseconds: 300));
 
+      // The pages either side are measured 350 ms after this one settles, on
+      // purpose: that prewarm is what keeps a turn inside a frame. Let it run
+      // out so the test ends without a timer still pending.
+      await tester.pump(const Duration(milliseconds: 500));
+
       final List<CustomPaint> paints = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
           .where((CustomPaint p) => p.painter is AyahHighlightPainter)
@@ -104,6 +109,20 @@ void main() {
         final AyahHighlightPainter hp = p.painter! as AyahHighlightPainter;
         final Size size = tester.getSize(find.byWidget(p));
         final AyahMarkLayout layout = hp.computeMarkLayout(size);
+
+        // When the painter carries the paragraph's own boxes, the medallions
+        // come from that same paragraph and the two are compared in one space.
+        final List<Rect>? sameSpace = hp.liveRosettes;
+        if (sameSpace != null) {
+          for (final Rect mark in layout.rects) {
+            for (final Rect rosette in sameSpace) {
+              expect(mark.overlaps(rosette), isFalse,
+                  reason: 'the mark must not cover the ayah number');
+            }
+          }
+          measured++;
+          continue;
+        }
 
         final TextPainter tp = TextPainter(
           text: TextSpan(children: hp.spans, style: hp.style),
