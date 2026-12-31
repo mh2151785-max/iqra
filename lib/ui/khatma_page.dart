@@ -61,7 +61,7 @@ class KhatmaPage extends StatelessWidget {
                           Expanded(
                             child: Text(
                               fmtGregorian(DateTime.parse(day.date),
-                                  latin: Settings.instance.latinDigits),
+                                  latin: false),
                               style: t.bodyMedium,
                             ),
                           ),
@@ -93,12 +93,12 @@ class KhatmaPage extends StatelessWidget {
                                   Tr.t('{n} صفحة في {d}', <String, String>{
                                     'n': Settings.instance.n(h.pages),
                                     'd': dayCountPhrase(h.days,
-                                        latin: Settings.instance.latinDigits),
+                                        latin: false),
                                   }),
                                   style: t.bodyMedium,
                                 ),
                                 Text(
-                                  Tr.t('أُتمّت في {d}', <String, String>{'d': fmtGregorian(h.finishedAt, latin: Settings.instance.latinDigits)}),
+                                  Tr.t('أُتمّت في {d}', <String, String>{'d': fmtGregorian(h.finishedAt, latin: false)}),
                                   style: t.bodySmall?.copyWith(color: p.inkTertiary),
                                 ),
                               ],
@@ -231,13 +231,13 @@ class KhatmaPage extends StatelessWidget {
           })),
                   _stat(t, Tr.t('بقي'),
           Tr.t('{n} صفحة', <String, String>{'n': s.n(k.remainingPages)})),
-                  _stat(t, Tr.t('بقي من الأيام'), dayCountPhrase(k.daysLeft, latin: s.latinDigits)),
+                  _stat(t, Tr.t('بقي من الأيام'), dayCountPhrase(k.daysLeft, latin: false)),
                   // Non-breaking spaces: a date split across two lines reads
                   // as damage, and «٢٠٢٧» alone on a line is not a date.
                   _stat(
                       t,
                       Tr.t('ينتهي'),
-                      fmtGregorian(plan.targetDate, latin: s.latinDigits),
+                      fmtGregorian(plan.targetDate, latin: false),
                       whole: true),
                 ];
                 // Four equal columns when a column is wide enough for its
@@ -578,7 +578,7 @@ class _SetupFormState extends State<_SetupForm> {
                 _ChoiceCell(
                   label: fmtGregorian(
                       Khatma.instance.today.add(Duration(days: d - 1)),
-                      latin: s.latinDigits),
+                      latin: false),
                   selected: dateDays == d,
                   onTap: () => setState(() => dateDays = d),
                 ),
