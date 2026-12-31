@@ -136,6 +136,33 @@ int juzOfAyah(List<Division> juzs, int surah, int ayah) {
   return juzs.last.index;
 }
 
+
+/// A page plan converted to ajza, without touching a single thing he has done.
+///
+/// The pages he has read stay read, the days stay elapsed and both dates stay
+/// put: what changes is only how the rest is named. He is placed in the juz he
+/// is standing in, so today's portion is the remainder of that juz and every
+/// day after it is a whole one. A plan that already carries ajza comes back
+/// untouched, so running this twice is the same as running it once.
+KhatmaPlan migratePlanToAjza(
+  KhatmaPlan plan,
+  int pagesRead,
+  List<Division> juzs,
+  List<Ayah> Function(int page) ayahsOfPage,
+) {
+  if (plan.fromJuz != null || juzs.isEmpty) return plan;
+  final int page = (plan.fromPage + pagesRead).clamp(plan.fromPage, plan.toPage);
+  final List<Ayah> here = ayahsOfPage(page);
+  final int from = here.isEmpty
+      ? juzs.first.index
+      : juzOfAyah(juzs, here.first.surah, here.first.ayah);
+  final List<Ayah> last = ayahsOfPage(plan.toPage);
+  final int to = last.isEmpty
+      ? juzs.last.index
+      : juzOfAyah(juzs, last.last.surah, last.last.ayah);
+  return plan.withAjza(from, to < from ? from : to);
+}
+
 /// One day's record: the pages turned in the reader that day, plus whatever was
 /// counted by hand from the home card. Two ways to record, one number.
 class KhatmaDay {
