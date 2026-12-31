@@ -4493,6 +4493,13 @@ class _PageFrameState extends State<_PageFrame> {
   bool _faceAdjusted = false;
   bool _faceSettled = false;
   double? _cachedBestFace;
+
+  /// The lit run's own paragraph, so the mark can be taken from the text that
+  /// is actually on screen instead of from a second layout of it.
+  final GlobalKey _litRunKey = GlobalKey();
+  int _litStart = -1;
+  int _litEnd = -1;
+  bool _litProbed = false;
   double _lastFitWidth = 0;
   String? _lastSharedKey;
   void _measureRealFit(double box, void Function(int, bool)? report) {
@@ -5204,7 +5211,38 @@ class _PageFrameState extends State<_PageFrame> {
           }),
         ));
       }
+      final bool lit = sec.litStart != null;
+      if (lit) {
+        _litStart = sec.litStart!;
+        _litEnd = sec.litEnd ?? sec.litStart!;
+        if (!_litProbed && iqraPrintFill) {
+          _litProbed = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            final RenderObject? ro = _litRunKey.currentContext?.findRenderObject();
+            if (ro is! RenderParagraph) {
+              // ignore: avoid_print
+              print('IQRA_BOXES not-a-paragraph ${ro.runtimeType}');
+              return;
+            }
+            final List<TextBox> boxes = ro.getBoxesForSelection(
+                TextSelection(baseOffset: _litStart, extentOffset: _litEnd));
+            // ignore: avoid_print
+            print('IQRA_BOXES page=${widget.page} ayah=${sec.surah} '
+                'range=$_litStart..$_litEnd count=${boxes.length} '
+                'paraWidth=${ro.size.width.toStringAsFixed(1)} '
+                'paraHeight=${ro.size.height.toStringAsFixed(1)}');
+            for (final TextBox b in boxes) {
+              // ignore: avoid_print
+              print('IQRA_BOX left=${b.left.toStringAsFixed(1)} '
+                  'top=${b.top.toStringAsFixed(1)} '
+                  'right=${b.right.toStringAsFixed(1)} '
+                  'bottom=${b.bottom.toStringAsFixed(1)}');
+            }
+          });
+        }
+      }
       final Widget run = Text.rich(
+        key: lit ? _litRunKey : null,
         TextSpan(children: sec.spans),
         style: style,
         strutStyle: mushafStrut(style),
