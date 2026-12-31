@@ -4462,6 +4462,10 @@ class _PageFrameState extends State<_PageFrame> {
     required double pitch,
     required double faceSize,
   }) {
+    // Only the page on screen warms the pages either side. A frame that has
+    // been built but is not being looked at has nothing to warm: it would be
+    // measuring pages nobody is about to turn to, and leaving work behind it.
+    if (!widget.current) return;
     _warmTimer?.cancel();
     _warmTimer = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
