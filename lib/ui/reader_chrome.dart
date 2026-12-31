@@ -222,7 +222,16 @@ class ReaderChromeState extends State<ReaderChrome> {
             onTapDown: (_) {
               _held = false;
               _holdTimer?.cancel();
-              _holdTimer = Timer(kLongPressTimeout, () => _held = true);
+              _holdTimer = Timer(kLongPressTimeout, () {
+                _held = true;
+                // A hold is not a tap: the bar that came up on the touch goes
+                // back down, because a long press selects a verse.
+                if (!_visibleAtDown && _visible) {
+                  setState(() => _visible = false);
+                  widget.onVisibilityChanged?.call(false);
+                  _restartAutoHide();
+                }
+              });
               // The bar comes up on the touch, not on the release. Waiting for
               // the finger to lift is what made one tap feel like a delayed
               // one: «لما باجي ادوس ضغطه البنر بيظهر بالعافيه». A tap that
@@ -238,6 +247,14 @@ class ReaderChromeState extends State<ReaderChrome> {
             onTapCancel: () {
               _holdTimer?.cancel();
               _held = false;
+              // The press became something else - a swipe that turns the page.
+              // The bar came up on the touch; a swipe never toggles the chrome,
+              // so it goes back down.
+              if (!_visibleAtDown && _visible) {
+                setState(() => _visible = false);
+                widget.onVisibilityChanged?.call(false);
+                _restartAutoHide();
+              }
             },
             onTap: () {
               _holdTimer?.cancel();

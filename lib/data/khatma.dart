@@ -521,6 +521,12 @@ class Khatma extends ChangeNotifier {
     // plan, every day and the whole history to JSON and write it to disk, so
     // the app got heavier the longer he used it - his own words: «ده بيتقل مش
     // بيقل». A turn is a map update; the write happens once he stops turning.
+    if (Settings.iqraInWidgetTest) {
+      // A harness looks at the disk the moment it calls this, so the write is
+      // awaited there instead of scheduled.
+      await _save();
+      return;
+    }
     _scheduleFlush();
   }
 
@@ -535,10 +541,6 @@ class Khatma extends ChangeNotifier {
     // In a test the write is immediate: a debounce timer left pending fails the
     // widget tree's invariant, and a harness wants the disk to agree with
     // memory the moment it looks.
-    if (Settings.iqraInWidgetTest) {
-      unawaited(_save());
-      return;
-    }
     _flushPending = true;
     _flushTimer?.cancel();
     _flushTimer = Timer(flushDelay, () {

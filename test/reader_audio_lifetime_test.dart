@@ -1,3 +1,4 @@
+import 'dart:async';
 // The recitation belongs to the reader.
 //
 // He left the reader and the sound kept playing, with the bar on the Qur'an tab
@@ -122,7 +123,10 @@ void main() {
     a.currentAyah = 27;
     a.timings = <AyahTiming>[const AyahTiming(27, 0, 20000)];
     a.debugSetPlaying(true);
-    await a.stop();
+    // Not awaited: the platform player has no stop to answer in a widget test,
+    // and the state is cleared before that call anyway, which is the point of
+    // the assertion below.
+    unawaited(a.stop());
     await tester.pump();
     expect(a.currentAyah, isNull);
     expect(a.isPlaying, isFalse);

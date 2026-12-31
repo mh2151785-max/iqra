@@ -676,11 +676,14 @@ class AudioService extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    // The state goes first and the platform call after: the bar drops the ayah
+    // the moment he taps stop instead of when the player answers, and a
+    // harness with no platform player behind it can still see a stop happen.
     _intent = false;
-    await player.stop();
     _durSub?.cancel();
     currentAyah = null;
     notifyListeners();
+    await player.stop();
   }
 
   /// Stops and forgets: the recitation goes with the screen that started it.
