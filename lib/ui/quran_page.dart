@@ -537,13 +537,33 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
     );
   }
 
-  MushafPageLayout probe = measureAt(faceSize, place);
-  const double face = 0;
-  MushafPageLayout built = probe;
-  if (!built.overflow && built.fill < 0.9) {
-    built = measureAt(faceSize, ShortPagePlacement.centreAll);
+  // The default step's face is searched, not derived. Three formulas were
+  // wrong before this one because they assumed how the layout computes its own
+  // height; a search asks the drawing function itself one question - does this
+  // page fit its box with a real margin - and cannot disagree with it.
+  //
+  // It is anchored on the densest page the reader has laid out so far: the
+  // cached face only ever comes down, and page 552 (the densest of the 604)
+  // is what pulls it to its final value. Cached per box size.
+  // The default step's face is measured, never computed. The page is laid out
+  // at this face, the frame measures what was actually painted, and
+  // _measureRealFit lowers the face for this box until the page clears it with
+  // a real margin. Every model of the height - four formulas and a binary
+  // search over the layout's own line count - disagreed with the painted page
+  // (the search said page 552 was 13 lines at 15.27 where it painted 18 lines
+  // and 608 dp in a 538 box), so the only number left is the one on screen.
+  double face = faceSize;
+  if (Settings.instance.mushafStep == 0) {
+    final String key =
+        '${width.toStringAsFixed(1)}x${height.toStringAsFixed(1)}';
+    final double? known = iqraDefaultFaceCache[key];
+    if (known != null && known < face) face = known;
   }
-  return (layout: built, scale: 1.0, face: faceSize);
+  MushafPageLayout built = measureAt(face, place);
+  if (!built.overflow && built.fill < 0.9) {
+    built = measureAt(face, ShortPagePlacement.centreAll);
+  }
+  return (layout: built, scale: 1.0, face: face);
 }
 
 /// The printed page's own side margin, as a share of the screen's width. The
@@ -577,6 +597,13 @@ const double _kPageLinePitchShare = 0.117;
 /// The face the densest page of the mushaf fits at, and the box it was
 /// measured in, so the default can be computed for this device's own box.
 const double kMushafFitFace = 18.7;
+
+/// The default face each box has been found to fit at, keyed by the box. It
+/// only ever comes down: a denser page that needs a smaller face lowers it for
+/// every page after it. Cleared when the box changes, because it is keyed by it.
+final Map<String, double> iqraFaceLo = <String, double>{};
+final Map<String, double> iqraFaceHi = <String, double>{};
+final Map<String, double> iqraDefaultFaceCache = <String, double>{};
 const double kMushafFitBox = 730;
 const double kMushafFitMargin = 10;
 
@@ -4385,6 +4412,10 @@ class _PageFrameState extends State<_PageFrame> {
     });
   }
 
+  bool _iqraPaintProbe = false;
+  bool _faceAdjusted = false;
+  double _lastFitWidth = 0;
+  String? _lastSharedKey;
   void _measureRealFit(double box, void Function(int, bool)? report) {
     final RenderObject? ro = _columnKey.currentContext?.findRenderObject();
     if (ro is! RenderFlex) return;
@@ -4395,6 +4426,87 @@ class _PageFrameState extends State<_PageFrame> {
       child = ro.childAfter(child);
     }
     final bool scrolls = needed - box > kPageAbsorbDp;
+    // Only the anchor page measures. The size is a function of the box, not of
+    // the page: page 552 is the densest of the 604, so the face at which it
+    // fills its paper is the face for the whole mushaf. Every other page reads
+    // that number and never bisects, so a page turn cannot make the type
+    // breathe. (The next step is to run this once offscreen, before the reader
+    // sees a page at all - see the note on iqraDefaultFaceCache.)
+    if (Settings.instance.mushafStep == 0 && widget.page == 552 && mounted) {
+      final double? painted = _cachedLayout?.style.fontSize;
+      if (painted != null) {
+        final String key =
+            '${_lastFitWidth.toStringAsFixed(1)}x${box.toStringAsFixed(1)}';
+        final double target = box - kMushafFitMargin;
+        // Bisection on the painted height, not on a model of it. The height is
+        // a step function of the face - a line either wraps or it does not -
+        // so the face is bracketed between the largest that fitted and the
+        // smallest that overflowed, and the bracket halves each frame until it
+        // is a tenth of a point wide. The answer is kept per box, so this
+        // happens once per screen size and never again.
+        double lo = iqraFaceLo[key] ?? 11.0;
+        double hi = iqraFaceHi[key] ?? kMushafFitFace;
+        if (needed > target) {
+          if (painted < hi) hi = painted;
+        } else if (painted > lo) {
+          lo = painted;
+        }
+        iqraFaceLo[key] = lo;
+        iqraFaceHi[key] = hi;
+        final double next = hi - lo <= 0.1 ? lo : (lo + hi) / 2;
+        if ((next - painted).abs() > 0.05 && !_faceAdjusted) {
+          iqraDefaultFaceCache[key] = next;
+          _faceAdjusted = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _faceAdjusted = false;
+            if (!mounted) return;
+            setState(() {
+              _cachedLayout = null;
+              _cachedLayoutKey = null;
+              final String? k = _lastSharedKey;
+              if (k != null) iqraPageLayoutCache.remove(k);
+            });
+          });
+        }
+      }
+    }
+    if (iqraPrintFill && !_iqraPaintProbe) {
+      _iqraPaintProbe = true;
+      double? paintedFace;
+      int paintedLines = 0;
+      double? paintedHeight;
+      int paragraphs = 0;
+      RenderBox? walk = ro.firstChild;
+      while (walk != null) {
+        if (walk is RenderParagraph) {
+          paragraphs++;
+          paintedFace ??= walk.text.style?.fontSize;
+          paintedHeight ??= walk.text.style?.height;
+          try {
+            final String plain = walk.text.toPlainText();
+            final List<TextBox> boxes = walk.getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: plain.length));
+            final Set<double> tops = <double>{};
+            for (final TextBox b in boxes) {
+              tops.add(b.top);
+            }
+            paintedLines = tops.length;
+          } catch (_) {}
+        }
+        walk = ro.childAfter(walk);
+      }
+      final MushafPageLayout? l = _cachedLayout;
+      // ignore: avoid_print
+      print('IQRA_PAINT page=${widget.page} paintedFace=$paintedFace '
+          'paintedLines=$paintedLines paintedH=$paintedHeight paragraphs=$paragraphs '
+          'layoutFace=${l?.style.fontSize} '
+          'layoutNeeded=${l?.needed.toStringAsFixed(1)} '
+          'layoutBox=${l?.box.toStringAsFixed(1)} '
+          'layoutLines=${l?.lines} cap=${l?.capacity} '
+          'layoutOverflow=${l?.overflow} realNeeded=${needed.toStringAsFixed(1)}');
+      // ignore: avoid_print
+      print('IQRA_PAINT_TRACE\n${StackTrace.current.toString().split('\n').take(16).join('\n')}');
+    }
     if (iqraPrintFill) {
       // ignore: avoid_print
       print('IQRA_FIT page=${widget.page} step=${Settings.instance.mushafStep} '
@@ -4656,9 +4768,11 @@ class _PageFrameState extends State<_PageFrame> {
         // worst page clears it by a real margin instead of by 2 dp. Measured
         // before this: a fixed 18.7 overflowed page 552 by 2 dp at 304 wide and
         // cleared it by 2.3 dp at 356 and 390 - a rounding error, not a margin.
+        // The default step's face is not computed here at all: it is searched
+        // in iqraFitPage against the box below. Four formulas were wrong
+        // because each predicted the height instead of asking for it.
         final double faceSize = Settings.instance.mushafStep == 0
-            ? (kMushafFitFace * ((c.maxHeight - kMushafFitMargin) / kMushafFitBox))
-                .clamp(13.0, kMushafFitFace)
+            ? kMushafFitFace
             : (fitStyle.fontSize ?? kMushafFitFace);
         // The drawn face is the computed one: the style carries it, so nothing
         // downstream can paint a size the rule above did not choose.
@@ -4685,6 +4799,14 @@ class _PageFrameState extends State<_PageFrame> {
         // of being squeezed. At the default this reproduces that version
         // exactly: 736 needed in a 742 box.
         final double pitch = faceSize * kMushafPitchOverFace;
+        // The box the page's words actually get, not the frame's own height.
+        // The frame at 304 wide is 630 dp tall and the column inside it is 538,
+        // because the page carries 92 dp of its own head and foot padding - so
+        // a face computed from 630 set every page for a paper 92 dp taller than
+        // the one it was painted on, and page 552 needed 646 dp in 538.
+        final double pageBox =
+            c.maxHeight - (IqraSpace.s6 + widget.topClearance + IqraSpace.s6 - kPageAbsorbDp);
+        _lastFitWidth = c.maxWidth;
         final TextStyle base = fitted.copyWith(
           height: (fitted.fontSize == null || fitted.fontSize == 0)
               ? fitted.height
@@ -4740,6 +4862,7 @@ class _PageFrameState extends State<_PageFrame> {
           Tr.isEnglish ? 'en' : 'ar',
         ].join('|');
         final String sharedKey = '${widget.page}|$layoutKey';
+        _lastSharedKey = sharedKey;
         final MushafPageLayout? shared = iqraPageLayoutCache[sharedKey];
         final MushafPageLayout? cached = _cachedLayout;
         final MushafPageLayout layout;
@@ -4770,7 +4893,7 @@ class _PageFrameState extends State<_PageFrame> {
             sectionsAt: (TextStyle shrunk) => _sections(context, tone, shrunk),
             base: base,
             width: c.maxWidth,
-            height: c.maxHeight,
+            height: pageBox,
             scaler: MediaQuery.textScalerOf(context),
             place: place,
             pitch: pitch,
@@ -4790,7 +4913,7 @@ class _PageFrameState extends State<_PageFrame> {
             tone: tone,
             base: base,
             width: c.maxWidth,
-            height: c.maxHeight,
+            height: pageBox,
             scaler: MediaQuery.textScalerOf(context),
             place: place,
             pitch: pitch,
