@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../ui/mushaf_pagination.dart';
 import 'content.dart';
 
 DateTime dateOnly(DateTime t) => DateTime(t.year, t.month, t.day);
@@ -441,6 +442,27 @@ class Khatma extends ChangeNotifier {
     );
     this.days.clear();
     await _save();
+  }
+
+  /// Converts a page plan to ajza once, from where he stands.
+  ///
+  /// The mushaf's own divisions are the authority for where a juz begins and
+  /// ends, and the ayah a page opens with says which juz that page is in. The
+  /// pages he has read, the days that have passed and both dates are left
+  /// exactly as they were: only the naming changes, and the marker is the
+  /// plan's own ajza, so this can never run twice on the same plan.
+  Future<bool> migrateToAjza({List<Division>? divisions}) async {
+    final KhatmaPlan? p = plan;
+    if (p == null || p.fromJuz != null) return false;
+    final List<Division> juzs = divisions ?? await Content.instance.divisions('juz');
+    if (juzs.isEmpty) return false;
+    final KhatmaPlan next = migratePlanToAjza(
+        p, pagesRead, juzs, (int page) => MushafLayout.instance.ayahsOfPage(page));
+    if (next.fromJuz == null) return false;
+    plan = next;
+    await _save();
+    notifyListeners();
+    return true;
   }
 
   /// Repairs a plan saved before the page range came from the printed mushaf.

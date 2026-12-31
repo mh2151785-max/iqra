@@ -149,6 +149,9 @@ Future<void> main() async {
     // A plan saved before the page range came from the printed mushaf is
     // repaired once, here, before any screen reads it.
     await Khatma.instance.migrateToPrintedBasis();
+    // Once, after the page basis is settled: the plan is named in ajza from
+    // where he stands, with his pages and dates left alone.
+    await Khatma.instance.migrateToAjza();
     await RecitationCatalogue.instance.load();
     await cacheSurahNames();
     // A saved reciter that the catalogue no longer offers (88 recitations are
