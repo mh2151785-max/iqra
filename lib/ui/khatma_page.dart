@@ -43,17 +43,34 @@ String khatmaPortionInWords(int from, int to, String Function(int) digit) {
       final String name = surahNameFor(surah);
       if (name.isNotEmpty) names.add(name);
     }
-    if (names.length == 1) return 'سورة ${names.first} كاملة';
-    return 'سورة ${names.first}، ثم ${names.skip(1).join('، ثم ')}';
+    if (names.length == 1) {
+      return Tr.t('سورة {s} كاملة', <String, String>{'s': names.first});
+    }
+    // The names are joined here, not in the sentence: the separator is part of
+    // the language, and «، ثم » is not English.
+    final String rest = names.skip(1).join(Tr.either(', then ', '، ثم '));
+    return Tr.t('سورة {s}، ثم {rest}',
+        <String, String>{'s': names.first, 'rest': rest});
   }
   if (first.surah == last.surah) {
     if (first.ayah == last.ayah) {
-      return 'سورة $firstSurah، الآية ${digit(first.ayah)}';
+      return Tr.t('سورة {s}، الآية {n}', <String, String>{
+        's': firstSurah,
+        'n': digit(first.ayah),
+      });
     }
-    return 'سورة $firstSurah، من الآية ${digit(first.ayah)} إلى ${digit(last.ayah)}';
+    return Tr.t('سورة {s}، من الآية {a} إلى {b}', <String, String>{
+      's': firstSurah,
+      'a': digit(first.ayah),
+      'b': digit(last.ayah),
+    });
   }
-  return 'من $firstSurah ${digit(first.ayah)} '
-      'إلى ${surahNameFor(last.surah)} ${digit(last.ayah)}';
+  return Tr.t('من {s1} {a} إلى {s2} {b}', <String, String>{
+    's1': firstSurah,
+    'a': digit(first.ayah),
+    's2': surahNameFor(last.surah),
+    'b': digit(last.ayah),
+  });
 }
 
 
@@ -78,11 +95,20 @@ String khatmaJuzInWords(Division d, String Function(int) digit) {
   final String startName = surahNameFor(d.startSurah);
   final String endName = surahNameFor(d.endSurah);
   if (d.startSurah == d.endSurah) {
-    return 'الجزء ${digit(d.index)} — من $startName ${digit(d.startAyah)} '
-        'إلى ${digit(d.endAyah)}';
+    return Tr.t('الجزء {j} — من {s} {a} إلى {b}', <String, String>{
+      'j': digit(d.index),
+      's': startName,
+      'a': digit(d.startAyah),
+      'b': digit(d.endAyah),
+    });
   }
-  return 'الجزء ${digit(d.index)} — من $startName ${digit(d.startAyah)} '
-      'إلى $endName ${digit(d.endAyah)}';
+  return Tr.t('الجزء {j} — من {s} {a} إلى {e} {b}', <String, String>{
+    'j': digit(d.index),
+    's': startName,
+    'a': digit(d.startAyah),
+    'e': endName,
+    'b': digit(d.endAyah),
+  });
 }
 
 class KhatmaPage extends StatefulWidget {
@@ -309,7 +335,8 @@ class _KhatmaPageState extends State<KhatmaPage> {
                     if (d.index == juz) return khatmaJuzInWords(d, s.n);
                   }
                 }
-                return 'الجزء ${s.n(juz)} — $words';
+                return Tr.t('الجزء {j} — {words}',
+                    <String, String>{'j': s.n(juz), 'words': words});
               }(),
               key: const ValueKey<String>('khatma-portion'),
               style: t.headlineMedium,
@@ -417,16 +444,16 @@ class _KhatmaPageState extends State<KhatmaPage> {
 /// the thirty.
 String khatmaDayInWords(int days, String Function(int) digit) {
   if (days <= 0) return '';
-  if (days == 30) return 'كل يوم: جزء واحد';
-  if (days == 60) return 'كل يوم: نصف جزء';
-  if (days == 90) return 'كل يوم: ثلث جزء';
+  if (days == 30) return Tr.t('كل يوم: جزء واحد');
+  if (days == 60) return Tr.t('كل يوم: نصف جزء');
+  if (days == 90) return Tr.t('كل يوم: ثلث جزء');
   if (days < 30) {
     final int n = (30 / days).round();
-    return 'كل يوم: ${digit(n)} أجزاء';
+    return Tr.t('كل يوم: {n} أجزاء', <String, String>{'n': digit(n)});
   }
   final int n = (days / 30).round();
-  if (n <= 1) return 'كل يوم: جزء واحد';
-  return 'كل يوم: جزء كل ${digit(n)} أيام';
+  if (n <= 1) return Tr.t('كل يوم: جزء واحد');
+  return Tr.t('كل يوم: جزء كل {n} أيام', <String, String>{'n': digit(n)});
 }
 
 class _SetupForm extends StatefulWidget {

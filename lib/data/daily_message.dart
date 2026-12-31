@@ -244,7 +244,10 @@ String ayahReference(String surahName, int ayah, {int? surah}) {
   final String name = Tr.isEnglish && surah != null && surahNameEn(surah).isNotEmpty
       ? surahNameEn(surah)
       : plainArabic(surahName);
-  return '${name} · ${Tr.t('الآية {n}', <String, String>{'n': ar('$ayah', latin: false)})}';
+  // arabicDigits, not ar(): ar() gives up and prints Latin digits whenever the
+  // chrome is English, which is right for a date or a page number and wrong
+  // here. This number is content, and the line above says so.
+  return '${name} · ${Tr.t('الآية {n}', <String, String>{'n': arabicDigits('$ayah')})}';
 }
 
 /// The same letters without the marks. The surah names come from the database

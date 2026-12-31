@@ -100,7 +100,7 @@ class SplashStyle {
   /// rather than a title. 1.8 is long enough for the six stages to be seen as
   /// stages and short enough that nobody waits for it; the stages keep their
   /// own proportions because every boundary is scaled by total / spec.
-  static const Duration total = Duration(milliseconds: 4000);
+  static const Duration total = Duration(milliseconds: 3000);
 
   /// How long the screen stays before the app takes over: the sequence ends on
   /// [total] and the hand-over is the next frame, so one constant is both. It

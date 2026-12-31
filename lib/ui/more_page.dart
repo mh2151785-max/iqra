@@ -148,7 +148,7 @@ class MorePage extends StatelessWidget {
             _row(
               context,
               Icons.info_outline,
-              Tr.t('عن اقرأ'),
+              Tr.t('عن iqra'),
               () => _push(context, const AboutPage()),
               title: _mixedLabel(context, Tr.t('عن'), 'iqra'),
             ),
@@ -1394,9 +1394,11 @@ class _AboutPageState extends State<AboutPage> {
       Tr.t('ولا تنسَني من دعوةٍ صادقة؛ فربَّ دعوةٍ بظهر الغيب تُغيّر كل شيء.'),
     ];
     return Scaffold(
-      // The title follows the language: «عن اقرأ» in Arabic, «About iqra» in
-      // English (owner, 30 December).
-      appBar: AppBar(title: Text(Tr.t('عن اقرأ'))),
+      // One name in both languages: «عن iqra» in Arabic, «About iqra» in
+      // English. His line of 27 December ended the two-script spelling -
+      // «سيبك من العربي هنوحد iqra في كل حاجه» - and this title bar was the
+      // last place that still printed the Arabic name.
+      appBar: AppBar(title: Text(Tr.t('عن iqra'))),
       body: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints c) {
           // One screen, no scrolling. The dedication is the centre of this
@@ -1656,7 +1658,7 @@ class _VersionFooterState extends State<_VersionFooter> {
 
     return Text(
       // The notice alone. The build number is not this footer's business: the
-      // owner's decision on 30 December is that «عن اقرأ» carries the version
+      // owner's decision on 30 December is that «عن iqra» carries the version
       // on its own line, and a second copy here only made one bidi line out of
       // two facts.
       kCopyright,

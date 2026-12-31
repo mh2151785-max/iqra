@@ -578,10 +578,12 @@ class _PrayerRow extends StatelessWidget {
         Text(
           statusWord,
           key: ValueKey<String>('prayer-status-${slot.name}'),
-          // Two lines, not one: «ينتهي وقت الفجر» is the longest state word in
-          // the table, and at a large text scale the name column is narrower
-          // than it is. One line clipped the word instead of wrapping it.
-          maxLines: 2,
+          // As many lines as it takes. «ينتهي وقت الفجر» is the longest state
+          // word in the table and at 1.3 the column is narrower than it is, so
+          // a cap of two lines still cut the word («ينتهي وقت» + nothing). The
+          // row grows instead: a taller row with the whole sentence beats a
+          // tidy row with half of it.
+          softWrap: true,
           style: t.labelSmall?.copyWith(
             fontSize: 11,
             height: 1.1,
@@ -648,8 +650,12 @@ class _PrayerRow extends StatelessWidget {
                 key: ValueKey<String>('prayer-state-${slot.name}'),
                 textAlign: TextAlign.center,
                 maxLines: 1,
+                // One size for the state column, whatever it says: «لا أذان»
+                // sat a point above the five mode labels beside it, so the
+                // sunrise row read as a different table (uniformity harness,
+                // line 117).
                 style: t.labelSmall?.copyWith(
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                   color: p.inkTertiary,
                 ),
@@ -737,6 +743,28 @@ class _PrayerRow extends StatelessWidget {
             if (p2.width > widest) widest = p2.width;
             p2.dispose();
           }
+          // The state word sits in the same column, under the name, and it is
+          // the wider of the two: «ينتهي وقت الفجر» is a sentence where a name
+          // is one word. Leaving it out of this measurement is what let the
+          // column be sized for «الفجر» and then clip the sentence under it.
+          for (final String stateWord in <String>[
+            Tr.t('ينتهي وقت الفجر'),
+            Tr.t('انتهى وقت الفجر'),
+            Tr.t('لاحقًا'),
+            Tr.t('الآن'),
+            Tr.t('انتهى'),
+          ]) {
+            final TextPainter p3 = TextPainter(
+              text: TextSpan(
+                text: stateWord,
+                style: t.labelSmall?.copyWith(fontSize: 11 * k, height: 1.1),
+              ),
+              textDirection: Directionality.of(context),
+              maxLines: 1,
+            )..layout();
+            if (p3.width > widest) widest = p3.width;
+            p3.dispose();
+          }
           final bool stack =
               needed > c.maxWidth || needed + widest > c.maxWidth;
 
@@ -767,7 +795,13 @@ class _PrayerRow extends StatelessWidget {
                 padding: EdgeInsets.only(top: (nameH - 22 * k) / 2),
                 child: timeText,
               ),
-              const Spacer(),
+              // No Spacer here. It was a second flex child beside the name's
+              // Flexible, so the row's free space was split between them: at a
+              // 1.3 text scale the name was handed 26.7 dp for a word that needs
+              // 40 and «الفجر» came out «الف…», while the time beside it kept
+              // every dp it asked for. The name and the time are one group on
+              // the leading edge; the space left over simply stays empty, which
+              // is what the shipped table does.
             ],
           );
 

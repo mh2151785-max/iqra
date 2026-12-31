@@ -806,7 +806,9 @@ class _TasbihPageState extends State<TasbihPage> {
     final int target = s.tasbihTarget == 0 ? _defaultTarget : s.tasbihTarget;
     return s.setTasbih(dhikr, s.tasbihCount, target);
   }
-  double _scale = 1;
+  /// The tap pulse. Its own notifier, so a tap animates the counter and
+  /// rebuilds nothing else.
+  final ValueNotifier<double> _scale = ValueNotifier<double>(1);
 
   /// Whether the device would feel a tick right now - a silent ringer is the
   /// one thing that silences the vibrator, and the app says so rather than
@@ -869,12 +871,12 @@ class _TasbihPageState extends State<TasbihPage> {
     // The count moves before anything is awaited, so a fast second tap cannot
     // read the number from before the first one.
     s.bumpTasbih();
-    setState(() => _scale = 1.06);
+    _scale.value = 1.06;
     if (s.tasbihHaptic) await hapticTick();
     // A short await, not a timer that outlives the screen: it ends here, and
     // the state change is behind a mounted guard.
     await Future<void>.delayed(const Duration(milliseconds: 90));
-    if (mounted) setState(() => _scale = 1);
+    if (mounted) _scale.value = 1;
   }
 
   /// The dhikr and the target used to sit under the counter, where they read
@@ -1013,6 +1015,7 @@ class _TasbihPageState extends State<TasbihPage> {
     // A count tapped and then left behind is written before the screen goes,
     // not left to a timer that the closing screen would outlive.
     unawaited(Settings.instance.flushTasbih());
+    _scale.dispose();
     super.dispose();
   }
 
@@ -1049,7 +1052,10 @@ class _TasbihPageState extends State<TasbihPage> {
         ],
       ),
       body: AnimatedBuilder(
-        animation: s,
+        // The counter's own tick, not the whole store: a change to any other
+        // setting no longer rebuilds this screen, and a tap no longer rebuilds
+        // it twice.
+        animation: s.tasbihTick,
         builder: (context, _) {
           final progress = s.tasbihTarget == 0
               ? 0.0
@@ -1112,8 +1118,11 @@ class _TasbihPageState extends State<TasbihPage> {
                   ),
                 GestureDetector(
                   onTap: _tap,
-                  child: AnimatedScale(
-                    scale: _scale,
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: _scale,
+                    builder: (BuildContext context, double pulse, Widget? child) =>
+                        AnimatedScale(
+                    scale: pulse,
                     duration: const Duration(milliseconds: 90),
                     child: SizedBox(
                       width: 236,
@@ -1248,6 +1257,7 @@ class _TasbihPageState extends State<TasbihPage> {
                         ],
                       ),
                     ),
+                  ),
                   ),
                 ),
                 const SizedBox(height: IqraSpace.s4),

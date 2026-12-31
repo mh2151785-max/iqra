@@ -721,11 +721,18 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Fires when the counter, its words or its goal change, and at no other
+  /// time. The tasbih screen used to rebuild on every settings notification -
+  /// a tap rebuilt the whole screen twice - because it listened to the store as
+  /// a whole. One number changed, so one notifier fires.
+  final ValueNotifier<int> tasbihTick = ValueNotifier<int>(0);
+
   /// One tap on the counter: the number moves now, the store follows when the
   /// tapping stops. Nothing here awaits, so a tap can never be lost behind the
   /// write of the tap before it.
   void bumpTasbih() {
     _tasbihCountMem = tasbihCount + 1;
+    tasbihTick.value++;
     notifyListeners();
     _tasbihWrite?.cancel();
     _tasbihWrite = Timer(const Duration(milliseconds: 400), () {
@@ -757,6 +764,7 @@ class Settings extends ChangeNotifier {
     await _p.setString('tasbihDhikr', dhikr);
     await _p.setInt('tasbihCount', count);
     await _p.setInt('tasbihTarget', target);
+    tasbihTick.value++;
     notifyListeners();
   }
 

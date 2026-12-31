@@ -20,6 +20,10 @@ class _Q {
 class HelpPage extends StatelessWidget {
   const HelpPage({super.key});
 
+  /// How many questions the page answers. The list builds lazily, so a harness
+  /// that counts the cards on screen sees only the ones above the fold.
+  static int get questionCount => _items.length;
+
   static final List<_Q> _items = <_Q>[
     _Q(
       'هل يعمل التطبيق دون اتصال؟ وما الاستثناء؟',

@@ -489,6 +489,19 @@ int iqraPageLayouts = 0;
 /// arrives, that measurement is part of the turn the finger is making - so the
 /// pages either side are measured while the reader's page stands still, and a
 /// turn then finds the answer already worked out.
+/// Whether a page that is turning is drawn from its own exact-size picture.
+///
+/// A switch rather than a constant so the harness can render the same mid-turn
+/// frame both ways and diff them pixel by pixel: the picture ships only if the
+/// two frames agree. Turning is the one moment where the page's text does not
+/// change between frames, so the text does not need painting again either.
+bool iqraTurnRaster = true;
+
+/// How many frames were drawn from a page's picture. The harness reads it to
+/// prove the picture path actually ran, rather than passing because the page
+/// was drawn live on both sides of the diff.
+int iqraRasterFrames = 0;
+
 final Map<String, MushafPageLayout> iqraPageLayoutCache =
     <String, MushafPageLayout>{};
 
@@ -1314,7 +1327,7 @@ class _ReaderPageState extends State<ReaderPage> {
     });
     if (turnWatch != null) {
       // ignore: avoid_print
-      print('IQRA_TURN page=$page ms=${(turnWatch.elapsedMicroseconds / 1000).toStringAsFixed(1)}');
+      print('iqra_TURN page=$page ms=${(turnWatch.elapsedMicroseconds / 1000).toStringAsFixed(1)}');
     }
     // The turn has landed: the page that holds the ayah the player moved to is
     // the page on screen, so its band can be painted now.
@@ -1820,8 +1833,16 @@ class _ReaderPageState extends State<ReaderPage> {
         return Stack(children: <Widget>[
           NotificationListener<ScrollNotification>(
             onNotification: (ScrollNotification n) {
-              if (n is ScrollStartNotification) _pageScrolling = true;
-              if (n is ScrollEndNotification) _pageScrolling = false;
+              // The frames read this flag to decide whether to draw from their
+              // picture, so a change in it has to reach them: setting a plain
+              // field left them painting the text on every frame of the turn,
+              // which is the cost the picture exists to remove.
+              if (n is ScrollStartNotification && !_pageScrolling) {
+                setState(() => _pageScrolling = true);
+              }
+              if (n is ScrollEndNotification && _pageScrolling) {
+                setState(() => _pageScrolling = false);
+              }
               return false;
             },
             child: PageView.builder(
@@ -1865,6 +1886,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   onScrollController: p == _page
                       ? (ScrollController? c) => _pageScrollController = c
                       : null,
+                  isTurning: () => _pageScrolling,
                   onOverflow: (int q, bool over) {
                     if (!mounted || q != _page || over == _pageScrolls) return;
                     _rebuildSoon(() => _pageScrolls = over);
@@ -3473,7 +3495,7 @@ MushafPageLayout mushafPageLayout({
     // in the frame rather than stretched to it.
     if (iqraPrintFill) {
       // ignore: avoid_print
-      print('IQRA_VALS step=${Settings.instance.mushafStep} '
+      print('iqra_VALS step=${Settings.instance.mushafStep} '
           'baseSize=${(base.fontSize ?? -1).toStringAsFixed(2)} '
           'resolvedSize=${size.toStringAsFixed(2)} '
           'pitch=${pitch.toStringAsFixed(2)} '
@@ -3579,7 +3601,7 @@ MushafPageLayout mushafPageLayout({
   }
   if (iqraPrintFill) {
     // ignore: avoid_print
-    print('IQRA_LIVE step=${Settings.instance.mushafStep} '
+    print('iqra_LIVE step=${Settings.instance.mushafStep} '
         'faceSize=${faceSize.toStringAsFixed(2)} '
         'pitch=${pitch.toStringAsFixed(2)} '
         'ratio=${ratio.toStringAsFixed(3)} '
@@ -4351,7 +4373,29 @@ class AyahHighlightPainter extends CustomPainter {
   /// Public so a test can measure them against the text instead of trusting a
   /// frame: the mark is only right if it covers the ayah's first word to its
   /// last and stops before the next ayah's words.
-  List<Rect> markRects(Size size) => computeMarkLayout(size).rects;
+  /// Mark layouts already worked out, keyed by everything the answer depends
+  /// on: the spans' identity, the ayah range, the box and the face.
+  ///
+  /// `paint()` used to lay the ayah's text out from scratch every time the
+  /// layer repainted - a full TextPainter layout inside the paint phase, which
+  /// is the one place it must never happen. The answer only changes when one of
+  /// these changes, so it is computed once and read.
+  static final Map<String, AyahMarkLayout> _markCache =
+      <String, AyahMarkLayout>{};
+
+  String _markKey(Size size) => '${identityHashCode(spans)}|$start|$end|'
+      '${size.width.toStringAsFixed(1)}x${size.height.toStringAsFixed(1)}|'
+      '${style.fontSize}|${style.height}';
+
+  List<Rect> markRects(Size size) {
+    final String key = _markKey(size);
+    final AyahMarkLayout? hit = _markCache[key];
+    if (hit != null) return hit.rects;
+    final AyahMarkLayout made = computeMarkLayout(size);
+    if (_markCache.length >= 8) _markCache.clear();
+    _markCache[key] = made;
+    return made.rects;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -4388,7 +4432,9 @@ class AyahHighlightPainter extends CustomPainter {
       old.end != end ||
       old.wash != wash ||
       old.style != style ||
-      old.spans != spans;
+      !identical(old.spans, spans) ||
+      old.live != live ||
+      old.liveRosettes != liveRosettes;
 }
 
 /// A page of the mushaf, kept as pixels: the image and what it is an image of.
@@ -4412,6 +4458,7 @@ class _PageFrame extends StatefulWidget {
     this.onBox,
     this.onFaceSettled,
     this.onScrollController,
+    this.isTurning,
     this.probe = false,
   });
 
@@ -4429,6 +4476,10 @@ class _PageFrame extends StatefulWidget {
 
   /// Hands the page's own scroll position up, for the ⇅ control in the bar.
   final void Function(ScrollController? controller)? onScrollController;
+
+  /// True while a page turn is in flight. The prewarm must never measure a page
+  /// on a frame the finger is moving: it waits for the turn to end instead.
+  final bool Function()? isTurning;
 
   /// The room the reader's top bar takes at the head of the page.
   final double topClearance;
@@ -4475,8 +4526,60 @@ class _PageFrameState extends State<_PageFrame> {
 
   @override
   void dispose() {
+    // The prewarm is a timer, and a frame that is gone must not leave one
+    // behind: it fired into a disposed state and, in a test, outlived the
+    // widget as a pending timer. The comment above it promised this; the code
+    // did not do it.
+    _warmTimer?.cancel();
     _scroll.dispose();
+    _raster?.dispose();
+    _raster = null;
     super.dispose();
+  }
+
+  /// Takes the page's picture at its exact pixel size, once per layout.
+  ///
+  /// Exact, not stretched: the image is taken at the device's own ratio and
+  /// drawn back with the same ratio, so a pixel of the picture is a pixel of
+  /// the screen. The picture is what a turn shows, so it has to be the page,
+  /// not an approximation of it - the previous attempt at a bitmap was
+  /// stretched into the page's slot and the turn ended by snapping to a
+  /// correctly laid out page, which is the pop he saw.
+  void _captureRaster() {
+    if (!mounted || !iqraTurnRaster) return;
+    if (_cachedLayout == null) return;
+    final BuildContext? ctx = _boundaryKey.currentContext;
+    final RenderObject? ro = ctx?.findRenderObject();
+    if (ro is! RenderRepaintBoundary) return;
+    if (ro.debugNeedsPaint) {
+      // The boundary has not painted yet on this frame: try on the next one.
+      // Capped, so a page that never settles cannot queue callbacks forever.
+      if (_rasterRetries++ < 8) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _captureRaster());
+      }
+      return;
+    }
+    _rasterRetries = 0;
+    final Size size = ro.size;
+    if (size.isEmpty) return;
+    final double dpr = MediaQuery.devicePixelRatioOf(context);
+    final String key = '${widget.page}|${(_cachedLayout!.style.fontSize ?? 0).toStringAsFixed(2)}|'
+        '${size.width.toStringAsFixed(1)}x${size.height.toStringAsFixed(1)}|'
+        '${dpr.toStringAsFixed(2)}|${_ayahs.length}|${widget.highlightSurah}|'
+        '${widget.highlightAyah}';
+    if (key == _rasterKey) return;
+    ro.toImage(pixelRatio: dpr).then((ui.Image image) {
+      if (!mounted) {
+        image.dispose();
+        return;
+      }
+      setState(() {
+        _raster?.dispose();
+        _raster = image;
+        _rasterKey = key;
+        _rasterDpr = dpr;
+      });
+    });
   }
 
   /// Tells the reader which scroll position belongs to the page on screen.
@@ -4524,6 +4627,27 @@ class _PageFrameState extends State<_PageFrame> {
     // measuring pages nobody is about to turn to, and leaving work behind it.
     if (!widget.current) return;
     _warmTimer?.cancel();
+    // A turn in flight is not a moment to measure two more pages: that work
+    // landed on the turn's own frames and is the heaviest thing the reader did
+    // while the finger was moving. Wait for the page to settle instead.
+    if (widget.isTurning?.call() ?? false) {
+      _warmTimer = Timer(const Duration(milliseconds: 350), () {
+        if (!mounted) return;
+        _warmNeighbours(
+          page: page,
+          layoutKey: layoutKey,
+          tone: tone,
+          base: base,
+          width: width,
+          height: height,
+          scaler: scaler,
+          place: place,
+          pitch: pitch,
+          faceSize: faceSize,
+        );
+      });
+      return;
+    }
     _warmTimer = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
       for (final int p in <int>[page - 1, page + 1]) {
@@ -4726,7 +4850,7 @@ class _PageFrameState extends State<_PageFrame> {
       }
       final MushafPageLayout? l = _cachedLayout;
       // ignore: avoid_print
-      print('IQRA_PAINT page=${widget.page} paintedFace=$paintedFace '
+      print('iqra_PAINT page=${widget.page} paintedFace=$paintedFace '
           'paintedLines=$paintedLines paintedH=$paintedHeight paragraphs=$paragraphs '
           'layoutFace=${l?.style.fontSize} '
           'layoutNeeded=${l?.needed.toStringAsFixed(1)} '
@@ -4734,11 +4858,11 @@ class _PageFrameState extends State<_PageFrame> {
           'layoutLines=${l?.lines} cap=${l?.capacity} '
           'layoutOverflow=${l?.overflow} realNeeded=${needed.toStringAsFixed(1)}');
       // ignore: avoid_print
-      print('IQRA_PAINT_TRACE\n${StackTrace.current.toString().split('\n').take(16).join('\n')}');
+      print('iqra_PAINT_TRACE\n${StackTrace.current.toString().split('\n').take(16).join('\n')}');
     }
     if (iqraPrintFill) {
       // ignore: avoid_print
-      print('IQRA_FIT page=${widget.page} probe=${widget.probe} '
+      print('iqra_FIT page=${widget.page} probe=${widget.probe} '
           'face=${(_cachedLayout?.style.fontSize ?? 0).toStringAsFixed(2)} '
           'step=${Settings.instance.mushafStep} '
           'needed=${needed.toStringAsFixed(1)} box=${box.toStringAsFixed(1)} '
@@ -4760,6 +4884,16 @@ class _PageFrameState extends State<_PageFrame> {
   /// page, the box, the size step, the text scale or the paper changes.
   MushafPageLayout? _cachedLayout;
   String? _cachedLayoutKey;
+
+  /// This page as a picture at its own pixel size, and the key of the state it
+  /// was taken from. Taken once per layout while the page stands still, and
+  /// drawn while it turns, so a turn moves a layer instead of painting Uthmani
+  /// text again on every frame.
+  ui.Image? _raster;
+  String? _rasterKey;
+  int _rasterRetries = 0;
+  double _rasterDpr = 1;
+  final GlobalKey _boundaryKey = GlobalKey();
 
   /// This page's sections, kept until something they are drawn from changes.
   ///
@@ -4845,7 +4979,7 @@ class _PageFrameState extends State<_PageFrame> {
     report(widget.page, edges);
     if (edgeWatch != null) {
       // ignore: avoid_print
-      print('IQRA_EDGES page=${widget.page} lines=${edges.length} '
+      print('iqra_EDGES page=${widget.page} lines=${edges.length} '
           'ms=${(edgeWatch.elapsedMicroseconds / 1000).toStringAsFixed(1)}');
     }
   }
@@ -4893,10 +5027,36 @@ class _PageFrameState extends State<_PageFrame> {
     // and the turn ended by snapping to a correctly laid out page). Asking for
     // one left a timer running after every frame for an image nothing read.
 
+    final bool turning = widget.isTurning?.call() ?? false;
+    final bool showRaster = iqraTurnRaster && turning && _raster != null;
+    if (showRaster) iqraRasterFrames++;
+    if (iqraTurnRaster && !turning) {
+      // After this frame has painted, so the picture is of a painted page.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _captureRaster());
+    }
     return RepaintBoundary(
+      key: _boundaryKey,
       child: Container(
         decoration: BoxDecoration(color: tone.page),
-        child: content,
+        child: showRaster
+            // The page itself is kept, not rebuilt: offstage keeps its state
+            // and its layout, and only skips painting it, so the turn ends on
+            // the page that was already laid out instead of snapping to one
+            // that has to be laid out again.
+            ? Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Offstage(offstage: true, child: content),
+                  RawImage(
+                    image: _raster,
+                    scale: _rasterDpr,
+                    fit: BoxFit.none,
+                    alignment: Alignment.topLeft,
+                    filterQuality: FilterQuality.none,
+                  ),
+                ],
+              )
+            : content,
       ),
     );
   }
@@ -5130,7 +5290,7 @@ class _PageFrameState extends State<_PageFrame> {
         }
         if (iqraPrintFill) {
           // ignore: avoid_print
-          print('IQRA_FILL page=${widget.page} step=${Settings.instance.mushafStep} '
+          print('iqra_FILL page=${widget.page} step=${Settings.instance.mushafStep} '
               'box=${c.maxHeight.toStringAsFixed(1)} '
               'needed=${layout.needed.toStringAsFixed(1)} '
               'fill=${layout.fill.toStringAsFixed(3)} '
@@ -5144,7 +5304,7 @@ class _PageFrameState extends State<_PageFrame> {
         final List<Widget> flow = _flow(context, sections, layout.style, tone);
         if (flipWatch != null) {
           // ignore: avoid_print
-          print('IQRA_FLIP page=${widget.page} '
+          print('iqra_FLIP page=${widget.page} '
               'sections=${(sectionsUs / 1000).toStringAsFixed(1)}ms '
               'measure=${((layoutUs - sectionsUs) / 1000).toStringAsFixed(1)}ms '
               'flow=${((flipWatch.elapsedMicroseconds - layoutUs) / 1000).toStringAsFixed(1)}ms '
@@ -5296,19 +5456,19 @@ class _PageFrameState extends State<_PageFrame> {
             final RenderObject? ro = _litRunKey.currentContext?.findRenderObject();
             if (ro is! RenderParagraph) {
               // ignore: avoid_print
-              print('IQRA_BOXES not-a-paragraph ${ro.runtimeType}');
+              print('iqra_BOXES not-a-paragraph ${ro.runtimeType}');
               return;
             }
             final List<TextBox> boxes = ro.getBoxesForSelection(
                 TextSelection(baseOffset: _litStart, extentOffset: _litEnd));
             // ignore: avoid_print
-            print('IQRA_BOXES page=${widget.page} ayah=${sec.surah} '
+            print('iqra_BOXES page=${widget.page} ayah=${sec.surah} '
                 'range=$_litStart..$_litEnd count=${boxes.length} '
                 'paraWidth=${ro.size.width.toStringAsFixed(1)} '
                 'paraHeight=${ro.size.height.toStringAsFixed(1)}');
             for (final TextBox b in boxes) {
               // ignore: avoid_print
-              print('IQRA_BOX left=${b.left.toStringAsFixed(1)} '
+              print('iqra_BOX left=${b.left.toStringAsFixed(1)} '
                   'top=${b.top.toStringAsFixed(1)} '
                   'right=${b.right.toStringAsFixed(1)} '
                   'bottom=${b.bottom.toStringAsFixed(1)}');

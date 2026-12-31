@@ -82,7 +82,7 @@ class _RootShellState extends State<RootShell> {
                   '${e.key.name}=${two(e.value.hour)}:${two(e.value.minute)}')
               .join(' ');
           // ignore: avoid_print
-          print('IQRA_TIMES ${Uri.base.queryParameters['now']} $dump');
+          print('iqra_TIMES ${Uri.base.queryParameters['now']} $dump');
         }
         final String? design = Uri.base.queryParameters['design'];
         final int? variant = design == null ? null : int.tryParse(design);
