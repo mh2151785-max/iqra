@@ -489,19 +489,6 @@ int iqraPageLayouts = 0;
 /// arrives, that measurement is part of the turn the finger is making - so the
 /// pages either side are measured while the reader's page stands still, and a
 /// turn then finds the answer already worked out.
-/// Whether a page that is turning is drawn from its own exact-size picture.
-///
-/// A switch rather than a constant so the harness can render the same mid-turn
-/// frame both ways and diff them pixel by pixel: the picture ships only if the
-/// two frames agree. Turning is the one moment where the page's text does not
-/// change between frames, so the text does not need painting again either.
-bool iqraTurnRaster = true;
-
-/// How many frames were drawn from a page's picture. The harness reads it to
-/// prove the picture path actually ran, rather than passing because the page
-/// was drawn live on both sides of the diff.
-int iqraRasterFrames = 0;
-
 final Map<String, MushafPageLayout> iqraPageLayoutCache =
     <String, MushafPageLayout>{};
 
@@ -1833,16 +1820,8 @@ class _ReaderPageState extends State<ReaderPage> {
         return Stack(children: <Widget>[
           NotificationListener<ScrollNotification>(
             onNotification: (ScrollNotification n) {
-              // The frames read this flag to decide whether to draw from their
-              // picture, so a change in it has to reach them: setting a plain
-              // field left them painting the text on every frame of the turn,
-              // which is the cost the picture exists to remove.
-              if (n is ScrollStartNotification && !_pageScrolling) {
-                setState(() => _pageScrolling = true);
-              }
-              if (n is ScrollEndNotification && _pageScrolling) {
-                setState(() => _pageScrolling = false);
-              }
+              if (n is ScrollStartNotification) _pageScrolling = true;
+              if (n is ScrollEndNotification) _pageScrolling = false;
               return false;
             },
             child: PageView.builder(
@@ -4532,54 +4511,7 @@ class _PageFrameState extends State<_PageFrame> {
     // did not do it.
     _warmTimer?.cancel();
     _scroll.dispose();
-    _raster?.dispose();
-    _raster = null;
     super.dispose();
-  }
-
-  /// Takes the page's picture at its exact pixel size, once per layout.
-  ///
-  /// Exact, not stretched: the image is taken at the device's own ratio and
-  /// drawn back with the same ratio, so a pixel of the picture is a pixel of
-  /// the screen. The picture is what a turn shows, so it has to be the page,
-  /// not an approximation of it - the previous attempt at a bitmap was
-  /// stretched into the page's slot and the turn ended by snapping to a
-  /// correctly laid out page, which is the pop he saw.
-  void _captureRaster() {
-    if (!mounted || !iqraTurnRaster) return;
-    if (_cachedLayout == null) return;
-    final BuildContext? ctx = _boundaryKey.currentContext;
-    final RenderObject? ro = ctx?.findRenderObject();
-    if (ro is! RenderRepaintBoundary) return;
-    if (ro.debugNeedsPaint) {
-      // The boundary has not painted yet on this frame: try on the next one.
-      // Capped, so a page that never settles cannot queue callbacks forever.
-      if (_rasterRetries++ < 8) {
-        WidgetsBinding.instance.addPostFrameCallback((_) => _captureRaster());
-      }
-      return;
-    }
-    _rasterRetries = 0;
-    final Size size = ro.size;
-    if (size.isEmpty) return;
-    final double dpr = MediaQuery.devicePixelRatioOf(context);
-    final String key = '${widget.page}|${(_cachedLayout!.style.fontSize ?? 0).toStringAsFixed(2)}|'
-        '${size.width.toStringAsFixed(1)}x${size.height.toStringAsFixed(1)}|'
-        '${dpr.toStringAsFixed(2)}|${_ayahs.length}|${widget.highlightSurah}|'
-        '${widget.highlightAyah}';
-    if (key == _rasterKey) return;
-    ro.toImage(pixelRatio: dpr).then((ui.Image image) {
-      if (!mounted) {
-        image.dispose();
-        return;
-      }
-      setState(() {
-        _raster?.dispose();
-        _raster = image;
-        _rasterKey = key;
-        _rasterDpr = dpr;
-      });
-    });
   }
 
   /// Tells the reader which scroll position belongs to the page on screen.
@@ -4885,15 +4817,6 @@ class _PageFrameState extends State<_PageFrame> {
   MushafPageLayout? _cachedLayout;
   String? _cachedLayoutKey;
 
-  /// This page as a picture at its own pixel size, and the key of the state it
-  /// was taken from. Taken once per layout while the page stands still, and
-  /// drawn while it turns, so a turn moves a layer instead of painting Uthmani
-  /// text again on every frame.
-  ui.Image? _raster;
-  String? _rasterKey;
-  int _rasterRetries = 0;
-  double _rasterDpr = 1;
-  final GlobalKey _boundaryKey = GlobalKey();
 
   /// This page's sections, kept until something they are drawn from changes.
   ///
@@ -5027,36 +4950,10 @@ class _PageFrameState extends State<_PageFrame> {
     // and the turn ended by snapping to a correctly laid out page). Asking for
     // one left a timer running after every frame for an image nothing read.
 
-    final bool turning = widget.isTurning?.call() ?? false;
-    final bool showRaster = iqraTurnRaster && turning && _raster != null;
-    if (showRaster) iqraRasterFrames++;
-    if (iqraTurnRaster && !turning) {
-      // After this frame has painted, so the picture is of a painted page.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _captureRaster());
-    }
     return RepaintBoundary(
-      key: _boundaryKey,
       child: Container(
         decoration: BoxDecoration(color: tone.page),
-        child: showRaster
-            // The page itself is kept, not rebuilt: offstage keeps its state
-            // and its layout, and only skips painting it, so the turn ends on
-            // the page that was already laid out instead of snapping to one
-            // that has to be laid out again.
-            ? Stack(
-                fit: StackFit.expand,
-                children: <Widget>[
-                  Offstage(offstage: true, child: content),
-                  RawImage(
-                    image: _raster,
-                    scale: _rasterDpr,
-                    fit: BoxFit.none,
-                    alignment: Alignment.topLeft,
-                    filterQuality: FilterQuality.none,
-                  ),
-                ],
-              )
-            : content,
+        child: content,
       ),
     );
   }
