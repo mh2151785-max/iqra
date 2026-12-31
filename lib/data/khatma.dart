@@ -31,7 +31,18 @@ class KhatmaPlan {
     required this.startDate,
     this.completed,
     this.basis = '',
+    this.fromJuz,
+    this.toJuz,
   });
+
+  /// The plan in ajza: the juz he is in today and the juz the plan ends in.
+  ///
+  /// A page range cuts surahs in half, so the portion it names is a fragment of
+  /// two surahs. The mushaf's own divisions are the juz (thirty of them), and a
+  /// juz is a whole thing a reader can be told by name. A plan saved before the
+  /// app divided by juz has these null until [Khatma.migrateToAjza] fills them.
+  final int? fromJuz;
+  final int? toJuz;
 
   /// What the page range was measured against. [basisPrinted] means the printed
   /// mushaf's page count, the only basis a plan may use now. An empty basis is a
@@ -58,6 +69,19 @@ class KhatmaPlan {
         startDate: startDate,
         completed: day,
         basis: basis,
+        fromJuz: fromJuz,
+        toJuz: toJuz,
+      );
+
+  KhatmaPlan withAjza(int from, int to) => KhatmaPlan(
+        fromPage: fromPage,
+        toPage: toPage,
+        days: days,
+        startDate: startDate,
+        completed: completed,
+        basis: basis,
+        fromJuz: from,
+        toJuz: to,
       );
 
   int get totalPages => toPage - fromPage + 1;
@@ -72,6 +96,8 @@ class KhatmaPlan {
         'start': startDate.toIso8601String(),
         'completed': completed,
         'basis': basis,
+        'fromJuz': fromJuz,
+        'toJuz': toJuz,
       };
 
   static KhatmaPlan? fromJson(Map<String, dynamic> m) {
@@ -85,11 +111,29 @@ class KhatmaPlan {
         startDate: dateOnly(DateTime.parse(m['start'] as String)),
         completed: m['completed'] as String?,
         basis: (m['basis'] as String?) ?? '',
+        fromJuz: (m['fromJuz'] as num?)?.toInt(),
+        toJuz: (m['toJuz'] as num?)?.toInt(),
       );
     } catch (_) {
       return null;
     }
   }
+}
+
+
+/// The juz an ayah falls in, from the mushaf's own divisions.
+///
+/// The divisions are the printed mushaf's, so a juz boundary is where the print
+/// puts it and not something this app works out. Ayahs are compared in reading
+/// order: a juz holds every ayah up to its own last one.
+int juzOfAyah(List<Division> juzs, int surah, int ayah) {
+  if (juzs.isEmpty) return 1;
+  for (final Division d in juzs) {
+    final bool afterEnd = surah > d.endSurah ||
+        (surah == d.endSurah && ayah > d.endAyah);
+    if (!afterEnd) return d.index;
+  }
+  return juzs.last.index;
 }
 
 /// One day's record: the pages turned in the reader that day, plus whatever was
