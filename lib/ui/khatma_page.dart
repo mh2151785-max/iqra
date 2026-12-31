@@ -144,7 +144,15 @@ class _KhatmaPageState extends State<KhatmaPage> {
                     child: IqraCard(
                       padding:
                           const EdgeInsets.symmetric(horizontal: IqraSpace.s4h, vertical: IqraSpace.s4),
-                      child: Row(
+                      child: GestureDetector(
+                        // Tapping a day opens the mushaf where that day
+                        // started. The row does not change how it looks.
+                        behavior: HitTestBehavior.opaque,
+                        onTap: day.pages.isEmpty
+                            ? null
+                            : () => openReader(context,
+                                page: day.pages.reduce(math.min)),
+                        child: Row(
                         children: <Widget>[
                           Icon(Icons.check_circle_outline,
                               size: 18, color: p.prayerNext),
@@ -186,7 +194,7 @@ class _KhatmaPageState extends State<KhatmaPage> {
                                     }),
                               style: t.bodySmall),
                         ],
-                      ),
+                      )),
                     ),
                   ),
               if (k.history.isNotEmpty) ...<Widget>[
