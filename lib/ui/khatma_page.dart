@@ -150,10 +150,24 @@ class _KhatmaPageState extends State<KhatmaPage> {
                               size: 18, color: p.prayerNext),
                           const SizedBox(width: IqraSpace.s3),
                           Expanded(
-                            child: Text(
-                              fmtGregorian(DateTime.parse(day.date),
-                                  latin: false),
-                              style: t.bodyMedium,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  fmtGregorian(DateTime.parse(day.date),
+                                      latin: false),
+                                  style: t.bodyMedium,
+                                ),
+                                if (day.pages.isNotEmpty)
+                                  Text(
+                                    khatmaPortionInWords(
+                                        day.pages.reduce(math.min),
+                                        day.pages.reduce(math.max),
+                                        Settings.instance.n),
+                                    style: t.bodySmall
+                                        ?.copyWith(color: p.inkSecondary),
+                                  ),
+                              ],
                             ),
                           ),
                           // What he read, not how many: «من صفحة ٢٠ إلى ٣١»
