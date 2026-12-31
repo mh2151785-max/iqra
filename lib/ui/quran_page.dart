@@ -582,15 +582,6 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
 /// owner measured it on the video: the text runs from x=23 to x=517 of a 540 px
 /// frame, so 4.2% a side - the paper itself is edge to edge.
 const double _kPageSideMarginShare = 0.042;
-
-/// The face's size as a share of the screen's width, taken from the owner's
-/// own frame of the shipped app: its widest line of page 26 - ninety-one
-/// characters - occupies 539 px of 588, and the same characters occupy about
-/// 500 px in this face at size 20, so the shipped face is 21.6 px at 588, or
-/// 3.7% of the width. Ours was 5.5%, one and a half times the shipped size,
-/// which is why fifteen lines would not fit the printed page's proportion.
-const double _kPageGlyphShare = 0.0551;
-
 /// The longest line of the 604 pages of the print, in px, and the size it was
 /// measured at. Every other line in the book is shorter, so the face that makes
 /// this one fill the column exactly is the face at which nothing wraps.
@@ -599,13 +590,6 @@ const double kPrintWidestLineRef = 20;
 
 /// The print's leading over its face, measured on its own page: 2.58.
 const double kPrintPitchOverGlyph = 2.58;
-
-/// The pitch between the start of one line and the start of the next, measured
-/// on the video's own frame: fifteen line starts from y=85 to y=1004, so 65.5
-/// px of 540. With the glyph above it sets the page's fifteen lines where the
-/// print has them.
-const double _kPageLinePitchShare = 0.117;
-
 /// The face the densest page of the mushaf fits at, and the box it was
 /// measured in, so the default can be computed for this device's own box.
 const double kMushafFitFace = 18.7;
@@ -4896,9 +4880,6 @@ class _PageFrameState extends State<_PageFrame> {
         // The chosen size scales the printed face: the smallest step is the
         // printed page's own face, and the four larger ones grow it. Without
         // this the size selector moved a number and nothing on the page.
-        final double stepScale =
-            IqraMushafText.steps[Settings.instance.mushafStep.clamp(0, IqraMushafText.steps.length - 1)].size /
-                IqraMushafText.steps.first.size;
         // A page drawn from the print's own division takes its face from the
         // widest line in the book, not from a share of the screen: at 20 the
         // longest line of the 604 pages measures 576.5 px, so the size that
