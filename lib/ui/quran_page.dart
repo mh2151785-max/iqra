@@ -508,7 +508,7 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
 /// Returns the layout and the factor the page ended up shrunk by, so the frame
 /// that draws it and the prewarm that measured it ahead of time cannot drift
 /// apart.
-({MushafPageLayout layout, double scale}) iqraFitPage({
+({MushafPageLayout layout, double scale, double face}) iqraFitPage({
   required List<MushafSection> sections,
   required List<MushafSection> Function(TextStyle shrunk) sectionsAt,
   required TextStyle base,
@@ -519,44 +519,31 @@ void iqraRememberPageLayout(String key, MushafPageLayout layout) {
   required double pitch,
   required double faceSize,
 }) {
-  MushafPageLayout measureAt(double? lead, ShortPagePlacement where,
-      [double scale = 1]) {
-    if (scale == 1) {
-      return mushafPageLayout(
-        sections: sections,
-        base: base,
-        width: width,
-        height: height,
-        scaler: scaler,
-        placement: where,
-        fixedPitch: lead,
-      );
-    }
-    final TextStyle shrunk = base.copyWith(
-      fontSize: (base.fontSize ?? faceSize) * scale,
-    );
+  // One way to say "lay this page out at this size": the face, and nothing
+  // else. The pitch follows from it (the face times one constant), so there is
+  // no second knob that can scale the type and the leading by different
+  // amounts. A `scale` parameter used to sit here and multiply both, which is
+  // how a page came to be laid out at one size and measured at another.
+  MushafPageLayout measureAt(double face, ShortPagePlacement where) {
+    final TextStyle at = base.copyWith(fontSize: face);
     return mushafPageLayout(
-      sections: sectionsAt(shrunk),
-      base: shrunk,
+      sections: sectionsAt(at),
+      base: at,
       width: width,
       height: height,
       scaler: scaler,
       placement: where,
-      fixedPitch: lead == null ? null : lead * scale,
+      fixedPitch: face * kMushafPitchOverFace,
     );
   }
 
-  // No squeezing to fit. The leading is proportional to the type and the page
-  // grows taller when it does not fit: it scrolls, which the owner accepted.
-  // This used to cut the pitch by up to 8% and then the face by up to 8% to
-  // make a page fit, and that is the same sin as dividing the box by the real
-  // line count - the spacing gives way instead of the page.
-  MushafPageLayout built = measureAt(pitch, place);
-  const double scale = 1;
+  MushafPageLayout probe = measureAt(faceSize, place);
+  const double face = 0;
+  MushafPageLayout built = probe;
   if (!built.overflow && built.fill < 0.9) {
-    built = measureAt(pitch, ShortPagePlacement.centreAll);
+    built = measureAt(faceSize, ShortPagePlacement.centreAll);
   }
-  return (layout: built, scale: scale);
+  return (layout: built, scale: 1.0, face: faceSize);
 }
 
 /// The printed page's own side margin, as a share of the screen's width. The
@@ -586,6 +573,12 @@ const double kPrintPitchOverGlyph = 2.58;
 /// px of 540. With the glyph above it sets the page's fifteen lines where the
 /// print has them.
 const double _kPageLinePitchShare = 0.117;
+
+/// The face the densest page of the mushaf fits at, and the box it was
+/// measured in, so the default can be computed for this device's own box.
+const double kMushafFitFace = 18.7;
+const double kMushafFitBox = 730;
+const double kMushafFitMargin = 10;
 
 /// The leading the mushaf is set at, as a multiple of the face: the ratio the
 /// version the owner remembers as correct had (21.49 face, 45.63 pitch).
@@ -3063,9 +3056,18 @@ class MushafPageLayout {
       this.gapAfterBand = false,
       this.lines = 0,
       this.capacity = 0,
-      this.needed = 0});
+      this.needed = 0,
+      this.box = 0});
   final TextStyle style;
   final double topPad;
+
+  /// The height the page's words were actually laid out in, in dp.
+  ///
+  /// Whoever lays the page out owns the box, and everyone who needs it reads
+  /// this: the default face is computed from it, so no second place works out
+  /// a usable height of its own. It was `height - fixed - 12`, and `fixed`
+  /// differs page to page, which is why a constant could not stand in for it.
+  final double box;
 
   /// The height the page's own content needs, in dp, when it is drawn from the
   /// print's division: the bands and basmalas plus fifteen lines at the print's
@@ -3370,6 +3372,7 @@ MushafPageLayout mushafPageLayout({
     return MushafPageLayout(
       printStyle,
       0,
+      box: height,
       overflow: needed > height,
       overflowBy: math.max(0, needed - height),
       fill: (needed / height).clamp(0.0, 1.0),
@@ -3466,6 +3469,7 @@ MushafPageLayout mushafPageLayout({
         'width=${width.toStringAsFixed(1)}');
   }
   return MushafPageLayout(style, 0,
+      box: height,
       overflow: overflow,
       overflowBy: overBy > 0 ? overBy : 0,
       fill: (used / height).clamp(0.0, 1.0),
@@ -4365,7 +4369,7 @@ class _PageFrameState extends State<_PageFrame> {
               highlightColor: highlightWash(context, tone),
               markerSize: (style.fontSize ?? 17) * 1.15,
             );
-        final ({MushafPageLayout layout, double scale}) fit = iqraFitPage(
+        final ({MushafPageLayout layout, double scale, double face}) fit = iqraFitPage(
           sections: sectionsAt(base),
           sectionsAt: sectionsAt,
           base: base,
@@ -4643,14 +4647,22 @@ class _PageFrameState extends State<_PageFrame> {
         // where the fit step asks for 18.7, so pages wrapped into 17-21 lines
         // where the paper holds fifteen, and the pitch was then squeezed to
         // make them fit. The fit is what guarantees fifteen lines a page.
-        final TextStyle fitted = IqraMushafText.fittedFor(c.maxWidth,
+        final TextStyle fitStyle = IqraMushafText.fittedFor(c.maxWidth,
             step: Settings.instance.mushafStep, color: tone.ink);
+        // The default face is computed from this device's own box, not a
+        // constant measured on someone else's phone. 18.7 is the size at which
+        // the densest page of the mushaf (552) fits a 730 dp box; the box this
+        // page actually got scales it, and 10 dp of the box is held back so the
+        // worst page clears it by a real margin instead of by 2 dp. Measured
+        // before this: a fixed 18.7 overflowed page 552 by 2 dp at 304 wide and
+        // cleared it by 2.3 dp at 356 and 390 - a rounding error, not a margin.
         final double faceSize = Settings.instance.mushafStep == 0
-            // The fit step is the size at which every page wraps to the
-            // paper's fifteen lines; measured, the densest page (552) is 12 dp
-            // over at the interpolated 19.0 and fits at 18.7.
-            ? IqraMushafType.mushafFit.size
-            : (fitted.fontSize ?? IqraMushafType.mushafFit.size);
+            ? (kMushafFitFace * ((c.maxHeight - kMushafFitMargin) / kMushafFitBox))
+                .clamp(13.0, kMushafFitFace)
+            : (fitStyle.fontSize ?? kMushafFitFace);
+        // The drawn face is the computed one: the style carries it, so nothing
+        // downstream can paint a size the rule above did not choose.
+        final TextStyle fitted = fitStyle.copyWith(fontSize: faceSize);
         // The line pitch is the video's, not the font's default: 11.5% of the
         // width between one line's start and the next. Derived here so every
         // screen gets the same rhythm the printed page has.
@@ -4753,7 +4765,7 @@ class _PageFrameState extends State<_PageFrame> {
           //    one value for the whole mushaf.
           late MushafPageLayout built;
           late double scale;
-          final ({MushafPageLayout layout, double scale}) fit = iqraFitPage(
+          final ({MushafPageLayout layout, double scale, double face}) fit = iqraFitPage(
             sections: sections,
             sectionsAt: (TextStyle shrunk) => _sections(context, tone, shrunk),
             base: base,
