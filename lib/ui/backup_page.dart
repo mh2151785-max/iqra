@@ -246,7 +246,8 @@ class _BackupPageState extends State<BackupPage> {
                   child: Text(
                     Tr.t('النسخة تحفظ ما لا يمكن استرجاعه بعد حذف التطبيق: '
                         'الختمة، والعلامات، والملاحظات، ونطاقات الحفظ، والمسبحة، والإعدادات. '
-                        'التلاوة تُبثّ ولا تُحفظ على الجهاز، فليس منها شيء في النسخة.'),
+                        'التلاوة تُبثّ ولا تُحفظ على الجهاز، فليس منها شيء في النسخة. '
+                        'والاسترجاع يعيدها كما كانت في تاريخ النسخة، ويستبدل ما هو على الجهاز الآن.'),
                     style: t.bodySmall?.copyWith(height: 1.6),
                   ),
                 ),
@@ -303,6 +304,13 @@ class _BackupPageState extends State<BackupPage> {
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
+                          // Restoring was only reachable by tapping the row,
+                          // which nothing said: an action a reader has to
+                          // discover is an action he does not have.
+                          TextButton(
+                            onPressed: _busy ? null : () => _restore(b),
+                            child: Text(Tr.t('استرجاع')),
+                          ),
                           IconButton(
                             tooltip: 'مشاركة النسخة',
                             onPressed: _busy ? null : () => _share(b),
