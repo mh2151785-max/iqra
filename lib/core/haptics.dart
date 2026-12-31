@@ -8,12 +8,45 @@ import 'package:flutter/services.dart';
 
 const MethodChannel _channel = MethodChannel('app.iqra/notifications');
 
+/// What the platform said when it was asked to vibrate.
+///
+/// "ok" is the only answer that means he felt something. The others are the
+/// three ways a phone feels nothing, named so the screen can say which one it
+/// is instead of leaving him to guess.
+enum HapticResult { ok, noVibrator, refused, noChannel }
+
 /// A short tick. Never throws: a device without a vibrator still counts.
-Future<void> hapticTick({int ms = 22}) async {
+///
+/// 30 ms at full amplitude by default. The old 22 at 200 of 255 was below what a
+/// small motor, or one whose intensity is turned down, renders as anything.
+Future<HapticResult> hapticTick({int ms = 30}) async {
   try {
-    await _channel.invokeMethod<void>('vibrate', <String, int>{'ms': ms});
+    final String? answer =
+        await _channel.invokeMethod<String>('vibrate', <String, int>{'ms': ms});
+    switch (answer) {
+      case 'ok':
+        return HapticResult.ok;
+      case 'no_vibrator':
+        return HapticResult.noVibrator;
+      default:
+        return HapticResult.refused;
+    }
   } catch (_) {
+    // No platform answer at all: the framework route is the only thing left,
+    // and it follows the system's own touch-vibration setting.
     await HapticFeedback.selectionClick();
+    return HapticResult.noChannel;
+  }
+}
+
+/// What this device can do, so a screen can say it in one line.
+Future<({bool has, bool silent})> hapticsState() async {
+  try {
+    final Map<String, dynamic>? r =
+        await _channel.invokeMapMethod<String, dynamic>('hapticsState');
+    return (has: r?['has'] == true, silent: r?['silent'] == true);
+  } catch (_) {
+    return (has: true, silent: false);
   }
 }
 

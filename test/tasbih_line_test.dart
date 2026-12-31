@@ -13,7 +13,7 @@ import 'package:iqra/core/format.dart';
 void main() {
   test('a chosen dhikr follows the count after one separator', () {
     expect(tasbihLine(count: '0 / 33', dhikr: 'سبحان الله'),
-        '0 / 33 · سبحان الله');
+        '0 / 33 | سبحان الله');
   });
 
   test('no dhikr means no separator at all', () {
@@ -21,17 +21,17 @@ void main() {
     expect(tasbihLine(count: '0 / 33', dhikr: '   '), '0 / 33');
     expect(tasbihLine(count: '0 / 33', dhikr: null), '0 / 33');
     // The defect itself, named: the line must not end in the mark.
-    expect(tasbihLine(count: '0 / 33', dhikr: '').endsWith('·'), isFalse);
+    expect(tasbihLine(count: '0 / 33', dhikr: '').endsWith('|'), isFalse);
   });
 
   test('the no-target line keeps the same rule', () {
     expect(
-      tasbihLine(count: '0 · بدون هدف', dhikr: ''),
-      '0 · بدون هدف',
+      tasbihLine(count: '0 | بدون هدف', dhikr: ''),
+      '0 | بدون هدف',
     );
     expect(
-      tasbihLine(count: '0 · بدون هدف', dhikr: 'سبحان الله'),
-      '0 · بدون هدف · سبحان الله',
+      tasbihLine(count: '0 | بدون هدف', dhikr: 'سبحان الله'),
+      '0 | بدون هدف | سبحان الله',
     );
   });
 }

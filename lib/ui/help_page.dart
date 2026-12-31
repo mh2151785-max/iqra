@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
+import '../core/geomagnetic.dart';
 import '../core/links.dart';
 import '../core/settings.dart';
 import '../core/version.dart';
@@ -160,6 +161,14 @@ class HelpPage extends StatelessWidget {
       theme: Theme.of(context).brightness == Brightness.dark ? 'داكن' : 'فاتح',
       method: kMethods[s.method] ?? s.method,
       city: s.cityName,
+      compass: lastCompassAccuracy < 0
+          ? null
+          : <String>[
+              Tr.t('غير موثوقة'),
+              Tr.t('منخفضة'),
+              Tr.t('متوسطة'),
+              Tr.t('عالية'),
+            ][lastCompassAccuracy.clamp(0, 3)],
     );
     final String subject =
         Tr.t('بلاغ عن مشكلة، iqra {n} ({c})', <String, String>{

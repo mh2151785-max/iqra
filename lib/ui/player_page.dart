@@ -120,12 +120,12 @@ class ReciterBar extends StatelessWidget {
 
 /// The verse slot's width, in logical pixels, at the bar's own text scale.
 ///
-/// Wide enough for « · الآية ١٢٣» in the bar's face, and fixed: the slot is
+/// Wide enough for « | الآية ١٢٣» in the bar's face, and fixed: the slot is
 /// what keeps the line still when the number changes. The bar clamps its text
 /// scaling, so this number holds at every setting the bar draws at.
 /// The verse slot's width, in logical pixels, at the bar's own text scale.
 ///
-/// Wide enough for « · الآية ١٢٣» in the bar's face, and fixed: the slot is
+/// Wide enough for « | الآية ١٢٣» in the bar's face, and fixed: the slot is
 /// what keeps the line still when the number changes. The bar clamps its text
 /// scaling, so this number holds at every setting the bar draws at.
 const double kAyahSlot = 62;
@@ -186,8 +186,8 @@ class RecitationPositionLine extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: Text(
                 ayah == 0
-                    ? Tr.t(' · البسملة')
-                    : Tr.t(' · الآية {n}',
+                    ? Tr.t(' | البسملة')
+                    : Tr.t(' | الآية {n}',
                         <String, String>{'n': Settings.instance.n(ayah!)}),
                 maxLines: 1,
                 softWrap: false,

@@ -64,7 +64,7 @@ tz.TZDateTime wallClock(DateTime at, String id) {
   return tz.TZDateTime.from(at, tz.getLocation(zone));
 }
 
-/// "Africa/Cairo · UTC+02:00" - the id is what the database knows, the offset
+/// "Africa/Cairo | UTC+02:00" - the id is what the database knows, the offset
 /// is what the user recognises. The offset is the one in force at [at], so it
 /// shows +03:00 in Cairo's summer and +02:00 in its winter.
 String zoneLabel(String id, {DateTime? at, bool latin = false}) {
@@ -78,7 +78,7 @@ String zoneLabel(String id, {DateTime? at, bool latin = false}) {
   final String mm = (abs % 60).toString().padLeft(2, '0');
   final String offset = 'UTC$sign$hh:$mm';
   final String city = id.split('/').last.replaceAll('_', ' ');
-  return latin ? '$city · $offset' : '$city · $offset';
+  return latin ? '$city | $offset' : '$city | $offset';
 }
 
 /// The device's own zone, as an IANA id. Dart does not expose the name, so the

@@ -47,7 +47,7 @@ class _AyahSharePageState extends State<AyahSharePage> {
       const MethodChannel channel = MethodChannel('app.iqra/notifications');
       await channel.invokeMethod<bool>('share', <String, String>{
         'path': f.path,
-        'text': Tr.t('{s} · الآية {a}', <String, String>{
+        'text': Tr.t('{s} | الآية {a}', <String, String>{
           's': widget.surahName,
           'a': '${widget.ayah.ayah}',
         }),

@@ -185,7 +185,7 @@ String ltrRun(String value) => '\u2066$value\u2069';
 /// بيعرض «0 / 33 ·» بنقطة زيادة في الآخر».
 String tasbihLine({required String count, String? dhikr}) {
   final String d = (dhikr ?? '').trim();
-  return d.isEmpty ? count : '$count · $d';
+  return d.isEmpty ? count : '$count | $d';
 }
 
 /// A number and its degree sign, isolated as one left-to-right run.

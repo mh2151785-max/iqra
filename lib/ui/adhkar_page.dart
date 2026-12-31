@@ -127,7 +127,7 @@ class AdhkarPage extends StatelessWidget {
                             // run: without it the neutral slash flips them in
                             // an RTL paragraph and «٠ / ٣٣» reads as 33 of 0.
                             s.tasbihTarget == 0
-                                ? Tr.t('{c} · بدون هدف · {d}', <String, String>{
+                                ? Tr.t('{c} | بدون هدف | {d}', <String, String>{
                                     'c': s.n(s.tasbihCount),
                                     // The dhikr goes through the same
                                     // translation as the name over the counter:
@@ -137,7 +137,7 @@ class AdhkarPage extends StatelessWidget {
                                     // (owner, 30 December).
                                     'd': Tr.t(s.tasbihDhikr),
                                   })
-                                : '${ltrRun('${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}')} · ${Tr.t(s.tasbihDhikr)}',
+                                : '${ltrRun('${s.n(s.tasbihCount)} / ${s.n(s.tasbihTarget)}')} | ${Tr.t(s.tasbihDhikr)}',
                             style: t.bodySmall,
                           ),
                         ],
@@ -306,6 +306,7 @@ class _MorningEveningPageState extends State<_MorningEveningPage> {
                         ? DhikrOccasion.morning
                         : DhikrOccasion.evening,
                     halfLabel: Tr.t(_half == 'morning' ? 'الصباح' : 'المساء'),
+                    evening: _half == 'evening',
                     totalInChapter: widget.category.itemCount,
                   ),
                 ),
@@ -336,7 +337,11 @@ class _DhikrList extends StatefulWidget {
     required this.totalInChapter,
     this.occasion,
     this.halfLabel,
+    this.evening = false,
   });
+
+  /// True for the evening half: its counts are its own.
+  final bool evening;
   final AdhkarChapter chapter;
   final int totalInChapter;
 
@@ -423,6 +428,7 @@ class _DhikrListState extends State<_DhikrList> {
             child: _HalfSummary(
               items: _items,
               halfLabel: widget.halfLabel ?? '',
+              evening: widget.evening,
             ),
           );
         }
@@ -479,9 +485,16 @@ class _EntryNumberLabel extends StatelessWidget {
 /// them are complete. Both counts are taken from the filtered list, so they
 /// follow the selector instead of the chapter's own total.
 class _HalfSummary extends StatelessWidget {
-  const _HalfSummary({required this.items, required this.halfLabel});
+  const _HalfSummary({
+    required this.items,
+    required this.halfLabel,
+    this.evening = false,
+  });
   final List<Dhikr> items;
   final String halfLabel;
+
+  /// True on the evening side, whose counts are its own.
+  final bool evening;
 
   @override
   Widget build(BuildContext context) {
@@ -498,7 +511,10 @@ class _HalfSummary extends StatelessWidget {
           // of one (dhikrTarget), so one tap completes it. Leaving those out
           // of the track made the half's bar measure a smaller collection
           // than the card's bar on the screen behind it.
-          if (dhikrComplete(d, s.adhkarProgress[d.id] ?? 0)) done++;
+          if (dhikrComplete(
+              d, s.adhkarProgressFor(evening: evening)[d.id] ?? 0)) {
+            done++;
+          }
         }
         final double progress = items.isEmpty
             ? 0
@@ -515,7 +531,7 @@ class _HalfSummary extends StatelessWidget {
                   }) +
                   (done == 0
                       ? ''
-                      : Tr.t(' · اكتمل {n}', <String, String>{'n': s.n(done)})),
+                      : Tr.t(' | اكتمل {n}', <String, String>{'n': s.n(done)})),
               style: t.bodySmall?.copyWith(color: p.inkTertiary),
             ),
             if (done > 0) ...<Widget>[
@@ -618,7 +634,8 @@ class _DhikrCardState extends State<_DhikrCard> {
     final List<String> evening = widget.half == DhikrOccasion.evening
         ? eveningVariantsOf(d.reference)
         : const <String>[];
-    final count = s.adhkarProgress[d.id] ?? 0;
+    final bool eveningSide = widget.half == DhikrOccasion.evening;
+    final count = s.adhkarProgressFor(evening: eveningSide)[d.id] ?? 0;
     final repeat = d.repeatCount;
     final done = dhikrComplete(d, count);
     return IqraCard(
@@ -690,8 +707,13 @@ class _DhikrCardState extends State<_DhikrCard> {
                 ),
               FilledButton(
                 onPressed: () async {
-                  HapticFeedback.selectionClick();
-                  await s.setDhikrCount(d.id, count + 1);
+                  // The vibrator, not the view's haptic: the framework route
+                  // follows the system's touch-vibration setting and a phone
+                  // with it off feels nothing at all, which is what other
+                  // phones reported on 1 January while this one worked.
+                  await hapticTick();
+                  await s.setDhikrCount(d.id, count + 1,
+                      evening: eveningSide);
                   if (mounted) setState(() {});
                 },
                 style: FilledButton.styleFrom(
@@ -714,7 +736,7 @@ class _DhikrCardState extends State<_DhikrCard> {
               if (count > 0)
                 TextButton(
                   onPressed: () async {
-                    await s.setDhikrCount(d.id, 0);
+                    await s.setDhikrCount(d.id, 0, evening: eveningSide);
                     if (mounted) setState(() {});
                   },
                   child: Text(Tr.t('إعادة')),
@@ -1446,7 +1468,7 @@ class _CategoryCard extends StatelessWidget {
                         Text(
                           items == null
                               ? '…'
-                              : Tr.t('{n} ذكرًا · {state}', <String, String>{
+                              : Tr.t('{n} ذكرًا | {state}', <String, String>{
             'n': s.n(category.itemCount),
             'state': done == 0
                 ? Tr.t('لم يبدأ')

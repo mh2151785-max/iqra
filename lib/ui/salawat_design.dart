@@ -112,8 +112,8 @@ class SalawatCard extends StatelessWidget {
                       const SizedBox(height: 2),
                       Text(
                         set == 0
-                            ? Tr.t('مُفعَّلة · لم تُحدَّد المواعيد')
-                            : Tr.t('مُفعَّلة · {n} مواعيد', <String, String>{
+                            ? Tr.t('مُفعَّلة | لم تُحدَّد المواعيد')
+                            : Tr.t('مُفعَّلة | {n} مواعيد', <String, String>{
                                 'n': s.n(set),
                               }),
                         style: IqraPair.line(

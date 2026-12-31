@@ -83,7 +83,7 @@ class DeviceInfo {
     return <String>[
       if (device.isNotEmpty) device,
       if (android.isNotEmpty) Tr.t('أندرويد {v} (SDK {s})', <String, String>{'v': android, 's': sdk}),
-    ].join(' · ');
+    ].join(' | ');
   }
 }
 
@@ -120,6 +120,7 @@ String composeReport({
   String? theme,
   String? method,
   String? city,
+  String? compass,
 }) {
   final StringBuffer b = StringBuffer();
   b.writeln(
@@ -139,6 +140,7 @@ String composeReport({
   if (theme != null) b.writeln(Tr.t('المظهر: {v}', <String, String>{'v': theme}));
   if (method != null) b.writeln(Tr.t('طريقة الحساب: {v}', <String, String>{'v': method}));
   if (city != null) b.writeln(Tr.t('المدينة: {v}', <String, String>{'v': city}));
+  if (compass != null) b.writeln(Tr.t('دقة البوصلة عند آخر قراءة: {v}', <String, String>{'v': compass}));
   return b.toString().trimRight();
 }
 

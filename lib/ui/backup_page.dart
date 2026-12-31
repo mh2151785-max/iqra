@@ -77,7 +77,7 @@ class _BackupPageState extends State<BackupPage> {
   String _when(DateTime t) {
     final DateTime local = wallClock(t, Settings.instance.effectiveTimeZone);
     return '${Settings.instance.n(local.year)}/${Settings.instance.n(local.month)}/'
-        '${Settings.instance.n(local.day)} · ${fmtTime(local, latin: Settings.instance.latinDigits)}';
+        '${Settings.instance.n(local.day)} | ${fmtTime(local, latin: Settings.instance.latinDigits)}';
   }
 
   Future<void> _create() async {
@@ -293,7 +293,7 @@ class _BackupPageState extends State<BackupPage> {
                       ),
                       title: Text(_when(b.at), style: t.bodyLarge),
                       subtitle: Text(
-                        Tr.t('{s} · {b} علامة · {n} ملاحظة · {h} نطاق', <String, String>{
+                        Tr.t('{s} | {b} علامة | {n} ملاحظة | {h} نطاق', <String, String>{
                           's': _size(b.bytes),
                           'b': Settings.instance.n(b.counts['bookmarks'] ?? 0),
                           'n': Settings.instance.n(b.counts['notes'] ?? 0),

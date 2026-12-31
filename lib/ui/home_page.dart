@@ -7,6 +7,7 @@ import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/format.dart';
 import '../data/hijri_date.dart';
+import '../core/haptics.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
 import '../data/khatma.dart';
@@ -17,6 +18,7 @@ import '../data/update_check.dart';
 import '../core/links.dart';
 import 'adhkar_page.dart';
 import 'khatma_page.dart';
+import 'entries.dart';
 import 'shell.dart';
 import 'home_ayah_card.dart';
 import 'quran_page.dart' show openReader;
@@ -30,13 +32,38 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with RouteAware {
   bool _loading = true;
 
   @override
   void initState() {
     super.initState();
+    Settings.instance.positionSettled.addListener(_onReaderClosed);
     _load();
+  }
+
+  @override
+  void dispose() {
+    Settings.instance.positionSettled.removeListener(_onReaderClosed);
+    super.dispose();
+  }
+
+  /// Back from the reader, the card is out of date unless it is rebuilt.
+  ///
+  /// Where he stopped is written by the reader on every arrival and turn, and
+  /// that write deliberately notifies nobody: a page turn must not rebuild the
+  /// app. The cost of that landed here - the card was built before he opened the
+  /// reader and kept the place he was at then. He read on into At-Tawbah and the
+  /// card still said «لقمان | صفحة ٤١٣» (his report, 1 January). The reader says
+  /// when it closes; that is when this rebuilds - once, not per turn.
+  void _onReaderClosed() {
+    if (!mounted) return;
+    // The reader says this from its own dispose, which runs while the tree is
+    // locked for the route's finalisation; a setState there asserts. The next
+    // frame is soon enough for a card he is about to look at.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   Future<void> _load() async {
@@ -134,7 +161,7 @@ class _HomePageState extends State<HomePage> {
                                     children: <Widget>[
                                       Text(
                                         key: titleKey,
-                                        '${fmtHijriDate(hd, now, latin: latin)} · ${fmtGregorian(now, latin: latin)}',
+                                        '${fmtHijriDate(hd, now, latin: latin)} | ${fmtGregorian(now, latin: latin)}',
                                         // One step up from the caption size,
                                         // not a jump: the owner asked for the
                                         // Hijri/Gregorian line a little larger
@@ -168,7 +195,7 @@ class _HomePageState extends State<HomePage> {
                             Theme.of(context).brightness == Brightness.dark
                             ? ThemeMode.light
                             : ThemeMode.dark;
-                        HapticFeedback.selectionClick();
+                        hapticTick();
                       },
                       child: Container(
                         width: 40,
@@ -329,7 +356,7 @@ class _HomePageState extends State<HomePage> {
                           Text(
                             s.lastSurah == null
                                 ? Tr.t('لم تبدأ بعد')
-                                : Tr.t('توقفت عند الآية {a} · صفحة {p}', {'a': s.n(s.lastAyah ?? 1), 'p': s.n(s.lastPage)}),
+                                : Tr.t('توقفت عند الآية {a} | صفحة {p}', {'a': s.n(s.lastAyah ?? 1), 'p': s.n(s.lastPage)}),
                             style: t.bodySmall,
                           ),
                         ],
@@ -457,7 +484,7 @@ class _HomePageState extends State<HomePage> {
                                   Text(
                                     !k.hasPlan
                                         ? Tr.t('لم تبدأ خطة بعد. ابدأ خطة')
-                                        : Tr.t('{a} من {b} صفحة · بقي {d}', {'a': s.n(k.pagesRead), 'b': s.n(k.plan!.totalPages), 'd': dayCountPhrase(k.daysLeft, latin: s.latinDigits)}),
+                                        : Tr.t('{a} من {b} صفحة | بقي {d}', {'a': s.n(k.pagesRead), 'b': s.n(k.plan!.totalPages), 'd': dayCountPhrase(k.daysLeft, latin: s.latinDigits)}),
                                     style: IqraPair.line(context, p.inkSecondary),
                                   ),
                                 ],

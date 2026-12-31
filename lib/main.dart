@@ -261,6 +261,13 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
     // hand and the platform will answer: repair the chain here as well as at
     // launch, so a set the system cleared while the app was closed is restored
     // the next time he looks at it.
+    // The place he stopped is written on a debounce so a page turn costs no
+    // disk write; leaving the app is when that debt has to be paid, because a
+    // frozen process never fires the timer.
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      unawaited(Settings.instance.flushPosition());
+    }
     if (state == AppLifecycleState.resumed) {
       unawaited(PrayerNotifications.instance.ensureArmed());
       // The check itself is throttled (a quarter of an hour for a good answer,

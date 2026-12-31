@@ -78,7 +78,7 @@ void main() {
         w is RichText && w.text.toPlainText().contains(a.text.substring(0, 20)));
     final Size t = tester.getSize(verse);
     expect(t.height, greaterThan(100));
-    expect(find.text('البقرة · الآية ٢٥٥'), findsOneWidget);
+    expect(find.text('البقرة | الآية ٢٥٥'), findsOneWidget);
   });
 
   testWidgets('a verse in the set still fills exactly the banner height',
@@ -100,7 +100,7 @@ void main() {
     expect(a, isNotNull);
     await render(tester, a!.text, 'البقرة', 286, width: 240);
     final Rect card = tester.getRect(find.byType(HomeAyahCard));
-    final Rect ref = tester.getRect(find.text('البقرة · الآية ٢٨٦'));
+    final Rect ref = tester.getRect(find.text('البقرة | الآية ٢٨٦'));
     expect(ref.left, greaterThanOrEqualTo(card.left));
     expect(ref.right, lessThanOrEqualTo(card.right));
   });

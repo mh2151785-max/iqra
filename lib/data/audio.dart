@@ -108,7 +108,7 @@ class Recitation {
   /// True for every offered recitation: the timings ship with the app.
   bool get highlightAvailable => true;
 
-  String get label => style.isEmpty ? name : '$name · $style';
+  String get label => style.isEmpty ? name : '$name | $style';
 }
 
 class AyahTiming {

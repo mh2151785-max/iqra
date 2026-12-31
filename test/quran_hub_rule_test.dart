@@ -117,7 +117,7 @@ void main() {
     expect(drawn(tester), 1.0);
     // A settings change rebuilds the page while he is on it.
     await Settings.instance
-        .setDailyMessageNotify(Settings.instance.dailyMessageNotify);
+        .setPrayerAyahNotify(Settings.instance.prayerAyahNotify);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     expect(drawn(tester), 1.0,

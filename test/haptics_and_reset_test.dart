@@ -29,7 +29,7 @@ void main() {
     await hapticTick();
     expect(calls, hasLength(1));
     expect(calls.single.method, 'vibrate');
-    expect(calls.single.arguments, <String, int>{'ms': 22});
+    expect(calls.single.arguments, <String, int>{'ms': 30});
 
     await hapticTick(ms: 40);
     expect(calls.last.arguments, <String, int>{'ms': 40});

@@ -622,6 +622,32 @@ class Settings extends ChangeNotifier {
     });
   }
 
+  /// Bumped when the reader closes, which is the one moment a screen that shows
+  /// where he stopped can be sure the value is final.
+  ///
+  /// Not bumped on a page turn: a turn must not rebuild the app, which is why
+  /// [setReadingPosition] notifies nobody. The home card listens to this instead,
+  /// so it rebuilds once per reader visit rather than once per page.
+  final ValueNotifier<int> positionSettled = ValueNotifier<int>(0);
+
+  void notifyPositionSettled() => positionSettled.value++;
+
+  /// Writes the place he stopped now, without waiting for the debounce.
+  ///
+  /// The debounce exists so a page turn does not touch the disk, but a write
+  /// that is only ever a timer can be lost: Android freezes a backgrounded
+  /// process, and a frozen timer never fires. Leaving the app is the one moment
+  /// the value must be on disk, so the app calls this when it goes to the
+  /// background.
+  Future<void> flushPosition() async {
+    _ensurePosition();
+    _positionFlush?.cancel();
+    _positionFlush = null;
+    await _p.setInt('lastPage', _lastPage);
+    await _p.setInt('lastSurah', _lastSurah ?? 1);
+    await _p.setInt('lastAyah', _lastAyah ?? 1);
+  }
+
   // ---- the salawat reminder
   //
   // Its own switch, its own times, and off on a new install: nothing is armed
@@ -841,11 +867,34 @@ class Settings extends ChangeNotifier {
     };
   }
 
-  Future<void> setDhikrCount(int dhikrId, int count) async {
-    final p = adhkarProgress;
+  /// The evening half's own counts.
+  ///
+  /// The morning and the evening lists share rows in the corpus - a dhikr that
+  /// belongs to both is one row shown on both sides - so one counter keyed by
+  /// the row's id was one number for two sittings: he counted a dhikr in the
+  /// morning and found it already counted in the evening («العد بيظهر للاتنين»,
+  /// 1 January). Each side keeps its own now.
+  Map<int, int> get adhkarProgressEvening {
+    final raw = _p.getString('adhkarProgressEvening') ?? '';
+    if (raw.isEmpty) return {};
+    return {
+      for (final pair in raw.split(','))
+        if (pair.contains(':'))
+          (int.tryParse(pair.split(':')[0]) ?? 0):
+              (int.tryParse(pair.split(':')[1]) ?? 0),
+    };
+  }
+
+  /// The counts for one side of the day. [evening] picks the evening's own map.
+  Map<int, int> adhkarProgressFor({bool evening = false}) =>
+      evening ? adhkarProgressEvening : adhkarProgress;
+
+  Future<void> setDhikrCount(int dhikrId, int count,
+      {bool evening = false}) async {
+    final p = adhkarProgressFor(evening: evening);
     p[dhikrId] = count;
     await _p.setString(
-      'adhkarProgress',
+      evening ? 'adhkarProgressEvening' : 'adhkarProgress',
       p.entries.map((e) => '${e.key}:${e.value}').join(','),
     );
     notifyListeners();

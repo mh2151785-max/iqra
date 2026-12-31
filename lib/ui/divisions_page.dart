@@ -113,7 +113,7 @@ class _DivisionListState extends State<DivisionList> {
               ),
               title: Text('${widget.label} ${s.n(d.index)}', style: t.bodyLarge),
               subtitle: Text(
-                Tr.t('{s} · الآية {a} · {n} آية', <String, String>{
+                Tr.t('{s} | الآية {a} | {n} آية', <String, String>{
                   's': surahNameFor(d.startSurah),
                   'a': s.n(d.startAyah),
                   'n': s.n(d.ayahCount),

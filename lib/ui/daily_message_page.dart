@@ -32,7 +32,7 @@ class DailyMessagePage extends StatefulWidget {
   /// The verse, as the source has it.
   final String text;
 
-  /// The citation line: «البقرة · الآية ١٥٢».
+  /// The citation line: «البقرة | الآية ١٥٢».
   final String reference;
   final String surahName;
 

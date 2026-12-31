@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hijri/hijri_calendar.dart';
@@ -102,9 +103,14 @@ void main() {
     final (String title, String meta, double h) = await header(tester, 42);
     // ignore: avoid_print
     print('HEADER 42 "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
+    // The page number is beside the name now: he asked for it there on 1
+    // January - «لازم كل صفحه يكتبلي رقمها فوق في البانر جمب اسم السوره».
     expect(title, 'البقرة');
-    expect(meta, isEmpty,
-        reason: 'the bar carries the surah only, the page carries the rest');
+    expect(
+        find.descendant(
+            of: find.byType(AppBar), matching: find.text('٤٢')),
+        findsOneWidget,
+        reason: 'the page number sits beside the name as its own badge');
   });
 
   testWidgets('page 49 closes al-Baqarah', (WidgetTester tester) async {
@@ -112,7 +118,8 @@ void main() {
     // ignore: avoid_print
     print('HEADER 49 "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
     expect(title, 'البقرة');
-    expect(meta, isEmpty);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('٤٩')),
+        findsOneWidget);
   });
 
   testWidgets('page 582 opens juz 30', (WidgetTester tester) async {
@@ -120,7 +127,9 @@ void main() {
     // ignore: avoid_print
     print('HEADER 582 "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
     expect(title, 'النبأ');
-    expect(meta, isEmpty);
+    expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text('٥٨٢')),
+        findsOneWidget);
   });
 
   testWidgets('a page with two surahs names both and drops the designation',
@@ -145,9 +154,56 @@ void main() {
     final (String title, String meta, double h) = await header(tester, page);
     // ignore: avoid_print
     print('HEADER two-surah page $page "$title" | "$meta" | bar=${h.toStringAsFixed(1)}');
-    expect(title.split('·').length, 2,
+    expect(title.split('|').length, 2,
         reason: 'a page that carries two surahs names both');
-    expect(meta, isEmpty);
+    expect(find.descendant(of: find.byType(AppBar), matching: find.text('١٠٦')),
+        findsOneWidget,
+        reason: 'and the page number is its own badge beside them');
+  });
+
+  testWidgets('the page number holds at 1.3 and 1.4 on the longest header',
+      (WidgetTester tester) async {
+    // The worst case is not a long surah name but a page that carries three:
+    // page 604 is al-Ikhlas, al-Falaq and an-Nas, and the page number is one
+    // more part after them. A name that fits at 1.0 and overflows at 1.3 would
+    // push the bar's icons or clip the title, and an overflow fails this test
+    // by itself.
+    for (final double scale in <double>[1.3, 1.4]) {
+      final (String title, String meta, double h) =
+          await header(tester, 604, scale: scale);
+      // ignore: avoid_print
+      print('HEADER 604@$scale "$title" | bar=${h.toStringAsFixed(1)}');
+      expect(find.descendant(
+              of: find.byType(AppBar), matching: find.text('٦٠٤')),
+          findsOneWidget,
+          reason: 'the page number is on the bar at $scale');
+      expect(title.split('|').length, 3,
+          reason: 'three names at $scale');
+      // The bar grows to hold the second line rather than painting it on the
+      // hairline - but only then: one line of title still gets the 54 dp bar.
+      expect(h, greaterThan(54),
+          reason: 'the bar grows to hold the wrapped names at $scale');
+      expect(h, lessThan(90),
+          reason: 'and not further than the second line needs at $scale');
+      // What the extra height costs: the page below must still fit without
+      // having to scroll. The scroll affordance is drawn exactly when it does
+      // not, so its absence is the proof that no printed line was pushed out.
+      expect(find.byIcon(Icons.swap_vert), findsNothing,
+          reason: 'the mushaf still fits at $scale with the taller bar');
+      // The words are all in the Text either way; what matters is whether the
+      // bar has room to paint them. A truncated title says «صفحة ٦٠٤» in the
+      // widget tree and nothing on the screen.
+      final RenderParagraph para = tester.renderObject<RenderParagraph>(
+          find.descendant(
+              of: find.byType(AppBar), matching: find.byType(RichText)).first);
+      // ignore: avoid_print
+      print('WIDTH 604@$scale text=${para.text.toPlainText()} '
+          'longestLine=${para.getMaxIntrinsicWidth(double.infinity).toStringAsFixed(1)} '
+          'box=${para.size.width.toStringAsFixed(1)} '
+          'clipped=${para.didExceedMaxLines}');
+      expect(para.didExceedMaxLines, isFalse,
+          reason: 'the title is painted in full at $scale');
+    }
   });
 
   testWidgets('at 2.0 the page keeps at least 40% of the viewport',

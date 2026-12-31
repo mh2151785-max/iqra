@@ -127,7 +127,7 @@ class _LicenceListState extends State<_LicenceList> {
                   IqraSpace.s3,
                 ),
                 title: Text(
-                  e.packages.join(' · '),
+                  e.packages.join(' | '),
                   // Package names are Latin identifiers, not Arabic words.
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.left,

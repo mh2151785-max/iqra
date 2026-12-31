@@ -357,7 +357,7 @@ class _KhatmaPageState extends State<KhatmaPage> {
                 // read «قرأت اليوم ٢٩٢ من ٢٩٢» - a ratio of a number to itself
                 // - and a four-cell row repeated the same facts beside it.
                 '${Tr.t('بقي')} ${s.n(plan.toPage - plan.fromPage + 1 - k.pagesRead)} '
-                '${Tr.t('صفحة')} · ${Tr.t('ينتهي')} '
+                '${Tr.t('صفحة')} | ${Tr.t('ينتهي')} '
                 '${fmtGregorian(plan.targetDate, latin: false)}',
                 key: const ValueKey<String>('khatma-sentence'),
                 style: t.bodySmall?.copyWith(height: 1.7),

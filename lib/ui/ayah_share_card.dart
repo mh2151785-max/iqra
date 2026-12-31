@@ -79,7 +79,7 @@ class AyahShareCard extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 6),
                     child: Text(
-                      Tr.t('سورة {s} · الآية {a}', <String, String>{
+                      Tr.t('سورة {s} | الآية {a}', <String, String>{
                         's': surahName,
                         'a': ar('$ayah', latin: false),
                       }),
@@ -95,7 +95,7 @@ class AyahShareCard extends StatelessWidget {
               ),
               const SizedBox(height: 11),
               Text(
-                Tr.t('iqra · تطبيق القرآن الكريم'),
+                Tr.t('iqra | تطبيق القرآن الكريم'),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'IBMPlexSansArabic',

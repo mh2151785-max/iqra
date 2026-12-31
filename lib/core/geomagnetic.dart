@@ -109,6 +109,10 @@ double compassAzimuth({
 }
 
 /// One reading of the platform's fused compass.
+/// The platform's own accuracy verdict from the most recent compass reading
+/// (0 unreliable .. 3 high), kept for the bug report. -1 until one arrives.
+int lastCompassAccuracy = -1;
+
 class CompassReading {
   const CompassReading(this.azimuth, this.accuracy, this.hasSensor);
   /// Degrees from magnetic north, or null before the first sample.

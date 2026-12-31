@@ -119,6 +119,13 @@ class PrayerPage extends StatelessWidget {
               // table does: one row of choices above a table of six rows, so
               // changing every prayer is one tap instead of five.
               const _BulkModesStrip(),
+              // The strip sat flush on the table below it: no gap at all
+              // between a control row and the card it governs (1 January).
+              // Twelve, not eight: measured, the step held at 8.00 dp at every
+              // text scale, which is correct but reads tighter as the rows
+              // around it grow. The gap is not text, so it does not scale; it
+              // just needs to be big enough that the eye reads it at 1.4.
+              const SizedBox(height: IqraSpace.s4),
               IqraCard(
                 // Ten, not fourteen: the three fixed columns and the name need
                 // the width more than the card needs the inset, and at fourteen
@@ -199,7 +206,7 @@ class PrayerPage extends StatelessWidget {
                         children: <Widget>[
                           Text(Tr.t('القبلة'), style: t.titleLarge),
                           Text(
-                            Tr.t('{d} من الشمال · {c}', <String, String>{
+                            Tr.t('{d} من الشمال | {c}', <String, String>{
                               'd': degrees(qiblaBearing(s.lat, s.lng).round(),
                                   latin: s.latinDigits),
                               'c': s.cityNameLocalized,
@@ -1345,25 +1352,35 @@ class _BulkModesStrip extends StatelessWidget {
         ? five.first
         : null;
     final bool armed = PrayerNotifications.instance.notificationsAllowed;
-    return Container(
+    // The caption sits above the strip, not inside it. Inside, in the same
+    // 36 dp band and the same secondary ink as an unselected segment, it read
+    // as a fourth button that did nothing when pressed - his words on 1
+    // January: «محتاجة تتحدد وتبقى بلون مختلف لأنها مش زر». As a caption in the
+    // small tertiary style, the sunken strip holds only the three things that
+    // can be pressed.
+    return Column(
       key: const ValueKey<String>('prayer-bulk-strip'),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        // The sunken step, which the light theme already used and which now
-        // reads in the dark theme too: it used to be darker than the page
-        // there, so the group had no shape (owner, 31 December).
-        color: p.surfaceSunken,
-        borderRadius: BorderRadius.circular(IqraRadius.rCard),
-      ),
-      child: Row(
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 10, end: 6),
-            child: Text(
-              Tr.t('لكل الصلوات'),
-              style: t.bodySmall?.copyWith(color: p.inkSecondary),
-            ),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsetsDirectional.only(
+              start: 2, bottom: IqraSpace.s2h),
+          child: Text(
+            Tr.t('لكل الصلوات'),
+            style: t.labelMedium?.copyWith(color: p.inkTertiary),
           ),
+        ),
+        Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            // The sunken step, which the light theme already used and which now
+            // reads in the dark theme too: it used to be darker than the page
+            // there, so the group had no shape (owner, 31 December).
+            color: p.surfaceSunken,
+            borderRadius: BorderRadius.circular(IqraRadius.rCard),
+          ),
+          child: Row(
+            children: <Widget>[
           for (final AdhanMode m in <AdhanMode>[
             AdhanMode.adhan,
             AdhanMode.vibrate,
@@ -1422,8 +1439,10 @@ class _BulkModesStrip extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
@@ -1839,6 +1858,10 @@ class _QiblaPageState extends State<QiblaPage>
   PageRoute<dynamic>? _route;
 
   // ---- where the bearing's place came from, so the screen can say it
+  /// What this phone can do about a tick, so a man who feels nothing is told
+  /// which of the three it is instead of guessing.
+  ({bool has, bool silent})? _haptics;
+
   bool _placeRefused = false;
   bool _placeFailed = false;
   bool _placeHandPicked = false;
@@ -1878,6 +1901,9 @@ class _QiblaPageState extends State<QiblaPage>
     // decision (31 December) is that the qibla asks for the location when it
     // opens, and says which place the bearing belongs to if he says no.
     unawaited(_refreshPlace());
+    unawaited(hapticsState().then((({bool has, bool silent}) r) {
+      if (mounted) setState(() => _haptics = r);
+    }));
     // Held, not thrown away: an uncancelled timer outlives the page it was
     // created for, which is how a closed screen keeps waking the device.
     _sensorCheck = Timer(const Duration(seconds: 3), () {
@@ -1983,6 +2009,7 @@ class _QiblaPageState extends State<QiblaPage>
       if (!_sensorMissing) setState(() => _sensorMissing = true);
       return;
     }
+    lastCompassAccuracy = r.accuracy;
     if (_accuracy != r.accuracy) {
       final bool was = _accuracy >= 2;
       final bool now = r.accuracy >= 2;
@@ -2248,11 +2275,11 @@ class _QiblaPageState extends State<QiblaPage>
                     Center(
                       child: Text(
                         !reliable
-                            ? Tr.t('الاتجاه غير موثوق. اضبط البوصلة')
+                            ? Tr.t('اتجاه البوصلة غير مؤكد الآن، وقد يزيد الفارق قليلًا.')
                             : aligned
                             ? Tr.t('أنت متجه إلى القبلة')
                             : !exact
-                            ? Tr.t('قريب من القبلة · دقة البوصلة متوسطة')
+                            ? Tr.t('قريب من القبلة')
                             : Tr.t('أدِر الهاتف حتى تأتي الكعبة تحت المؤشر'),
                         style: t.titleLarge?.copyWith(
                           color: aligned
@@ -2270,12 +2297,19 @@ class _QiblaPageState extends State<QiblaPage>
                   // more than one that is confidently thirty degrees wrong. The state is
                   // not a dead end - it is read again ten times a second, so it clears
                   // by itself the moment the sensor settles, and the screen says so.
+                  // The platform calibrates its own fused rotation vector, and
+                  // this screen reads that vector, not the raw magnetometer. So
+                  // there is nothing here for him to perform: when the platform
+                  // says the heading is not trustworthy yet, the screen says so
+                  // in one line and stops - no gesture, no sequence, no button.
+                  // (Owner, 1 January: apps today do not ask for calibration,
+                  // and being asked made him doubt the app rather than the
+                  // phone.)
                   if (!reliable && !_sensorMissing) ...<Widget>[
                     const SizedBox(height: IqraSpace.s2),
                     Center(
                       child: Text(
-                        Tr.t('حرّك الهاتف على شكل ٨ في الهواء حتى تستقر البوصلة.\n'
-                            'يختفي هذا التنبيه وحده عندما تصحّ القراءة.'),
+                        Tr.t('دقة البوصلة منخفضة الآن، والاتجاه يتحسّن من نفسه.'),
                         style: t.bodySmall?.copyWith(
                           color: p.warning,
                           height: 1.6,
@@ -2291,7 +2325,7 @@ class _QiblaPageState extends State<QiblaPage>
                     const SizedBox(height: IqraSpace.s2),
                     Center(
                       child: Text(
-                        Tr.t('تم ضبط البوصلة.'),
+                        Tr.t('اتجاه البوصلة مستقر الآن.'),
                         style: t.bodySmall?.copyWith(color: p.success),
                       ),
                     ),
@@ -2310,6 +2344,16 @@ class _QiblaPageState extends State<QiblaPage>
                           declinationTried: _declinationTried,
                           declination: _declination,
                         )!,
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                  if (_haptics != null && !_haptics!.has) ...<Widget>[
+                    const SizedBox(height: IqraSpace.s2),
+                    Center(
+                      child: Text(
+                        Tr.t('هذا الجهاز لا يهتز، فلن تشعر بتنبيه عند الوصول إلى القبلة.'),
                         style: t.bodySmall?.copyWith(color: p.inkSecondary),
                         textAlign: TextAlign.center,
                       ),
@@ -2843,7 +2887,7 @@ class _AdhanSoundsCardState extends State<AdhanSoundsCard>
 }
 
 /// The next alarm as a day and a clock time, in the reader's own numerals.
-/// "آخر تنبيه: كان مجدولًا ١١:٥٦:٠٠ — أُطلق ١١:٥٧:٣١ · متأخر ٩١ ث". The pair is
+/// "آخر تنبيه: كان مجدولًا ١١:٥٦:٠٠ — أُطلق ١١:٥٧:٣١ | متأخر ٩١ ث". The pair is
 /// the measurement; the difference is only arithmetic on it.
 
 

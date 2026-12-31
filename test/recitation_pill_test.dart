@@ -149,8 +149,8 @@ void main() {
     // the verse it is on: surah, then ayah, then page. «صفحة ٢» alone, with the
     // reader standing on page fifty-eight, read as the app losing his place.
     expect(
-        find.text('متابعة التلاوة · '
-            '${Content.instance.surahNameOf(36)} ١ · صفحة '
+        find.text('متابعة التلاوة | '
+            '${Content.instance.surahNameOf(36)} ١ | صفحة '
             '${Settings.instance.n(recitingPage)}'),
         findsOneWidget);
 

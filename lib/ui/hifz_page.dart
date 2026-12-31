@@ -210,7 +210,7 @@ class _ItemCardState extends State<_ItemCard> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('$name · ${_range(item, s)}', style: t.bodyLarge),
+                child: Text('$name | ${_range(item, s)}', style: t.bodyLarge),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(
@@ -256,7 +256,7 @@ class _ItemCardState extends State<_ItemCard> {
                 Tr.t('المراجعة {d}', <String, String>{
             'd': fmtGregorian(item.nextReviewAt!, latin: s.latinDigits),
           }),
-            ].join(' · '),
+            ].join(' | '),
             style: t.bodySmall?.copyWith(
                 color: late > 0 ? p.ink : p.inkTertiary),
           ),
@@ -509,7 +509,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                     for (final Surah su in widget.surahs)
                       DropdownMenuItem<Surah>(
                         value: su,
-                        child: Text('${s.n(su.number)} · ${su.displayName}',
+                        child: Text('${s.n(su.number)} | ${su.displayName}',
                             overflow: TextOverflow.ellipsis),
                       ),
                   ],
@@ -553,7 +553,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                     // «٢ آيتان», «٣–١٠ آيات», «١١ فأكثر آية». A single «آيات»
                     // printed «١ آيات» and «٢ آيات» for a one- and a two-ayah
                     // range, and this line ships to people.
-                    Tr.t('سيُسجَّل: {s} {r} · {n} {w} · أول مراجعة غدًا',
+                    Tr.t('سيُسجَّل: {s} {r} | {n} {w} | أول مراجعة غدًا',
                         <String, String>{
                           's': _surah.displayName,
                           'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',

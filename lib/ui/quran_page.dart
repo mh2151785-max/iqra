@@ -50,10 +50,31 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
   }
 
   @override
+  void initState() {
+    super.initState();
+    // The reader is pushed on the root navigator, above the tabs, so it is not
+    // this page's own route that comes back into view and didPopNext never
+    // fires here. The hub card is built from the position the reader wrote, so
+    // it rebuilds when the reader says it has closed - once, not per turn.
+    Settings.instance.positionSettled.addListener(_onReaderClosed);
+  }
+
+  void _onReaderClosed() {
+    if (!mounted) return;
+    // Same as the home card: the reader notifies from its dispose, while the
+    // tree is locked, so the rebuild waits for the next frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
+    Settings.instance.positionSettled.removeListener(_onReaderClosed);
     QuranEntry.routes.unsubscribe(this);
     super.dispose();
   }
+
 
   /// A screen pushed over the list was popped back to it: that is an entry,
   /// the second of the two the owner's rule counts.
@@ -313,7 +334,7 @@ class _QuranPageState extends State<QuranPage> with RouteAware {
                         Text(
                           !Khatma.instance.hasPlan
                               ? Tr.t('لم تبدأ خطة بعد. ابدأ خطة')
-                              : Tr.t('عليك اليوم {n} صفحة · بقي {d}',
+                              : Tr.t('عليك اليوم {n} صفحة | بقي {d}',
                                   <String, String>{
                                     'n': Settings.instance
                                         .n(Khatma.instance.todayRemaining),
@@ -413,7 +434,7 @@ class IndexPage extends StatelessWidget {
                 onTap: () => openReader(context, surah: s.number),
                 title: Text(s.displayName, style: t.bodyLarge),
                 subtitle: Text(
-                    '${Tr.t(s.kindAr)} · ${Tr.t('{n} آية', <String, String>{'n': Settings.instance.n(s.ayahCount)})}',
+                    '${Tr.t(s.kindAr)} | ${Tr.t('{n} آية', <String, String>{'n': Settings.instance.n(s.ayahCount)})}',
                     style: t.bodySmall),
                 trailing: MushafLayout.instance.ready
                     ? Text(
@@ -833,6 +854,10 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   void dispose() {
+    // The reader is closing: the place he stopped is final, and the screens
+    // that show it - the home card above all - can catch up. Not on a page
+    // turn: see Settings.positionSettled.
+    Settings.instance.notifyPositionSettled();
     // The system bars always come back: a reader left immersive would take the
     // status bar away from every screen after it.
     _setImmersive(false);
@@ -1079,7 +1104,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// What the pill says. The page number alone was read as the reader's own
   /// page: he stood on page fifty-eight, the recitation was on the second page
-  /// of the Opening, and «متابعة التلاوة · صفحة ٢» looked like the app had
+  /// of the Opening, and «متابعة التلاوة | صفحة ٢» looked like the app had
   /// forgotten where he was. The number is the recitation's page, so the pill
   /// names the verse it is on as well - surah, then ayah, then page - and the
   /// page can only mean one thing. His word on it, 29 December: «موافق على
@@ -1089,9 +1114,9 @@ class _ReaderPageState extends State<ReaderPage> {
     final int? surah = _audioSurah;
     final int? ayah = _audioAyah;
     if (surah == null || ayah == null) {
-      return Tr.t('متابعة التلاوة · صفحة {n}', <String, String>{'n': page});
+      return Tr.t('متابعة التلاوة | صفحة {n}', <String, String>{'n': page});
     }
-    return Tr.t('متابعة التلاوة · {s} {a} · صفحة {p}', <String, String>{
+    return Tr.t('متابعة التلاوة | {s} {a} | صفحة {p}', <String, String>{
       's': surahNameFor(surah),
       'a': Settings.instance.n(ayah),
       'p': page,
@@ -1239,7 +1264,7 @@ class _ReaderPageState extends State<ReaderPage> {
   /// that was false whenever the recitation was following - and the frame load
   /// only ever ran for a page the pager built ahead. The result was that the
   /// Quran tab's card kept whatever it had been given once and never moved: the
-  /// owner read «سورة البينة · تابع من صفحة ٥٩٩» on every open, in his words on
+  /// owner read «سورة البينة | تابع من صفحة ٥٩٩» on every open, in his words on
   /// 27 December: «ديه دايما ثابته علي صفحه ٥٩٩ وده غلط». One place saves it
   /// now, and every way of arriving at a page calls it: a hand turn, a jump, a
   /// frame landing, and the recitation turning the page.
@@ -1430,8 +1455,10 @@ class _ReaderPageState extends State<ReaderPage> {
   /// juz' 3, so the bar lists both rather than choosing one and being quietly
   /// wrong. The designation is dropped when two surahs share the page, because
   /// one word would then be false for the other.
-  ({String title, String meta}) _headerLines(Settings s) {
-    if (_ayahs.isEmpty) return (title: 'المصحف', meta: '');
+  ({String title, String meta, String page}) _headerLines(Settings s) {
+    if (_ayahs.isEmpty) {
+      return (title: 'المصحف', meta: '', page: '');
+    }
     final List<int> surahs = <int>[];
     final List<int> juzs = <int>[];
     for (final Ayah a in _ayahs) {
@@ -1454,7 +1481,7 @@ class _ReaderPageState extends State<ReaderPage> {
             ? surahNameFor(n)
             : (_surahRows[n]?.name ?? _names[n] ?? ''))
         .where((String n) => n.isNotEmpty)
-        .join(' · ');
+        .join(' | ');
     final List<String> parts = <String>[
       if (juzs.isNotEmpty)
               Tr.t('الجزء {j}', <String, String>{
@@ -1467,9 +1494,20 @@ class _ReaderPageState extends State<ReaderPage> {
       if (surahs.length == 1)
         if (_surahRows[surahs.first] != null)
           _surahRows[surahs.first]!.meccan ? Tr.t('مكية') : Tr.t('مدنية'),
-      Tr.t('صفحة {n}', <String, String>{'n': ar('$_page', latin: false)}),
     ];
-    return (title: title, meta: parts.join(' · '));
+    // The page number sits beside the surah's name, on the bar's own line: he
+    // asked for it there - «لازم كل صفحه يكتبلي رقمها فوق في البانر جمب اسم
+    // السوره». It used to be the last word of the second line, where it read as
+    // part of the juz' and the revelation place. The number is the same printed
+    // page the home card shows, both read from the layout's own page.
+    // The page number is its own thing beside the name, not a word of the
+    // title: he asked for it there - «لازم كل صفحه يكتبلي رقمها فوق في البانر
+    // جمب اسم السوره» - and as a word of the line it wrapped under the icons on
+    // a page that carries three surahs (page 604 at 1.0 already: «… | صفحة» on
+    // the first line, «٦٠٤» hanging alone below it). A badge cannot wrap, and
+    // the name keeps whatever room is left.
+    final String page = ar('$_page', latin: false);
+    return (title: title, meta: parts.join(' | '), page: page);
   }
 
   @override
@@ -1480,8 +1518,9 @@ class _ReaderPageState extends State<ReaderPage> {
     _measureTopBar();
     _measureBottomBar();
     final s = Settings.instance;
-    final ({String title, String meta}) head =
-        _ready ? _headerLines(s) : (title: 'المصحف', meta: '');
+    final ({String title, String meta, String page}) head = _ready
+        ? _headerLines(s)
+        : (title: 'المصحف', meta: '', page: '');
     final TextScaler scaler = MediaQuery.textScalerOf(context);
     final TextTheme tt = Theme.of(context).textTheme;
     // The bar sits on the mushaf's own paper, so it draws in the page's ink,
@@ -1500,13 +1539,13 @@ class _ReaderPageState extends State<ReaderPage> {
     // the scale the reader is in, over the width the title slot really has.
     // Nothing is truncated: if the meta line wraps, the bar grows.
     final double slot = MediaQuery.sizeOf(context).width - 168;
-    double linesHeight(String text, TextStyle style) {
+    double linesHeight(String text, TextStyle style, {double less = 0}) {
       if (text.isEmpty) return 0;
       final TextPainter tp = TextPainter(
         text: TextSpan(text: text, style: style),
         textDirection: TextDirection.rtl,
         textScaler: scaler,
-      )..layout(maxWidth: slot);
+      )..layout(maxWidth: slot - less);
       return tp.height;
     }
 
@@ -1516,11 +1555,22 @@ class _ReaderPageState extends State<ReaderPage> {
     // never more than ten points. Uncapped, the backing once made the bar read
     // 122.7 dp tall and he called it «البانر الي فوق كبير اوي»; shown the two,
     // he chose this one («خلاص زي ما هيا»).
-    final double backing = math.min(10.0, _topBacking(context, 54.0));
-    // Fixed, not measured from the two lines: the promise to the owner is a
-    // bar of one height at every text size, and a bar that grows with the
-    // scale breaks it at the top of the range.
-    final double toolbarH = 54.0 - backing;
+    // The bar's height is now the title's own height, not a fixed 54 dp.
+    //
+    // It was fixed because a bar that grows with the text size once read
+    // «البانر الي فوق كبير اوي» at 122.7 dp. That promise was made for one line
+    // of title. A page that carries three surahs wraps the names to a second
+    // line at 1.3 and 1.4, and a fixed height then paints that second line on
+    // the bar's own hairline - which he caught on 1 January. Growing only when
+    // the title really wraps keeps the promise where it was made: one line, one
+    // height. The badge is taken out of the slot before measuring, because it
+    // holds its place on the first line whatever the names do.
+    final double badgeSlot = head.page.isEmpty ? 0 : 34;
+    final double titleH =
+        linesHeight(head.title, titleStyle, less: badgeSlot);
+    final double needed = math.max(54.0, titleH + 14);
+    final double backing = math.min(10.0, _topBacking(context, needed));
+    final double toolbarH = needed - backing;
 
     // The paper of the page, not the app's background. The bars and the screen
     // behind the page were painted with the scaffold colour - a light grey that
@@ -1621,9 +1671,37 @@ class _ReaderPageState extends State<ReaderPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
-                  Text(head.title,
-                      maxLines: 2, style: titleStyle),
-                  // One Text per part, joined by the same « · » on screen: the
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Flexible(
+                        child: Text(head.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: titleStyle),
+                      ),
+                      if (head.page.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: IqraSpace.s2h),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: IqraSpace.s2, vertical: 1),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                  color: barInk.withValues(alpha: 0.45),
+                                  width: 1),
+                            ),
+                            child: Text(
+                              head.page,
+                              style: (tt.labelMedium ?? const TextStyle())
+                                  .copyWith(color: barInk, height: 1.25),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  // One Text per part, joined by the same « | » on screen: the
                   // page number is then a word of its own in the tree, which
                   // is what a reader (and a test) looks for after changing
                   // surah - «صفحة ٢٩٣», not a substring of a longer line.
@@ -2251,7 +2329,7 @@ class _PanelAction extends StatelessWidget {
 Future<void> shareAyah(Ayah a) async {
   final s = Settings.instance;
   final text = '${a.text}\n\n'
-      '${surahNameFor(a.surah)} · ${Tr.t('الآية {n}', <String, String>{'n': s.n(a.ayah)})}'
+      '${surahNameFor(a.surah)} | ${Tr.t('الآية {n}', <String, String>{'n': s.n(a.ayah)})}'
       '\n$appShareText';
   try {
     const MethodChannel channel = MethodChannel('app.iqra/notifications');
@@ -2499,7 +2577,7 @@ class _TafsirPageState extends State<TafsirPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: <Widget>[
-                      Text('${Tr.t(_names[widget.ayah.surah] ?? '')} · ${Tr.t('الآية {n}', <String, String>{'n': s.n(widget.ayah.ayah)})}',
+                      Text('${Tr.t(_names[widget.ayah.surah] ?? '')} | ${Tr.t('الآية {n}', <String, String>{'n': s.n(widget.ayah.ayah)})}',
                           style: t.labelMedium?.copyWith(color: tone.marker)),
                       const SizedBox(height: 8),
                       Text(widget.ayah.text,
@@ -2639,7 +2717,7 @@ class _SearchPageState extends State<SearchPage> {
                           final h = _results![i];
                           return ListTile(
                             title: Text(
-                              '${Tr.t(_names[h.ayah.surah] ?? '')} · ${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(h.ayah.ayah)})}',
+                              '${Tr.t(_names[h.ayah.surah] ?? '')} | ${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(h.ayah.ayah)})}',
                               style: t.labelLarge,
                             ),
                             subtitle: Text(
@@ -2838,7 +2916,7 @@ class _RecitersPageState extends State<RecitersPage> {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(r.name, style: t.bodyLarge, maxLines: 1),
                   ),
-                  subtitle: Text('${r.style} · ${Tr.t('تُظلَّل الآية الجارية')}',
+                  subtitle: Text('${r.style} | ${Tr.t('تُظلَّل الآية الجارية')}',
                       style: t.bodySmall),
                   trailing: Icon(
                     r.highlightAvailable ? Icons.graphic_eq : Icons.play_arrow,
@@ -2959,7 +3037,7 @@ class BookmarksPage extends StatelessWidget {
                     ? MushafLayout.instance.pageOfAyah(b.surah, b.ayah)
                     : b.page),
               }),
-                            ].where((String s) => s.isNotEmpty).join(' · '),
+                            ].where((String s) => s.isNotEmpty).join(' | '),
                             style: t.bodySmall,
                           ),
                           Text(fmtGregorian(b.createdAt, latin: Settings.instance.latinDigits),
@@ -3019,7 +3097,7 @@ Future<void> showNoteEditor(BuildContext context, Ayah ayah) async {
   final action = await showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(Tr.t('ملاحظة على {s} · {n}', <String, String>{
+      title: Text(Tr.t('ملاحظة على {s} | {n}', <String, String>{
                     's': surahNameFor(ayah.surah),
                     'n': Settings.instance.n(ayah.ayah),
                   })),
@@ -3113,7 +3191,7 @@ class NotesPage extends StatelessWidget {
                           Text(n.text, style: t.bodyLarge?.copyWith(height: 1.6)),
                           const SizedBox(height: 6),
                           Text(
-                            '${Tr.t(_names[n.surah] ?? '')} · ${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(n.ayah)})} · '
+                            '${Tr.t(_names[n.surah] ?? '')} | ${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(n.ayah)})} | '
                             '${Tr.t('صفحة {n}', <String, String>{'n': Settings.instance.n(n.page)})}',
                             style: t.bodySmall?.copyWith(color: p.inkTertiary),
                           ),
@@ -5478,14 +5556,14 @@ class _PageFrameState extends State<_PageFrame> {
 
 String _surahNameOf(int n) => _names[n] ?? '';
 
-/// مكية / مدنية · عدد الآيات · الجزء - every part of it read from the database:
+/// مكية / مدنية | عدد الآيات | الجزء - every part of it read from the database:
 /// surahs.revelation_type, surahs.ayah_count, and the juz of the section's own
 /// first ayah. Nothing here is typed in by hand.
 String surahHeaderMeta(int surah, int juz) {
   final s = Settings.instance;
   final Surah? row = _surahRows[surah];
   if (row == null) return Tr.t('الجزء {n}', <String, String>{'n': s.n(juz)});
-  return '${Tr.t(row.kindAr)} · ${ayahCountPhrase(row.ayahCount, latin: s.latinDigits)} · ${Tr.t('الجزء {n}', <String, String>{'n': s.n(juz)})}';
+  return '${Tr.t(row.kindAr)} | ${ayahCountPhrase(row.ayahCount, latin: s.latinDigits)} | ${Tr.t('الجزء {n}', <String, String>{'n': s.n(juz)})}';
 }
 
 /// The journey the owner described: القرآن ← القارئ ← السورة ← التلاوة.
@@ -5640,7 +5718,7 @@ class _SurahPickerPageState extends State<SurahPickerPage> {
                                     ),
                                     const SizedBox(height: 1),
                                     Text(
-                                      '${s.kindAr} · '
+                                      '${s.kindAr} | '
                                       '${ayahCountPhrase(s.ayahCount, latin: Settings.instance.latinDigits)}',
                                       style: TextStyle(
                                         fontSize: IqraType.caption.size,

@@ -932,7 +932,7 @@ class _SourcesPageState extends State<SourcesPage> {
                         children: <Widget>[
                           Text(s['name'] as String? ?? '', style: t.bodyLarge),
                           Text(
-                            '${s['provider']} · ${s['version']}',
+                            '${s['provider']} | ${s['version']}',
                             style: t.bodySmall,
                           ),
                           // Their terms are a re-publishing permission, not a
@@ -940,7 +940,7 @@ class _SourcesPageState extends State<SourcesPage> {
                           // be visible - it is one of their conditions.
                           Text(
                             Tr.t('يُعاد نشره وفق شروط إعادة النشر المعلنة على '
-                                'QuranEnc.com، والنص كما هو دون تغيير · ') + ' '
+                                'QuranEnc.com، والنص كما هو دون تغيير | ') + ' '
                             // A retrieval date describes the app's own
                             // record-keeping, not scripture, so it stays in
                             // Latin digits whatever the display preference is.
@@ -1588,7 +1588,7 @@ String _timingTitle() {
   if (r == null) return Tr.t('لا تلاوة قيد التشغيل الآن');
   final int? surah = AudioService.instance.surah;
   final String name = AudioService.instance.surahName;
-  return surah == null ? r.label : '$name · ${r.label}';
+  return surah == null ? r.label : '$name | ${r.label}';
 }
 
 /// The highlight's state, named honestly: the map is either installed and

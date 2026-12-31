@@ -124,14 +124,18 @@ class MainActivity : AudioServiceActivity() {
                     // switched off gives nothing at all; the vibrator does not
                     // care about that setting.
                     "vibrate" -> {
-                        // The platform vibrator, asked for directly. Three things
-                        // made this silent on some phones: the duration could be
-                        // short enough that a device with amplitude control does
-                        // nothing with it, DEFAULT_AMPLITUDE leaves the strength to
-                        // the OEM, and on Android 12+ the default vibrator is
-                        // reached through VibratorManager rather than the legacy
-                        // service. A device with no vibrator answers quietly.
-                        val ms = (call.argument<Int>("ms") ?: 18).toLong().coerceAtLeast(20L)
+                        // The platform vibrator, asked for directly, and the answer
+                        // says what actually happened rather than a bare true: a
+                        // phone with no vibrator and a phone that refuses the call
+                        // both feel nothing, and the screen has to be able to tell
+                        // him which of the two it is instead of leaving him to
+                        // guess (owner, 1 January: «في تليفونات تانيه الهزاز
+                        // للمسبحه والقبله مش شغال»).
+                        //
+                        // "ok" / "no_vibrator" / "refused". 30 ms at full amplitude:
+                        // 20 at 200 of 255 is inaudible on motors that are small or
+                        // whose intensity is turned down.
+                        val ms = (call.argument<Int>("ms") ?: 22).toLong().coerceAtLeast(25L)
                         val vib: android.os.Vibrator? =
                             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                                 (getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE)
@@ -140,21 +144,41 @@ class MainActivity : AudioServiceActivity() {
                                 @Suppress("DEPRECATION")
                                 getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
                             }
-                        if (vib != null && vib.hasVibrator()) {
-                            try {
-                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                                    // 200 of 255: a defined strength, strong enough
-                                    // to feel, short of the maximum.
-                                    vib.vibrate(android.os.VibrationEffect.createOneShot(ms, 200))
-                                } else {
-                                    @Suppress("DEPRECATION")
-                                    vib.vibrate(ms)
-                                }
-                            } catch (_: Throwable) {
-                                // A vibrator that refuses is the same as none.
-                            }
+                        if (vib == null || !vib.hasVibrator()) {
+                            result.success("no_vibrator")
+                            return@setMethodCallHandler
                         }
-                        result.success(true)
+                        try {
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                vib.vibrate(android.os.VibrationEffect.createOneShot(ms, 255))
+                            } else {
+                                @Suppress("DEPRECATION")
+                                vib.vibrate(ms)
+                            }
+                            result.success("ok")
+                        } catch (_: Throwable) {
+                            result.success("refused")
+                        }
+                    }
+                    // Everything the screen needs to say why nothing was felt:
+                    // whether the device has a vibrator at all, and whether the
+                    // system is silencing vibration right now.
+                    "hapticsState" -> {
+                        val vib: android.os.Vibrator? =
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                (getSystemService(android.content.Context.VIBRATOR_MANAGER_SERVICE)
+                                    as? android.os.VibratorManager)?.defaultVibrator
+                            } else {
+                                @Suppress("DEPRECATION")
+                                getSystemService(android.content.Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                            }
+                        val am = getSystemService(android.content.Context.AUDIO_SERVICE) as? android.media.AudioManager
+                        result.success(
+                            mapOf(
+                                "has" to (vib?.hasVibrator() == true),
+                                "silent" to (am?.ringerMode == android.media.AudioManager.RINGER_MODE_SILENT),
+                            )
+                        )
                     }
                     // Whether the device would actually feel a tick right now.
                     // The vibrator ignores the touch-vibration setting, so the
