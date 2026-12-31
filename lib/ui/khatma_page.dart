@@ -10,10 +10,37 @@ import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/format.dart';
 import '../core/settings.dart';
+import '../data/content.dart';
 import '../data/khatma.dart';
 import 'mushaf_pagination.dart';
+import 'quran_page.dart' show surahNameFor;
 import 'widgets.dart';
 import '../core/strings.dart';
+
+
+/// Today's portion in words: the surah it starts in, and the ayah it runs to.
+///
+/// A plan is kept in pages, and pages are how the mushaf is printed - but a
+/// reader who wants to know what to read today is told it in surahs and ayahs,
+/// the way a teacher would say it. The page's own ayahs are the authority: the
+/// first ayah of the first page and the last ayah of the last page.
+String khatmaPortionInWords(int from, int to, String Function(int) digit) {
+  if (to < from) return '';
+  final List<Ayah> firstPage = MushafLayout.instance.ayahsOfPage(from);
+  final List<Ayah> lastPage = MushafLayout.instance.ayahsOfPage(to);
+  if (firstPage.isEmpty || lastPage.isEmpty) return '';
+  final Ayah first = firstPage.first;
+  final Ayah last = lastPage.last;
+  final String firstSurah = surahNameFor(first.surah);
+  if (first.surah == last.surah) {
+    if (first.ayah == last.ayah) {
+      return 'سورة $firstSurah، الآية ${digit(first.ayah)}';
+    }
+    return 'سورة $firstSurah، من الآية ${digit(first.ayah)} إلى ${digit(last.ayah)}';
+  }
+  return 'من $firstSurah ${digit(first.ayah)} '
+      'إلى ${surahNameFor(last.surah)} ${digit(last.ayah)}';
+}
 
 class KhatmaPage extends StatelessWidget {
   const KhatmaPage({super.key});
@@ -161,7 +188,18 @@ class KhatmaPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            Text(k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم'), style: t.headlineMedium),
+            // What to read today, named in words. The old headline said only
+            // that something was due or done; a reader had to work out the
+            // portion from a page count.
+            Text(
+              () {
+                final String words = khatmaPortionInWords(from, to, s.n);
+                if (words.isNotEmpty) return words;
+                return k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم');
+              }(),
+              key: const ValueKey<String>('khatma-portion'),
+              style: t.headlineMedium,
+            ),
             const SizedBox(height: 4),
             // A finished portion has nothing remaining, and a zero rendered as
             // a numeral is a bare dot in this face: the reader saw «• صفحة»
