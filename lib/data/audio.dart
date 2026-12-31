@@ -8,6 +8,8 @@
 //    loaded (last ayah end vs the real duration). A set that does not fit is
 //    discarded rather than used to drive a highlight that has drifted.
 import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
 import '../core/strings.dart';
 import 'dart:convert';
 
@@ -15,10 +17,41 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:audio_service/audio_service.dart' as audio;
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../core/settings.dart';
 import 'content.dart';
 import '../ui/mushaf_pagination.dart' show MushafLayout;
+
+/// The app's own logo, as a file the platform notification can read.
+///
+/// The media card's large icon is built from the MediaItem's artUri, and the
+/// audio_service plugin reads that as a real file (`BitmapFactory.decodeFile`)
+/// or through the content resolver - an `asset://` URI is not readable there,
+/// so the bundled PNG is copied into the app's own storage once, at startup,
+/// before the first MediaItem is built.
+///
+/// Null when the copy could not be made. A notification with no logo is still
+/// a notification: nothing else on it depends on this.
+Uri? notificationArtUri;
+
+/// Copies `assets/brand/app_icon.png` where the notification service can read
+/// it. Idempotent: a second call with the same bytes writes nothing.
+Future<void> prepareNotificationArt() async {
+  try {
+    final Directory dir = await getApplicationSupportDirectory();
+    final File file = File('${dir.path}/notification-art.png');
+    final ByteData data = await rootBundle.load('assets/brand/app_icon.png');
+    final Uint8List bytes =
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    if (!file.existsSync() || file.lengthSync() != bytes.length) {
+      await file.writeAsBytes(bytes, flush: true);
+    }
+    notificationArtUri = Uri.file(file.path);
+  } catch (_) {
+    notificationArtUri = null;
+  }
+}
 
 /// One recitation offered by the reader. Every entry comes from the host that
 /// publishes the audio and its per-verse timings together, so there is no
@@ -946,6 +979,16 @@ class IqraAudioHandler extends audio.BaseAudioHandler with audio.SeekHandler {
         id: surah,
         title: surah,
         artist: reciter,
+        // The app's own name, on its own line under the surah and the reciter:
+        // the media card's second line is the item's description, and it was
+        // empty, so the card carried neither the app's name nor its logo.
+        album: 'iqra',
+        displayTitle: surah,
+        displaySubtitle: 'iqra',
+        displayDescription: reciter,
+        // The large icon. Null when the copy failed, which leaves the card
+        // exactly as it is today rather than breaking it.
+        artUri: notificationArtUri,
         duration: player.duration,
       ),
     );

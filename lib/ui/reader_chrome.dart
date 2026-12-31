@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
@@ -22,6 +23,12 @@ Color readerInk(BuildContext context, [double alpha = 1]) {
   final Color ink = context.pageTone.ink;
   return alpha >= 1 ? ink : ink.withValues(alpha: alpha);
 }
+
+/// Test seam for the three-second countdown. The reader's own tests drive the
+/// page for longer than that and read the bar's title while they do; a test
+/// that is about the title, not about the countdown, turns it off here.
+@visibleForTesting
+bool readerChromeAutoHide = true;
 
 class ReaderChrome extends StatefulWidget {
   const ReaderChrome({
@@ -37,6 +44,8 @@ class ReaderChrome extends StatefulWidget {
     this.topBackingExtra = 0,
     this.bottomBackingExtra = 0,
     this.onVisibilityChanged,
+    this.holdOpen,
+    this.autoHideAfter = const Duration(seconds: 3),
   });
 
   /// Told whenever the bars come up or go away. The page needs it: while the
@@ -44,6 +53,14 @@ class ReaderChrome extends StatefulWidget {
   /// is drawn behind the bar and cut in half (owner, 29 December: «رأس السورة
   /// مقصوص»); with the bars away the page takes the whole screen.
   final ValueChanged<bool>? onVisibilityChanged;
+
+  /// True while something the reader is doing must keep the bars up: a page
+  /// still scrolling under the finger, a player being dragged.
+  final bool Function()? holdOpen;
+
+  /// How long the bars stay up after they are shown, or after the last touch
+  /// on them. Three seconds is the owner's own number.
+  final Duration autoHideAfter;
 
   /// The strip between the top bar and the page: the bar's colour fading out,
   /// so the bar has no hard edge over the text it covers.
@@ -100,6 +117,44 @@ class ReaderChrome extends StatefulWidget {
 class ReaderChromeState extends State<ReaderChrome> {
   bool _visible = false;
 
+  /// The countdown that takes the bars away again. Restarted by any touch on
+  /// them, held while the page is moving or a menu opened from them is up, and
+  /// cancelled on dispose so it can never fire into a dead state.
+  Timer? _autoHide;
+  bool _pointerDown = false;
+
+  void _restartAutoHide() {
+    _autoHide?.cancel();
+    if (!_visible || !readerChromeAutoHide) return;
+    _autoHide = Timer(widget.autoHideAfter, _autoHideNow);
+  }
+
+  void _cancelAutoHide() {
+    _autoHide?.cancel();
+    _autoHide = null;
+  }
+
+  void _autoHideNow() {
+    if (!mounted || !_visible) return;
+    // A finger still down on the bars is an interaction in progress.
+    if (_pointerDown) {
+      _restartAutoHide();
+      return;
+    }
+    // The page moving under the finger is not a moment to take its controls.
+    if (widget.holdOpen?.call() ?? false) {
+      _restartAutoHide();
+      return;
+    }
+    // A menu or a sheet opened from the bar is a route of its own.
+    final ModalRoute<dynamic>? route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      _restartAutoHide();
+      return;
+    }
+    toggle();
+  }
+
   /// A press held past the long-press deadline is a hold, not a tap.
   ///
   /// The page's own long-press handler normally wins the gesture arena and
@@ -113,6 +168,7 @@ class ReaderChromeState extends State<ReaderChrome> {
   @override
   void dispose() {
     _holdTimer?.cancel();
+    _autoHide?.cancel();
     super.dispose();
   }
 
@@ -124,6 +180,7 @@ class ReaderChromeState extends State<ReaderChrome> {
     if (!mounted) return;
     setState(() => _visible = !_visible);
     widget.onVisibilityChanged?.call(_visible);
+    _restartAutoHide();
   }
 
   /// Brings the bars back without toggling: the recitation flow ends on the
@@ -133,6 +190,7 @@ class ReaderChromeState extends State<ReaderChrome> {
     if (!mounted || _visible) return;
     setState(() => _visible = true);
     widget.onVisibilityChanged?.call(_visible);
+    _restartAutoHide();
   }
 
   @override
@@ -142,6 +200,7 @@ class ReaderChromeState extends State<ReaderChrome> {
     if (_visible) {
       WidgetsBinding.instance.addPostFrameCallback(
           (_) => widget.onVisibilityChanged?.call(_visible));
+      _restartAutoHide();
     }
   }
 
@@ -223,7 +282,22 @@ class ReaderChromeState extends State<ReaderChrome> {
       bottom: atTop ? null : 0,
       left: 0,
       right: 0,
-      child: IgnorePointer(
+      child: Listener(
+        // Touching a bar is using it: the three seconds start again, and a
+        // finger held down keeps them up.
+        onPointerDown: (_) {
+          _pointerDown = true;
+          _restartAutoHide();
+        },
+        onPointerUp: (_) {
+          _pointerDown = false;
+          _restartAutoHide();
+        },
+        onPointerCancel: (_) {
+          _pointerDown = false;
+          _restartAutoHide();
+        },
+        child: IgnorePointer(
         ignoring: !visible,
         child: AnimatedSlide(
           duration: const Duration(milliseconds: 180),
@@ -284,6 +358,7 @@ class ReaderChromeState extends State<ReaderChrome> {
                     ],
             ),
           ),
+        ),
         ),
       ),
     );

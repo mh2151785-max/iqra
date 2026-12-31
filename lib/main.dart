@@ -92,6 +92,9 @@ Future<void> main() async {
         unawaited(AudioService.instance.player.pause());
       }
     });
+    // The notification's logo has to exist as a file before the first
+    // MediaItem is built, or the media card has no large icon at all.
+    await prepareNotificationArt();
     final handler = await audio.AudioService.init(
       builder: IqraAudioHandler.new,
       config: const audio.AudioServiceConfig(

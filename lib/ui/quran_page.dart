@@ -691,9 +691,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if ((w - _boxW).abs() < 0.01 && (h - _boxH).abs() < 0.01) return;
     _boxW = w;
     _boxH = h;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) setState(() {});
-    });
+    _rebuildSoon();
   }
 
   /// The page number is computed from the content, so it does not exist until
@@ -731,69 +729,33 @@ class _ReaderPageState extends State<ReaderPage> {
   /// and therefore scrolls. Marked next to the page number, and only there.
   bool _pageScrolls = false;
 
+  /// True while the pager or the page under it is moving, so the bars do not
+  /// disappear mid-scroll.
+  bool _pageScrolling = false;
+
+  /// The scroll position of the page on screen, so the ⇅ control can move it.
+  ScrollController? _pageScrollController;
+
+  /// One screenful down the page, and back to the top from the foot.
+  void _scrollPageDown() {
+    final ScrollController? c = _pageScrollController;
+    if (c == null || !c.hasClients) return;
+    final ScrollPosition pos = c.position;
+    final double step = pos.viewportDimension * 0.9;
+    final bool atFoot = pos.pixels >= pos.maxScrollExtent - 1;
+    final double target =
+        atFoot ? 0 : math.min(pos.pixels + step, pos.maxScrollExtent);
+    c.animateTo(target,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic);
+  }
+
   /// Which page holds which ayah, filled from every page frame that loads.
   /// Following the recitation reads this first, so an ayah already on a loaded
   /// page costs no database query at all - which matters once the highlight
   /// moves every few seconds.
   final Map<String, int> _pageOfAyah = <String, int>{};
 
-  /// The pages either side as pictures.
-  ///
-  /// A page of Uthmani text costs a full text layout the first time it is
-  /// shown, and that layout used to land on a frame of the turn itself - the
-  /// lag he reported twice. A picture of the page costs nothing to move, so a
-  /// page that is not the one he is reading is drawn from its picture, and the
-  /// page he is on stays live and interactive. Only the pages next to him are
-  /// held; anything further is released.
-  final Map<int, _PagePicture> _pagePictures = <int, _PagePicture>{};
-
-  /// How many pages either side are kept as pictures. Six pages at 2x is
-  /// 780x1680 each, five megabytes apiece, thirty in all - a size a mid-range
-  /// phone carries without complaint, and enough that a run of turns never has
-  /// to make a new picture while the finger is moving.
-  static const int _kPictureReach = 3;
-
-  /// True from the moment a drag starts until it ends. Nothing is photographed
-  /// while it is set: the picture is made while he is still, never while he is
-  /// turning, so the turn never pays for it.
-  bool _turning = false;
-
-  bool _mayPhotograph() => !_turning;
-
-  /// What a picture is a picture of: the same page in another size, step, tone
-  /// or language is not the same picture and must not be shown.
-  String get _pictureKey => <String>[
-        '${Settings.instance.mushafStep}',
-        MediaQuery.textScalerOf(context).scale(100).toStringAsFixed(2),
-        '${context.pageTone.page.toARGB32()}',
-        Tr.isEnglish ? 'en' : 'ar',
-      ].join('|');
-
-  void _storePicture(int page, ui.Image image, String key) {
-    if (!mounted) {
-      image.dispose();
-      return;
-    }
-    final _PagePicture? old = _pagePictures[page];
-    setState(() => _pagePictures[page] = _PagePicture(image, key));
-    if (old != null) _disposeAfterFrame(old.image);
-    _releaseFarPictures();
-  }
-
-  /// A picture is only disposed once no frame can still be painting it.
-  void _disposeAfterFrame(ui.Image image) {
-    WidgetsBinding.instance.addPostFrameCallback((_) => image.dispose());
-  }
-
-  void _releaseFarPictures() {
-    final List<int> far = _pagePictures.keys
-        .where((int p) => (p - _page).abs() > _kPictureReach)
-        .toList(growable: false);
-    for (final int p in far) {
-      final _PagePicture? gone = _pagePictures.remove(p);
-      if (gone != null) _disposeAfterFrame(gone.image);
-    }
-  }
 
   /// The tear-off [openReader] calls, held in a field so dispose can tell
   /// whether the hook on the class is still this reader's.
@@ -908,6 +870,22 @@ class _ReaderPageState extends State<ReaderPage> {
   double _pageFootInset(BuildContext context) =>
       math.max(70.0, MediaQuery.viewPaddingOf(context).bottom);
 
+  /// The room the top bar takes inside the page's own frame, measured from the
+  /// bar rather than assumed from a constant.
+  ///
+  /// The page frame starts below the device's safe area (see the Column's own
+  /// Padding), so what the page has to clear is the bar's measured bottom minus
+  /// that inset, plus one step of air. It is the same number whether the bars
+  /// are on screen or away: a page that is composed inside the band the bars
+  /// occupy can never be covered by them, and a box that does not change with
+  /// the bars cannot re-fit the page and jump when they slide in.
+  double _pageHeadInset(BuildContext context) {
+    // The bar's height already includes the device's safe area: an AppBar pads
+    // itself with it. Before the first measurement the constant is the floor.
+    final double barHeight = _topBarBottom > 0 ? _topBarBottom : kReaderTopBarHeight;
+    return math.max(kReaderTopBarHeight, barHeight) + IqraSpace.s2;
+  }
+
   /// How far the top bar's opaque backing reaches past the bar to land in a gap
   /// between two lines. Zero when the page's lines are not known yet: a bar
   /// that stops at its own edge for one frame is better than a bar that jumps.
@@ -924,14 +902,57 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Measures the top bar once per frame it changes. Cheap, and it is the only
   /// way to know where the bar really ends: its height follows the title and
   /// the meta line, which wrap.
+  /// Measures the foot strip once per frame it changes, for the same reason
+  /// the top bar is measured: its height follows its content.
+  void _measureBottomBar() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final RenderObject? ro = _bottomBarKey.currentContext?.findRenderObject();
+      if (ro is! RenderBox) return;
+      final double h = ro.size.height;
+      if ((h - _bottomBarHeight).abs() < 0.01) return;
+      _rebuildSoon(() => _bottomBarHeight = h);
+    });
+  }
+
+  /// One rebuild per frame, however many measurements report in it.
+  ///
+  /// A page turn used to fire four or five setStates - the page changed, the
+  /// incoming page's ayahs arrived, its line edges, its box, its overflow - and
+  /// every one of them rebuilt the whole reader: the three live page frames and
+  /// the offstage probe each time. They land in a single frame now, so a turn
+  /// rebuilds the page frames once.
+  bool _rebuildQueued = false;
+
+  void _rebuildSoon([VoidCallback? change]) {
+    change?.call();
+    if (_rebuildQueued) return;
+    _rebuildQueued = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _rebuildQueued = false;
+      if (mounted) setState(() {});
+    });
+  }
+
+  /// The room the foot strip takes inside the page's frame: its measured
+  /// height plus one step of air, and never less than the floor the reader has
+  /// always kept there.
+  double _pageFootStrip(BuildContext context) {
+    final double measured = _bottomBarHeight > 0 ? _bottomBarHeight : 0;
+    return math.max(_pageFootInset(context), measured + IqraSpace.s2);
+  }
+
   void _measureTopBar() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final RenderObject? ro = _topBarKey.currentContext?.findRenderObject();
       if (ro is! RenderBox) return;
-      final double bottom = ro.localToGlobal(Offset.zero).dy + ro.size.height;
+      // The bar's own height, not where it currently is: the bars slide in and
+      // out, and a global position follows the slide. A height does not, so the
+      // page's box is the same number whether the bars are up or away.
+      final double bottom = ro.size.height;
       if ((bottom - _topBarBottom).abs() < 0.01) return;
-      setState(() => _topBarBottom = bottom);
+      _rebuildSoon(() => _topBarBottom = bottom);
     });
   }
 
@@ -951,6 +972,13 @@ class _ReaderPageState extends State<ReaderPage> {
   bool _barsVisible = false;
 
   final GlobalKey _topBarKey = GlobalKey();
+
+  /// The strip at the foot of the reader, measured rather than assumed: the
+  /// bar's own height changes with what it carries (a reciter row, a player
+  /// row with a progress line, a second line for the time), and a constant
+  /// under it is a constant that covers the page's last line.
+  final GlobalKey _bottomBarKey = GlobalKey();
+  double _bottomBarHeight = 0;
   final GlobalKey<ReaderChromeState> _chromeKey = GlobalKey<ReaderChromeState>();
 
   void _onLineEdges(int page, List<double> edges) {
@@ -959,7 +987,7 @@ class _ReaderPageState extends State<ReaderPage> {
         (edges.isEmpty || edges.last == _lineEdges.last)) {
       return;
     }
-    setState(() => _lineEdges = edges);
+    _rebuildSoon(() => _lineEdges = edges);
   }
 
   /// The recitation flow chose a surah. Following is turned back on and the
@@ -1298,6 +1326,9 @@ class _ReaderPageState extends State<ReaderPage> {
       _pageOfAyah['${a.surah}:${a.ayah}'] = page;
     }
     if (!mounted || page != _page) return;
+    // The page's own ayahs are what the header names, so this one is not
+    // deferred: the bar must name the surah of the page on screen in the same
+    // frame the page arrives.
     setState(() => _ayahs = ayahs);
     // A page the recitation turned to is not the reader's own reading
     // position; a page the reader is on is.
@@ -1443,6 +1474,11 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Both bars are measured from their own boxes every frame; each one only
+    // reports when its height really changed, so this settles in a frame and
+    // never re-arms itself.
+    _measureTopBar();
+    _measureBottomBar();
     final s = Settings.instance;
     final ({String title, String meta}) head =
         _ready ? _headerLines(s) : (title: 'المصحف', meta: '');
@@ -1534,6 +1570,7 @@ class _ReaderPageState extends State<ReaderPage> {
         // The backing stops at the next line boundary below the bar, and never
         // more than ten points past it: he saw the uncapped version and called
         // it «البانر الي فوق كبير اوي», and chose this one («خلاص زي ما هيا»).
+        holdOpen: () => _pageScrolling,
         topBackingExtra: backing,
         // The pill lives above the tap layer, not under it: it must receive
         // its own tap, and the layer that toggles the bars covers the page.
@@ -1543,7 +1580,7 @@ class _ReaderPageState extends State<ReaderPage> {
             ? Positioned(
                 left: 0,
                 right: 0,
-                bottom: _pageFootInset(context),
+                bottom: _pageFootStrip(context),
                 child: Center(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -1598,15 +1635,27 @@ class _ReaderPageState extends State<ReaderPage> {
                 ],
               ),
             ),
-            // The scroll mark belongs to the page, so it rides with the page
-            // number instead of holding a strip of its own.
+            // A page taller than its frame at the chosen size scrolls, and this
+            // says so - tappable, because a mark that looks like a button and
+            // does nothing reads as broken. One tap moves the page down a
+            // screenful and, from the foot, back to the top.
             if (_pageScrolls)
               Padding(
                 padding: const EdgeInsets.only(right: IqraSpace.s2h),
                 child: Tooltip(
                   message: Tr.t('هذه الصفحة تُمرَّر عموديًا عند هذا الحجم'),
-                  child: Icon(Icons.swap_vert,
-                      size: 17, color: context.midad.inkTertiary),
+                  child: IconButton(
+                    onPressed: _scrollPageDown,
+                    icon: const Icon(Icons.swap_vert),
+                    iconSize: 17,
+                    color: context.midad.inkTertiary,
+                    padding: EdgeInsets.zero,
+                    visualDensity: VisualDensity.compact,
+                    // The glyph stays 17 dp; the tap target does not shrink
+                    // with it.
+                    constraints: const BoxConstraints(
+                        minWidth: IqraSpace.s9, minHeight: IqraSpace.s9),
+                  ),
                 ),
               ),
           ],
@@ -1650,7 +1699,9 @@ class _ReaderPageState extends State<ReaderPage> {
           // strip made its column overflow by 30 px. The strip takes the bar's
           // height; the floor keeps the page box steady when no recitation is
           // running and the bar is not there at all.
-          ConstrainedBox(
+          KeyedSubtree(
+            key: _bottomBarKey,
+            child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 64),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(IqraSpace.s1, IqraSpace.s0, IqraSpace.s1, IqraSpace.s2h),
@@ -1711,6 +1762,7 @@ class _ReaderPageState extends State<ReaderPage> {
               ),
             ),
           ),
+        ),
         child: Column(
           children: <Widget>[
           Expanded(
@@ -1724,12 +1776,11 @@ class _ReaderPageState extends State<ReaderPage> {
             // own top safe area, a constant, so the surah head's ornament never
             // lands under the status bar or the camera.
             child: Padding(
-              // The safe area plus a step of air: sitting exactly on the
-              // safe-area boundary puts the ornament's own line at the edge of
-              // the camera cutout, where a rounded corner still eats it (owner,
-              // 30 December: «عاليين جدًا وبيقعوا تحت الكاميرا»).
-              padding: EdgeInsets.only(
-                  top: MediaQuery.viewPaddingOf(context).top + IqraSpace.s2),
+              // No padding of its own: the head clearance below is the top
+              // bar's measured height, which already carries the device's safe
+              // area. Adding it here as well would double it, and - worse -
+              // make the page's box a function of the bar state again.
+              padding: EdgeInsets.zero,
               // The page box is measured here, in the slot the page really has,
               // so the pagination and the drawing can never disagree about how
               // much room there is.
@@ -1769,8 +1820,8 @@ class _ReaderPageState extends State<ReaderPage> {
         return Stack(children: <Widget>[
           NotificationListener<ScrollNotification>(
             onNotification: (ScrollNotification n) {
-              if (n is ScrollStartNotification) _turning = true;
-              if (n is ScrollEndNotification) _turning = false;
+              if (n is ScrollStartNotification) _pageScrolling = true;
+              if (n is ScrollEndNotification) _pageScrolling = false;
               return false;
             },
             child: PageView.builder(
@@ -1804,19 +1855,19 @@ class _ReaderPageState extends State<ReaderPage> {
                   key: ValueKey<int>(p),
                   page: p,
                   current: p == _page,
-                  pictureKey: _pictureKey,
-                  topClearance: _barsVisible ? kReaderTopBarHeight : 0,
-                  bottomClearance: _pageFootInset(context),
-                  onPicture: _storePicture,
-                  mayPhotograph: _mayPhotograph,
+                  topClearance: _pageHeadInset(context),
+                  bottomClearance: _pageFootStrip(context),
                   highlightSurah: _audioSurah ?? _arrivalSurah,
                   highlightAyah: _audioAyah ?? _arrivalAyah,
                   onAyahTap: _showAyahSheet,
                   onLoaded: _onFrameLoaded,
                   onBox: p == _page ? _noteBox : null,
+                  onScrollController: p == _page
+                      ? (ScrollController? c) => _pageScrollController = c
+                      : null,
                   onOverflow: (int q, bool over) {
                     if (!mounted || q != _page || over == _pageScrolls) return;
-                    setState(() => _pageScrolls = over);
+                    _rebuildSoon(() => _pageScrolls = over);
                   },
                 ));
               },
@@ -1848,10 +1899,8 @@ class _ReaderPageState extends State<ReaderPage> {
                     page: 552,
                     current: false,
                     probe: true,
-                    topClearance: _barsVisible ? kReaderTopBarHeight : 0,
-                    onFaceSettled: () {
-                      if (mounted) setState(() {});
-                    },
+                    topClearance: _pageHeadInset(context),
+                    onFaceSettled: _rebuildSoon,
                     highlightSurah: null,
                     highlightAyah: null,
                     onAyahTap: (BuildContext c, Ayah a) {},
@@ -4343,11 +4392,6 @@ class AyahHighlightPainter extends CustomPainter {
 }
 
 /// A page of the mushaf, kept as pixels: the image and what it is an image of.
-class _PagePicture {
-  const _PagePicture(this.image, this.key);
-  final ui.Image image;
-  final String key;
-}
 
 /// One page of the mushaf, as the pager shows it: the page frame, that page's
 /// own ayahs, the surah header and the recitation highlight. The reader turns
@@ -4363,13 +4407,11 @@ class _PageFrame extends StatefulWidget {
     this.onLineEdges,
     this.onOverflow,
     this.current = true,
-    this.pictureKey = '',
-    this.onPicture,
-    this.mayPhotograph,
     this.topClearance = 0,
     this.bottomClearance = 0,
     this.onBox,
     this.onFaceSettled,
+    this.onScrollController,
     this.probe = false,
   });
 
@@ -4384,6 +4426,9 @@ class _PageFrame extends StatefulWidget {
   /// True for the offstage frame that measures the default face. It is never
   /// seen, and it is the only frame allowed to move the size while it works.
   final bool probe;
+
+  /// Hands the page's own scroll position up, for the ⇅ control in the bar.
+  final void Function(ScrollController? controller)? onScrollController;
 
   /// The room the reader's top bar takes at the head of the page.
   final double topClearance;
@@ -4402,15 +4447,8 @@ class _PageFrame extends StatefulWidget {
   /// photographed so a turn does not have to lay them out.
   final bool current;
 
-  /// What a picture of this page would be a picture of, in this size and tone.
-  final String pictureKey;
 
-  /// Hands the page's own pixels up, to be kept for the next turn.
-  final void Function(int page, ui.Image image, String key)? onPicture;
 
-  /// False while a page is being turned: the picture is made while the reader
-  /// is still, never on a frame the finger is moving in.
-  final bool Function()? mayPhotograph;
 
   /// Where each line of this page ends, in global coordinates, top to bottom.
   /// The chrome uses them to end its opaque edge in a gap between two lines
@@ -4430,6 +4468,25 @@ class _PageFrame extends StatefulWidget {
 }
 
 class _PageFrameState extends State<_PageFrame> {
+  /// This page's own scroll position. One controller per frame, so a turn can
+  /// never leave two views attached to one controller.
+  final ScrollController _scroll = ScrollController();
+  bool _scrollReported = false;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  /// Tells the reader which scroll position belongs to the page on screen.
+  void _reportScrollController() {
+    if (_scrollReported || !widget.current) return;
+    _scrollReported = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onScrollController?.call(_scroll);
+    });
+  }
   List<Ayah> _ayahs = const [];
   bool _loading = true;
   String? _error;
@@ -4541,11 +4598,20 @@ class _PageFrameState extends State<_PageFrame> {
     // that number and never bisects, so a page turn cannot make the type
     // breathe. (The next step is to run this once offscreen, before the reader
     // sees a page at all - see the note on iqraDefaultFaceCache.)
-    if (Settings.instance.mushafStep == 0 && widget.probe && mounted) {
+    final String faceKey =
+        '${_lastFitWidth.toStringAsFixed(1)}x${box.toStringAsFixed(1)}';
+    // Settled means settled. This used to run on every rebuild of the reader,
+    // and each improvement it found moved the type under his eyes: a bar
+    // toggle, a page turn, a recitation tick - anything that rebuilt the reader
+    // re-fitted the page and it shifted. Once a box has its face, nothing but a
+    // change of box may move it again.
+    if (Settings.instance.mushafStep == 0 &&
+        widget.probe &&
+        mounted &&
+        iqraDefaultFaceCache[faceKey] == null) {
       final double? painted = _cachedLayout?.style.fontSize;
       if (painted != null) {
-        final String key =
-            '${_lastFitWidth.toStringAsFixed(1)}x${box.toStringAsFixed(1)}';
+        final String key = faceKey;
         final double target = box - kMushafFitMargin;
         // Bisection on the painted height, not on a model of it. The height is
         // a step function of the face - a line either wraps or it does not -
@@ -4752,49 +4818,6 @@ class _PageFrameState extends State<_PageFrame> {
   /// Every line box on this page, bottom edge, in global coordinates, top to
   /// bottom. A bar whose opaque edge lands on one of these hides whole lines
   /// and shows whole lines, with no row of glyph tops peeking out under it.
-  bool _pictureAsked = false;
-
-  /// Photographs this page once it has been laid out, so the page can be moved
-  /// as a picture next time instead of being laid out again on the finger's
-  /// frame. Only a page he is not reading: the one he is on stays live.
-  void _askForPicture() {
-    if (_pictureAsked || widget.onPicture == null || widget.current) return;
-    _pictureAsked = true;
-    // Long enough that a reader turning pages one after another is never
-    // photographed mid-turn: the work is only worth doing while he is still.
-    Timer(const Duration(milliseconds: 700), () async {
-      if (!mounted || widget.current) return;
-      if (widget.mayPhotograph != null && !widget.mayPhotograph!()) {
-        _pictureAsked = false;
-        return;
-      }
-      final RenderObject? ro = context.findRenderObject();
-      if (ro is! RenderRepaintBoundary) return;
-      // A boundary that has not painted since its last change has nothing to
-      // photograph: ask again on a later frame instead of taking a picture of
-      // a page mid-change.
-      bool dirty = false;
-      assert(() {
-        dirty = ro.debugNeedsPaint;
-        return true;
-      }());
-      if (dirty) {
-        _pictureAsked = false;
-        return;
-      }
-      // 2x: the picture is only ever seen while a page is moving, and the page
-      // he stops on is drawn live at full resolution. Half the pixels is half
-      // the memory and half the work, at a quality the eye cannot catch in
-      // motion.
-      final ui.Image image = await ro.toImage(pixelRatio: 2.0);
-      if (!mounted) {
-        image.dispose();
-        return;
-      }
-      widget.onPicture!(widget.page, image, widget.pictureKey);
-    });
-  }
-
   void _reportLineEdges() {
     final void Function(int, List<double>)? report = widget.onLineEdges;
     if (report == null) return;
@@ -4830,6 +4853,7 @@ class _PageFrameState extends State<_PageFrame> {
   @override
   Widget build(BuildContext context) {
     iqraPageBuilds++;
+    _reportScrollController();
     final IqraPageTone tone = context.pageTone;
     // Full bleed: the printed page is the screen. As a card with a margin, a
     // rounded corner and a rule around it, the paper stopped short of every
@@ -4966,13 +4990,17 @@ class _PageFrameState extends State<_PageFrame> {
         // because the page carries 92 dp of its own head and foot padding - so
         // a face computed from 630 set every page for a paper 92 dp taller than
         // the one it was painted on, and page 552 needed 646 dp in 538.
-        final double pageBox =
-            c.maxHeight - (IqraSpace.s6 + widget.topClearance + IqraSpace.s6 - kPageAbsorbDp);
+        // The strip at the foot is part of the frame, not of the paper: the
+        // words are fitted to what is left after it, or a page that "fits" is
+        // exactly one strip taller than the area the reader can see and its
+        // last line is drawn under the player card.
+        final double pageBox = c.maxHeight -
+            widget.bottomClearance -
+            (IqraSpace.s6 + widget.topClearance + IqraSpace.s6 - kPageAbsorbDp);
         // The frame's own head and foot padding sits inside it, so the outer
         // box is reported: a probe given this height sees the same inner box.
         widget.onBox?.call(
-            c.maxWidth / (1 - 2 * _kPageSideMarginShare),
-            c.maxHeight + IqraSpace.s2 + IqraSpace.s1);
+            c.maxWidth / (1 - 2 * _kPageSideMarginShare), c.maxHeight);
         _lastFitWidth = c.maxWidth;
         final TextStyle base = fitted.copyWith(
           height: (fitted.fontSize == null || fitted.fontSize == 0)
@@ -5183,6 +5211,7 @@ class _PageFrameState extends State<_PageFrame> {
           padding: EdgeInsets.only(bottom: widget.bottomClearance),
           child: SingleChildScrollView(
             primary: false,
+            controller: _scroll,
             physics: const ClampingScrollPhysics(),
             child: page,
           ),
