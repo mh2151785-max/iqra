@@ -337,6 +337,28 @@ class Tr {
         'The new memorisation range is wider: every field on its own line, the summary alone on its line, and the buttons below.',
     'شاشة «ما الجديد» تعرض ما تغيّر في هذا الإصدار وحده، لا ما تغيّر في إصدارات سابقة.':
         'This screen lists only what changed in this release, not what changed in earlier ones.',
+    'البوصلة: كانت تعرض سطر «الاتجاه غير موثوق» في غرفة عادية، فصار السطر للحالة السيئة وحدها. أما «متوسطة» فهي حالة عادية ولا تُقال.':
+        'The compass showed an unreliable-direction line in an ordinary room. That line is now for the genuinely bad reading alone; medium is the normal state and is not mentioned.',
+    'البوصلة: لم تعد تطلب منك معايرة. الاتجاه يتحسّن من نفسه، وإن كان ضعيفًا تقول الشاشة ذلك بهدوء.':
+        'The compass no longer asks you to calibrate. The direction improves by itself, and when it is weak the screen says so quietly.',
+    'الهزاز: صار يهتز فعلًا على المسبحة والذكر والقبلة، وإن كان الجهاز لا يهتز يعرض السبب بدل أن يسكت.':
+        'The vibrator now actually ticks on the tasbih, the dhikr and the qibla, and a device that cannot vibrate says why instead of staying silent.',
+    'الفاصل بين اسم السورة والآية صار خطًا واضحًا بدل النقطة الصغيرة.':
+        'The separator between the surah name and the ayah is a clear bar instead of a small dot.',
+    'في المصحف: رقم الصفحة صار فوق في البانر جمب اسم السورة.':
+        'In the mushaf the page number now sits at the top, in the banner beside the surah name.',
+    'بطاقة «متابعة القراءة» في الرئيسية كانت تبقى على مكانك القديم بعد القراءة؛ صارت تُحدَّث عند الرجوع من المصحف.':
+        'The continue-reading card on the home screen kept your old place after reading; it now updates when you come back from the mushaf.',
+    'عنوان «لكل الصلوات» في شاشة الصلاة صار سطرًا مستقلًا فوق الأزرار، والمسافة تحته أوسع.':
+        'The for-all-prayers label on the prayer screen is its own line above the buttons, with more room under it.',
+    'الأذكار: أضفنا أربع بطاقات جديدة — الهم والحزن، والسفر، والطعام والشراب، والمنزل والمسجد — صارت كلها تُفتح من الشاشة مباشرة.':
+        'Adhkar: four new cards - hardship and grief, travel, food and drink, home and mosque - all reachable from the screen directly.',
+    'بطاقة النوم صارت «النوم والاستيقاظ» وتضم أذكار الاستيقاظ.':
+        'The sleep card is now sleep and waking, and carries the adhkar of waking.',
+    'هذا الإصدار يغيّر البطاقات لا النصوص: النصوص نفسها كانت موجودة، ولم يُضَف ذكر واحد ولم يُحذف.':
+        'This release changes the cards, not the text: the texts were already there, and not one dhikr was added or removed.',
+    'لأن الذكر الواحد يظهر في أكثر من بطاقة، صارت أعداد البطاقات تتقاطع ولا تجمع إلى ٢٧١.':
+        'Because one dhikr can appear on more than one card, the card counts overlap and no longer add up to 271.',
     'عن iqra': 'About iqra',
     'حالة الإشعارات': 'Notification status',
     'لم يستجب النظام للسؤال. أعد الفحص': 'The system did not answer. Check again',

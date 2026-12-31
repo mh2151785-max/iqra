@@ -339,7 +339,7 @@ class Content {
   /// bundled files once, and a corrected database that ships later must reach
   /// an existing install too - without this stamp it never would, and the only
   /// fix would be a reinstall.
-  static const int contentVersion = 6;
+  static const int contentVersion = 7;
 
   /// True when the last [init] replaced the stored databases with the bundled
   /// ones because the stamp was older. Read by tests and diagnostics.
