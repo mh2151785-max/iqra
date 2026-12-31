@@ -116,6 +116,18 @@ class BackupService {
     final Directory d = await _dir();
     final File f = File(p.join(d.path, 'iqra-backup-${_stamp(at)}.json'));
     await f.writeAsString(const JsonEncoder.withIndent('  ').convert(body));
+    // A file that has never been read is not a backup: the one moment it
+    // matters is the moment it cannot be tested. So it is read back now and
+    // put through the same check the restore path uses, and a file that fails
+    // it is removed rather than offered as a restore.
+    try {
+      validate(await f.readAsString());
+    } catch (_) {
+      try {
+        await f.delete();
+      } catch (_) {}
+      throw const BackupException('لم تكتمل النسخة، فحُذفت.');
+    }
     return BackupFile(
       path: f.path,
       at: at,
