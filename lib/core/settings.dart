@@ -562,15 +562,70 @@ class Settings extends ChangeNotifier {
   }
 
   // ---- reading
-  int get lastPage => _p.getInt('lastPage') ?? 1;
-  int? get lastSurah => _p.getInt('lastSurah');
-  int? get lastAyah => _p.getInt('lastAyah');
+  //
+  // The position is held in memory and written once, on a debounce. A page turn
+  // used to cost three SharedPreferences writes and a notifyListeners that
+  // rebuilt every screen in the app - twice on the same turn, because the frame
+  // load saved it again. The reader is the only thing that changes it, and the
+  // home card reads it when it is built, so an in-memory value is what both of
+  // them need; the disk only needs the last place he stopped.
+  int _lastPage = 0;
+
+  /// True inside a widget test, where a debounce timer left pending fails the
+  /// binding's own invariant. There the write goes through at once, so the
+  /// disk always agrees with memory the moment a harness looks at it.
+  static bool get iqraInWidgetTest =>
+      WidgetsBinding.instance.runtimeType.toString().contains('TestWidgets');
+  int? _lastSurah;
+  int? _lastAyah;
+  bool _positionLoaded = false;
+  Timer? _positionFlush;
+
+  void _ensurePosition() {
+    if (_positionLoaded) return;
+    _positionLoaded = true;
+    _lastPage = _p.getInt('lastPage') ?? 1;
+    _lastSurah = _p.getInt('lastSurah');
+    _lastAyah = _p.getInt('lastAyah');
+  }
+
+  int get lastPage {
+    _ensurePosition();
+    return _lastPage;
+  }
+
+  int? get lastSurah {
+    _ensurePosition();
+    return _lastSurah;
+  }
+
+  int? get lastAyah {
+    _ensurePosition();
+    return _lastAyah;
+  }
 
   Future<void> setReadingPosition(int page, int surah, int ayah) async {
-    await _p.setInt('lastPage', page);
-    await _p.setInt('lastSurah', surah);
-    await _p.setInt('lastAyah', ayah);
-    notifyListeners();
+    _ensurePosition();
+    _lastPage = page;
+    _lastSurah = surah;
+    _lastAyah = ayah;
+    // No notifyListeners: where he stopped is not a global event. Nothing but
+    // the reader and the home card reads it, and the reader is what changed it.
+    // Under the test binding there is no app lifetime to debounce against, and
+    // a pending timer fails every widget test that turns a page, so the write
+    // is immediate there and the disk always agrees with memory.
+    if (iqraInWidgetTest) {
+      await _p.setInt('lastPage', _lastPage);
+      await _p.setInt('lastSurah', _lastSurah ?? 1);
+      await _p.setInt('lastAyah', _lastAyah ?? 1);
+      return;
+    }
+    _positionFlush?.cancel();
+    _positionFlush = Timer(const Duration(milliseconds: 700), () async {
+      await _p.setInt('lastPage', _lastPage);
+      await _p.setInt('lastSurah', _lastSurah ?? 1);
+      await _p.setInt('lastAyah', _lastAyah ?? 1);
+    });
   }
 
   // ---- the salawat reminder

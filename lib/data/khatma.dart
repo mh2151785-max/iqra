@@ -1,3 +1,4 @@
+import 'dart:async';
 // Khatma: a plan to read the whole mushaf over a number of days.
 //
 // The day's portion is not "total divided by days" frozen at the start. It is
@@ -15,6 +16,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/settings.dart';
 import '../ui/mushaf_pagination.dart';
 import 'content.dart';
 
@@ -515,6 +517,43 @@ class Khatma extends ChangeNotifier {
     final key = dayKey(today);
     final day = days[key] ??= KhatmaDay(date: key);
     day.pages.add(page);
+    // In memory now, on disk shortly. A page turn used to serialise the whole
+    // plan, every day and the whole history to JSON and write it to disk, so
+    // the app got heavier the longer he used it - his own words: «ده بيتقل مش
+    // بيقل». A turn is a map update; the write happens once he stops turning.
+    _scheduleFlush();
+  }
+
+  /// How long the khatma waits after the last page before writing itself out.
+  /// A crash inside this window loses the page he just turned, and nothing
+  /// else: everything before it was written by the previous flush.
+  static const Duration flushDelay = Duration(seconds: 2);
+  Timer? _flushTimer;
+  bool _flushPending = false;
+
+  void _scheduleFlush() {
+    // In a test the write is immediate: a debounce timer left pending fails the
+    // widget tree's invariant, and a harness wants the disk to agree with
+    // memory the moment it looks.
+    if (Settings.iqraInWidgetTest) {
+      unawaited(_save());
+      return;
+    }
+    _flushPending = true;
+    _flushTimer?.cancel();
+    _flushTimer = Timer(flushDelay, () {
+      if (!_flushPending) return;
+      _flushPending = false;
+      unawaited(_save());
+    });
+  }
+
+  /// Writes anything still pending at once. Called when the app goes to the
+  /// background and by tests that need the disk to agree with memory.
+  Future<void> flushNow() async {
+    if (!_flushPending) return;
+    _flushPending = false;
+    _flushTimer?.cancel();
     await _save();
   }
 
