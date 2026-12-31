@@ -606,7 +606,7 @@ class LaunchGate extends StatefulWidget {
   State<LaunchGate> createState() => _LaunchGateState();
 }
 
-class _LaunchGateState extends State<LaunchGate> with WidgetsBindingObserver {
+class _LaunchGateState extends State<LaunchGate> {
   late bool _welcome = !Settings.instance.welcomeSeen;
   bool _splash = true;
   Timer? _hold;
@@ -614,37 +614,16 @@ class _LaunchGateState extends State<LaunchGate> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _startSplash();
-  }
-
-  /// The launch screen, from the beginning, every time the app comes up.
-  ///
-  /// He closed the app, opened it, and it came back on the tab he had left,
-  /// with no splash: «اول مشكله ان التطبيق بقى بيتفتح على نفس اخر حاجه كنت
-  /// واقف فيها... والاسبلاش اتشال اهو قدامك». A launch is a launch whether
-  /// Android started the process or kept the activity, so the gate runs the
-  /// splash and resets the shell on both.
-  void _startSplash() {
-    _hold?.cancel();
-    _splash = true;
+    // The splash belongs to the process coming up and to nothing else. It used
+    // to be replayed on every resume, which meant pulling the notification
+    // shade down and back up replayed it: a resume is not a launch.
     _hold = Timer(SplashStyle.total, () {
       if (mounted) setState(() => _splash = false);
     });
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state != AppLifecycleState.resumed) return;
-    // Home, not the tab he was on, and the splash before it.
-    RootShell.tab.value = 0;
-    if (!mounted) return;
-    setState(_startSplash);
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _hold?.cancel();
     super.dispose();
   }
