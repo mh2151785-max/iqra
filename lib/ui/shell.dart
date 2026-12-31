@@ -2,6 +2,8 @@
 // keeps its stack and scroll when you leave it. The tab bar is the Midad bar:
 // 23 dp glyph, 11 sp label, and the accent indicator hanging from the top
 // hairline rather than colliding with the label.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -127,6 +129,9 @@ class _RootShellState extends State<RootShell> {
     if (now == _lastTab) return;
     final int left = _lastTab;
     _lastTab = now;
+    // Written down for a launch that follows a backgrounded app: that launch
+    // comes back to this tab instead of the main one.
+    unawaited(Settings.instance.setLastTab(now));
     RootShell.navKeys[left]
         .currentState
         ?.popUntil((Route<dynamic> r) => r.isFirst);

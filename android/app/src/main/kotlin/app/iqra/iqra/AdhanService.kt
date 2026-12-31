@@ -609,4 +609,17 @@ class AdhanService : Service() {
         focus = null
         super.onDestroy()
     }
+
+    /**
+     * The task was swiped out of the recents while a recording was playing.
+     *
+     * onTaskRemoved only arrives at a service that is alive at that moment, and
+     * this playback service is the only one of this app that can be. The rest of
+     * the time the activity's saved state carries the same news - see
+     * TaskRemoval - so this is the extra ear, not the only one.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        TaskRemoval.mark(this)
+        super.onTaskRemoved(rootIntent)
+    }
 }

@@ -16,6 +16,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'core/clock.dart';
+import 'core/launch_state.dart';
 import 'core/settings.dart';
 import 'core/strings.dart';
 import 'data/audio.dart';
@@ -53,6 +54,10 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations(<DeviceOrientation>[
     DeviceOrientation.portraitUp,
   ]);
+  // One question, asked before anything else runs: did the last run end with the
+  // task taken out of the recents? The launch gate needs the answer on its first
+  // build, and the platform has it - it is the side that saw the removal.
+  await LaunchState.load();
 
   if (HijriCalendar.supportedLocales.contains('ar')) {
     HijriCalendar.setLocal('ar');

@@ -768,6 +768,19 @@ class Settings extends ChangeNotifier {
   /// the middle of the animation must not see it again.
   bool get welcomeSeen => _p.getBool('welcomeSeen') ?? false;
 
+  /// The tab he was on when the app was last in front of him.
+  ///
+  /// Written when the tab changes and read only by a launch that followed a
+  /// backgrounded app, so that launch comes back where he left it instead of on
+  /// the main tab. What is open inside the tab restores itself; this is the tab.
+  int get lastTab => (_p.getInt('lastTab') ?? 0).clamp(0, 4);
+
+  Future<void> setLastTab(int tab) async {
+    final int v = tab.clamp(0, 4);
+    if ((_p.getInt('lastTab') ?? 0) == v) return;
+    await _p.setInt('lastTab', v);
+  }
+
   Future<void> markWelcomeSeen() async {
     if (welcomeSeen) {
       return;

@@ -38,6 +38,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
+import '../core/launch_state.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
 import 'shell.dart';
@@ -606,27 +607,36 @@ class LaunchGate extends StatefulWidget {
   State<LaunchGate> createState() => _LaunchGateState();
 }
 
-class _LaunchGateState extends State<LaunchGate> with WidgetsBindingObserver {
-  late bool _welcome = !Settings.instance.welcomeSeen;
-  bool _splash = true;
-  Timer? _hold;
-
-  /// A real departure was seen: the app went to `paused`, which is another app
-  /// or the home screen. Coming back from that counts as a fresh open - the
-  /// splash, then home - because that is what he asked for: «اخر تاب انا دوست
-  /// عليها لما باجي افتح واخرج من التطبيق اجي افتحه تاني بيجربني عندها».
+class _LaunchGateState extends State<LaunchGate> {
+  /// The task was taken out of the recents before this launch. The owner's rule,
+  /// 31 December: «لو هو في الخلفية ما يفتحش السبلاش، يفتح آخر حاجة أنا كنت موجود
+  /// فيها. لكن لو أنا شلته من الخلفية طبيعي إن هو يبدأ من أول وجديد — يفتح السبلاش
+  /// أول مرة بعد كده يفتح على الرئيسية. لكن لو أنا حطيته في الخلفية يحفظ أنا واقف
+  /// فين».
   ///
-  /// A notification shade, a call banner or the app switcher only reach
-  /// `inactive`, and coming back from those does nothing at all: no splash, no
-  /// tab change, no movement. That distinction is the whole rule.
-  bool _departed = false;
-  bool _handling = false;
+  /// Read once, at the one moment it can mean anything, and cleared as it is
+  /// read: one removal is one launch screen, never two.
+  late final bool _removed = LaunchState.take();
+
+  late bool _welcome = !Settings.instance.welcomeSeen;
+  late bool _splash = _removed || _welcome;
+  Timer? _hold;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _startSplash();
+    if (_removed) {
+      // A removed task starts from the beginning: the main tab, not the one he
+      // was last on.
+      RootShell.tab.value = 0;
+    } else {
+      // A launch that followed a backgrounded app comes back to the tab he left
+      // instead of starting on the main tab. What was open inside that tab puts
+      // itself back from settings - the mushaf opens at the page he stopped on -
+      // so the tab is the one thing the app has to restore itself.
+      RootShell.tab.value = Settings.instance.lastTab;
+    }
+    if (_splash) _startSplash();
   }
 
   void _startSplash() {
@@ -638,25 +648,7 @@ class _LaunchGateState extends State<LaunchGate> with WidgetsBindingObserver {
   }
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused) {
-      _departed = true;
-      return;
-    }
-    if (state != AppLifecycleState.resumed) return;
-    if (!_departed || _handling) return;
-    // One return is one open: the flag is cleared before anything else, so a
-    // second resumed in the same return cannot replay it again.
-    _departed = false;
-    _handling = true;
-    RootShell.tab.value = 0;
-    if (mounted) setState(_startSplash);
-    _handling = false;
-  }
-
-  @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
     _hold?.cancel();
     super.dispose();
   }

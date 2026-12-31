@@ -15,6 +15,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:iqra/data/content.dart';
 
+import 'package:iqra/core/launch_state.dart';
 import 'package:iqra/core/settings.dart';
 import 'package:iqra/ui/splash_page.dart';
 import 'package:iqra/ui/welcome_page.dart';
@@ -30,6 +31,10 @@ void main() {
   setUp(() async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await Settings.instance.init();
+    // A cold start is a start from nothing, which is what the platform reports
+    // for one: the launch screen belongs to that, not to a return from the
+    // background. The gate's own test holds the other side.
+    LaunchState.taskRemoved = false;
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     await Content.instance.init();
@@ -167,6 +172,10 @@ void main() {
   testWidgets('a launch that has seen the walkthrough never shows it again',
       (WidgetTester tester) async {
     await Settings.instance.markWelcomeSeen();
+    // A start from nothing - the app was closed, or the task taken out of the
+    // recents - carries the launch screen; a return from the background does
+    // not, and test/launch_gate_test.dart holds that side.
+    LaunchState.taskRemoved = true;
     await tester.pumpWidget(const MaterialApp(
         home: LaunchGate(app: SizedBox(key: ValueKey<String>('app')))));
     await tester.pump();

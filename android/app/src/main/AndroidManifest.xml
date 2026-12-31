@@ -74,15 +74,6 @@
         <meta-data
             android:name="app.iqra.copyright"
             android:value="© M.Hossam 2026" />
-        <!-- Skia instead of Impeller. His Galaxy A55 (Exynos 1480, Xclipse 530)
-             is a capable 2024 mid-ranger where this app should fly, and it does
-             not: entering the reader, turning a page, one tap and one long
-             press are all slow while the UI thread measures idle. Xclipse is
-             the GPU family where Impeller's slow-path reports cluster, so this
-             build draws with Skia to find out. One line to remove. -->
-        <meta-data
-            android:name="io.flutter.embedding.android.EnableImpeller"
-            android:value="false" />
     
         <provider
             android:name="androidx.core.content.FileProvider"

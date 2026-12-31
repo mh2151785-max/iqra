@@ -1,6 +1,7 @@
 package app.iqra.iqra
 
 import android.app.AlarmManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -14,6 +15,70 @@ import org.json.JSONArray
 
 private const val PREVIEW_NOTIFICATION_ID = 4200
 
+/**
+ * Whether the last run ended with the task taken out of the recents.
+ *
+ * The owner's rule, 31 December: an app that was in the background comes back
+ * where he left it; an app he swiped out of the recents opens from the
+ * beginning, with the launch screen and the main tab. The app cannot guess that
+ * from a lifecycle callback - a shade pull and a home-screen press look the
+ * same from Dart - so the platform says it, here.
+ *
+ * The signal is the activity's own saved state, which is the system's statement
+ * about the task rather than a deduction: a start with no saved state is a start
+ * from nothing (the task was gone, so nothing was kept for it to restore), and a
+ * start that has saved state is a restore of a task that still existed. The same
+ * event also reaches a running service as onTaskRemoved, which is recorded too
+ * when the app happens to have one alive - see AdhanService - but no service of
+ * this app runs all the time, and a plain started service is stopped by the
+ * system minutes after the app leaves the foreground, so the saved state is the
+ * side that can always answer.
+ *
+ * Written to its own preferences file, not the one the Dart settings use, so the
+ * flag cannot collide with a key the app owns. commit(), not apply(): the
+ * process may be gone a millisecond later.
+ */
+object TaskRemoval {
+    private const val PREFS = "iqra_launch"
+    private const val KEY = "taskRemoved"
+
+    /** The answer for this process, taken once by Dart. */
+    @Volatile private var removed = false
+
+    private fun prefs(ctx: Context) =
+        ctx.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /** The task is going away with a service still alive: say so on disk. */
+    fun mark(ctx: Context) {
+        removed = true
+        prefs(ctx).edit().putBoolean(KEY, true).commit()
+    }
+
+    /**
+     * Called from the activity's onCreate, before anything else looks.
+     *
+     * A restore with saved state is never a removal, and it takes back anything
+     * an earlier process left behind: a launch screen nobody asked for is worse
+     * than one that is missing.
+     */
+    fun onActivityCreated(ctx: Context, restored: Boolean) {
+        if (restored) {
+            removed = false
+            prefs(ctx).edit().remove(KEY).commit()
+        } else {
+            removed = true
+        }
+    }
+
+    /** Read once by Dart at the start of the app; the flag goes with it. */
+    fun take(ctx: Context): Boolean {
+        val answer = removed || prefs(ctx).getBoolean(KEY, false)
+        removed = false
+        prefs(ctx).edit().remove(KEY).commit()
+        return answer
+    }
+}
+
 // AudioServiceActivity, not a plain FlutterActivity: audio_service hands the
 // running FlutterEngine to its background service through this class, and with
 // a plain activity AudioService.init fails on the device - which used to be
@@ -24,6 +89,14 @@ class MainActivity : AudioServiceActivity() {
     private val channelName = "app.iqra/notifications"
 
     private val qiblaSensor by lazy { QiblaSensor(this) }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        // Before super, because the engine starts on its own thread and Dart asks
+        // for this answer at the top of main(): a start with no saved state is a
+        // start from nothing, and that is the whole rule.
+        TaskRemoval.onActivityCreated(this, savedInstanceState != null)
+        super.onCreate(savedInstanceState)
+    }
 
 
     override fun configureFlutterEngine(engine: FlutterEngine) {
@@ -321,6 +394,9 @@ class MainActivity : AudioServiceActivity() {
                             result.success(field.declination.toDouble())
                         }
                     }
+                    // Asked once, at the top of main(). One removal is one
+                    // launch screen: the answer is cleared as it is handed over.
+                    "taskRemoved" -> result.success(TaskRemoval.take(this))
                     else -> result.notImplemented()
                 }
             }
