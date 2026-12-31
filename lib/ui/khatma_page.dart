@@ -99,9 +99,12 @@ class _KhatmaPageState extends State<KhatmaPage> {
   @override
   void initState() {
     super.initState();
-    Content.instance.divisions('juz').then((List<Division> d) {
-      if (mounted) setState(() => _juzList = d);
-    }).catchError((Object _) => const <Division>[]);
+    Content.instance.divisions('juz').then(
+      (List<Division> d) {
+        if (mounted) setState(() => _juzList = d);
+      },
+      onError: (Object _) {},
+    );
   }
 
   @override
@@ -347,53 +350,6 @@ class _KhatmaPageState extends State<KhatmaPage> {
   /// [whole] keeps the value on one line and shrinks it to the column rather
   /// than wrapping: a date split across lines reads as damage, and a
   /// non-breaking space only moved the break inside the year.
-  static Widget _stat(TextTheme t, String label, String value,
-          {bool whole = false}) =>
-      Column(
-        key: ValueKey<String>('khatma-stat-$label'),
-        crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: <Widget>[
-          Text(label,
-              textAlign: TextAlign.center,
-              style: t.bodySmall?.copyWith(fontSize: IqraType.micro.size)),
-          if (whole)
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                value,
-                maxLines: 1,
-                softWrap: false,
-                textAlign: TextAlign.center,
-                style: t.bodyMedium,
-              ),
-            )
-          else
-            Text(value, textAlign: TextAlign.center, style: t.bodyMedium),
-        ],
-      );
-
-  static String _aheadBehind(Khatma k, Settings s) {
-    if (k.finished) return Tr.t('أتممت الختمة. تُحفظ في ختاماتك.');
-    if (k.overdue) {
-      return Tr.t('انتهى وقت الخطة وبقي {n} صفحة. كلها عليك اليوم.',
-        <String, String>{'n': s.n(k.remainingPages)});
-    }
-    final int plan = k.planDelta;
-    final int today = k.todayRead;
-    final String day = k.todayDone
-        ? Tr.t('أتممت ورد اليوم.')
-        : Tr.t('قرأت اليوم {a} من {b}.',
-          <String, String>{'a': s.n(today), 'b': s.n(k.todayRequired)});
-    if (plan > 0)
-      return Tr.t('{d} وأنت متقدّم {n} صفحة على الخطة.',
-          <String, String>{'d': day, 'n': s.n(plan)});
-    if (plan < 0)
-      return Tr.t('{d} وأنت متأخر {n} صفحة عن الخطة.',
-          <String, String>{'d': day, 'n': s.n(-plan)});
-    return Tr.t('{d} وأنت على الخطة تمامًا.', <String, String>{'d': day});
-  }
-
   Future<void> _confirmEnd(BuildContext context) async {
     final ok = await showDialog<bool>(
       context: context,
