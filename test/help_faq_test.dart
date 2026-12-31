@@ -64,7 +64,9 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    final int count = tester.widgetList(find.byType(ExpansionTile)).length;
+    // The list builds lazily, so counting the cards on screen sees only the
+    // ones above the fold; the page knows how many it answers.
+    final int count = HelpPage.questionCount;
     // ignore: avoid_print
     print('HELP questions=$count');
     expect(count, 21);

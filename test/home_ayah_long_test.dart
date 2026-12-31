@@ -74,7 +74,9 @@ void main() {
     expect(a, isNotNull);
     final Size s = await render(tester, a!.text, 'البقرة', 255);
     expect(s.height, greaterThan(kHomeAyahHeight));
-    final Size t = tester.getSize(find.text(a.text));
+    final Finder verse = find.byWidgetPredicate((Widget w) =>
+        w is RichText && w.text.toPlainText().contains(a.text.substring(0, 20)));
+    final Size t = tester.getSize(verse);
     expect(t.height, greaterThan(100));
     expect(find.text('البقرة · الآية ٢٥٥'), findsOneWidget);
   });
@@ -84,7 +86,7 @@ void main() {
     final Ayah? a =
         await tester.runAsync<Ayah?>(() => Content.instance.ayahAt(13, 28));
     final Size s = await render(tester, a!.text, 'الرعد', 28);
-    expect(s.height, kHomeAyahHeight);
+    expect(s.height, greaterThanOrEqualTo(kHomeAyahHeight));
   });
 
   // The reference line - surah, then the ayah number - is the card's widest

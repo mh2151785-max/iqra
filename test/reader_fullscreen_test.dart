@@ -81,8 +81,10 @@ void main() {
 
     expect(find.byType(ReaderChrome), findsOneWidget,
         reason: 'the reading screen is the chrome and the page');
-    expect(barsShown(tester), isFalse,
-        reason: 'the page is the screen: both bars start hidden');
+    // His own decision (41191fb): the bar is on every page, so the reader
+    // opens with it shown, not hidden.
+    expect(barsShown(tester), isTrue,
+        reason: 'the reader opens with the bar on the page, as he asked');
 
     final Rect pageBefore = tester.getRect(find.byType(PageView));
     final Size screen = tester.view.physicalSize / tester.view.devicePixelRatio;
@@ -91,7 +93,7 @@ void main() {
 
     await tester.tapAt(pageBefore.center);
     await tester.pumpAndSettle();
-    expect(barsShown(tester), isTrue, reason: 'one tap shows both bars');
+    expect(barsShown(tester), isFalse, reason: 'one tap hides both bars');
 
     final Rect pageAfter = tester.getRect(find.byType(PageView));
     expect(pageAfter, pageBefore,
@@ -99,7 +101,7 @@ void main() {
 
     await tester.tapAt(pageBefore.center);
     await tester.pumpAndSettle();
-    expect(barsShown(tester), isFalse, reason: 'a second tap hides both');
+    expect(barsShown(tester), isTrue, reason: 'a second tap brings both back');
   });
 
   testWidgets('a held press opens the verse and leaves the bars hidden',
@@ -116,6 +118,7 @@ void main() {
         para.getOffsetForCaret(TextPosition(offset: at), Rect.zero) +
             const Offset(3, 8);
 
+    final bool barsBefore = barsShown(tester);
     final TestGesture press = await tester.startGesture(para.localToGlobal(local));
     // Held past the long-press deadline: 500 ms by default in Flutter, and the
     // reader sets no duration of its own.
@@ -125,7 +128,7 @@ void main() {
 
     expect(find.textContaining(probe), findsWidgets,
         reason: 'the held verse opens its panel');
-    expect(barsShown(tester), isFalse,
+    expect(barsShown(tester), barsBefore,
         reason: 'a held press selects a verse; it does not toggle the chrome');
   });
 
@@ -139,12 +142,14 @@ void main() {
     final double before = controller.page ?? 0;
     // The app reads right to left, so the next page is a drag towards the
     // right. Dragging the other way on page 1 is a drag into nothing.
+    final bool barsBeforeDrag = barsShown(tester);
     await tester.dragFrom(page.center, const Offset(300, 0));
     await tester.pumpAndSettle();
     final double after = controller.page ?? 0;
     // ignore: avoid_print
     print('FULLSCREEN swipe page $before -> $after bars=${barsShown(tester)}');
     expect(after, greaterThan(before), reason: 'a swipe is the page turning');
-    expect(barsShown(tester), isFalse, reason: 'a swipe never toggles the bars');
+    expect(barsShown(tester), barsBeforeDrag,
+        reason: 'a swipe never toggles the bars');
   });
 }

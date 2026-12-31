@@ -64,7 +64,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 60));
   }
 
-  testWidgets('leaving the reader stops the recitation and clears the bar',
+  testWidgets('leaving the reader keeps the recitation playing',
       (WidgetTester tester) async {
     final AudioService a = AudioService.instance;
     a.recitation = const Recitation(
@@ -94,12 +94,36 @@ void main() {
     expect(find.byType(MiniPlayer), findsOneWidget,
         reason: 'the reader shows the bar while it owns the recitation');
 
-    // Leave the reader the way he does: the route goes away.
-    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    await tester.pumpWidget(MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: IqraTheme.light(),
+      builder: (BuildContext c, Widget? w) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: w ?? const SizedBox.shrink(),
+      ),
+      home: const Scaffold(body: SizedBox.shrink()),
+    ));
     await settle(tester, 200);
 
-    expect(a.recitation, isNull,
-        reason: 'the bar on the Qur\'an tab keys off this and must go');
+    // The recitation is the app's, not the screen's: it survives the screen,
+    // with the bar and the ayah the audio reached (his ask for 1.3.31).
+    expect(a.recitation, isNotNull);
+    expect(a.currentAyah, 27);
+    expect(a.isPlaying, isTrue);
+  });
+
+  testWidgets('an explicit stop ends the session and clears the ayah',
+      (WidgetTester tester) async {
+    final AudioService a = AudioService.instance;
+    a.recitation = const Recitation(
+        id: 9, name: 'أبو بكر الشاطري', style: 'مرتل', base: 'test');
+    a.surah = 2;
+    a.surahName = 'البقرة';
+    a.currentAyah = 27;
+    a.timings = <AyahTiming>[const AyahTiming(27, 0, 20000)];
+    a.debugSetPlaying(true);
+    await a.stop();
+    await tester.pump();
     expect(a.currentAyah, isNull);
     expect(a.isPlaying, isFalse);
   });

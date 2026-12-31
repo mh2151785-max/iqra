@@ -65,11 +65,16 @@ void main() {
       final String washed = plain.substring(sec.litStart!, sec.litEnd!);
       // The wash must start at the ayah's first character and end at its
       // medallion: the digits the page draws for this ayah.
-      expect(washed.startsWith(target.text), isTrue,
+      // Against mushafDrawn(text): the page is drawn from the stripped copy
+      // (U+06DF, the small high waw and yeh, the waqf marks are dropped by the
+      // owner's decision of 29 December), while the database keeps the text
+      // whole. Comparing the raw text asks the page to draw what it must not.
+      final String drawn = mushafDrawn(target.text);
+      expect(washed.startsWith(drawn), isTrue,
           reason: 'page $page ayah ${target.ayah}: the wash starts at '
               '«${washed.substring(0, washed.length.clamp(0, 24))}» instead of '
-              '«${target.text.substring(0, target.text.length.clamp(0, 24))}»');
-      final String tail = washed.substring(target.text.length);
+              '«${drawn.substring(0, drawn.length.clamp(0, 24))}»');
+      final String tail = washed.substring(drawn.length);
       expect(RegExp(r'^[٠-٩]+$').hasMatch(tail), isTrue,
           reason: 'page $page ayah ${target.ayah}: after the words the wash '
               'carries «$tail», which is not only the medallion');

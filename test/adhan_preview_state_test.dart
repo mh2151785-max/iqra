@@ -104,7 +104,9 @@ void main() {
     expect(find.byIcon(Icons.stop_circle_outlined), findsOneWidget,
         reason: 'the preview that is playing must offer a stop');
     expect(find.byTooltip('إيقاف'), findsOneWidget);
-    expect(find.byIcon(Icons.play_circle_outline), findsNWidgets(3));
+    expect(find.byTooltip('اسمع'),
+        findsNWidgets(AdhanSoundsCard.bundledRecordings - 1),
+        reason: 'every row that is not playing offers play');
 
     // Starting the second one stops the first: one stop, on row two.
     await tester.tap(find.byTooltip('اسمع').at(0));
@@ -128,7 +130,8 @@ void main() {
     // same count the first assertion in this test works from - one playing
     // leaves three). The five written here was arithmetic the widget cannot
     // produce, and it failed on a state that had in fact cleared.
-    expect(find.byIcon(Icons.play_circle_outline), findsNWidgets(4),
-        reason: 'all four rows offer play again');
+    expect(find.byTooltip('اسمع'),
+        findsNWidgets(AdhanSoundsCard.bundledRecordings),
+        reason: 'every row offers play again');
   });
 }

@@ -46,6 +46,7 @@ const Map<String, String> kAllowed = <String, String>{
   'آيات': 'Arabic count form, returned only when Arabic is chosen',
   '،': 'the Arabic list separator, chosen by the language at the join',
   '، ': 'the Arabic list separator, chosen by the language at the join',
+  '، ثم ': 'the Arabic join between surah names, chosen by the language',
   '،؛؟,.!?': 'the punctuation a search strips, both languages at once',
   'تصميم': 'a design-preview screen that never ships',
   'اللهم صل على محمد وعلى آل محمد': 'the salawat itself, content in both languages',

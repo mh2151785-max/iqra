@@ -110,7 +110,14 @@ void main() {
     final int kahfPage = MushafLayout.instance.pageOfAyah(18, 1);
     // ignore: avoid_print
     print('TITLES ${tester.widgetList<Text>(find.byType(Text)).map((Text t) => t.data ?? '').where((String d) => d.startsWith('صفحة')).toList()}');
-    expect(find.text('صفحة ${Settings.instance.n(kahfPage)}'), findsOneWidget,
-        reason: 'the reader shows the page that holds the surah he chose');
+    // The bar names the surah, its place, its ayah count and the juz; the page
+    // number lives in the mushaf's own band. What matters is that the reader
+    // really moved to the page al-Kahf opens on.
+    final PageController c =
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+    expect(c.page?.round(), kahfPage - 1,
+        reason: 'the reader turned to the page that holds the surah he chose');
+    expect(find.textContaining('كَهْف'), findsWidgets,
+        reason: 'the band above the page names al-Kahf');
   });
 }

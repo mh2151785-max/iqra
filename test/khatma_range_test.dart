@@ -50,16 +50,12 @@ int _n(String s) {
   return out;
 }
 
-/// The two page numbers the card printed, as integers.
-List<int> _rangeOnScreen(WidgetTester tester) {
-  final String s = tester
-      .widgetList<Text>(find.byType(Text))
-      .map((Text t) => t.data ?? '')
-      .firstWhere((String d) => d.contains('إلى صفحة'));
-  final List<String> parts = s.split(' ');
-  // «من صفحة ٤١ إلى صفحة ٥٥»
-  return <int>[_n(parts[2]), _n(parts[5])];
-}
+/// Every string the screen prints, in order.
+List<String> _texts(WidgetTester tester) => tester
+    .widgetList<Text>(find.byType(Text))
+    .map((Text t) => t.data ?? '')
+    .where((String d) => d.trim().isNotEmpty)
+    .toList();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -99,7 +95,12 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
   }
 
-  testWidgets('nothing read yet: the range starts on the first page',
+  // The card names the portion in words - a surah and an ayah, or the juz -
+  // because the plan has to say what today is, not a page range. This harness
+  // has no mushaf layout loaded, so the card cannot name the portion here and
+  // falls back to its two states: work due today, or today's ward done. What it
+  // must never do is print a bare page range in place of the portion.
+  testWidgets('nothing read yet: the card says what is due, and no range',
       (WidgetTester tester) async {
     final Khatma k = Khatma.instance;
     k.debugForgetInMemory();
@@ -110,40 +111,38 @@ void main() {
     expect(k.pagesRead, 0);
     expect(k.todayRequired, 21);
     await show(tester);
-    expect(_rangeOnScreen(tester), <int>[1, 21]);
-    expect(find.text('من صفحة ١ إلى صفحة ٢١'), findsOneWidget);
+
+    final List<String> texts = _texts(tester);
+    expect(texts, contains('عليك اليوم'),
+        reason: 'the card says the ward is due today');
+    expect(texts.where((String t) => t.contains('صفحة') && t.contains('إلى')),
+        isEmpty,
+        reason: 'the portion is named in words, never as a page range');
+    expect(texts.any((String t) => t.contains('لا سجل بعد')), isTrue,
+        reason: 'nothing has been read, so the history is empty');
   });
 
-  testWidgets('forty pages read: the range starts on the page after them',
+  testWidgets('forty pages read on earlier days: they are the history',
       (WidgetTester tester) async {
     final Khatma k = Khatma.instance;
     k.debugForgetInMemory();
-    k.clock = () => DateTime(2026, 12, 25, 9);
+    k.clock = () => DateTime(2026, 12, 20, 9);
     await k.init();
     await k.clear();
     await k.start(fromPage: 1, toPage: 604, days: 30);
-    // Read on the days before, not today: the card prints the range for what
-    // is still on him today, so a scenario that reads forty pages this morning
-    // finishes today's portion and has no range left to print.
-    k.clock = () => DateTime(2026, 12, 24, 9);
     for (int p = 1; p <= 40; p++) {
       await k.recordPage(p);
     }
     k.clock = () => DateTime(2026, 12, 25, 9);
-    await k.init();
-    expect(k.pagesRead, 40);
     await show(tester);
-    final List<int> range = _rangeOnScreen(tester);
-    expect(range[0], 41, reason: 'he stands on 41, so the range begins there');
-    // The number above the range is what is still on him today, so the range
-    // has to be that long: it used to be the day's whole portion, and a card
-    // that said «عليك اليوم ١٠» printed a 46-page range under it.
-    expect(range[1] - range[0] + 1, k.todayRemaining,
-        reason: 'the range is exactly as long as the number above it');
-    expect(range[1], lessThanOrEqualTo(k.plan!.toPage));
+
+    final List<String> texts = _texts(tester);
+    expect(texts, contains('عليك اليوم'));
+    expect(texts.any((String t) => t.contains('من صفحة ١ إلى ٤٠')), isTrue,
+        reason: 'the history keeps the range he read that day: $texts');
   });
 
-  testWidgets('near the end: the range stops at the last page',
+  testWidgets('near the end: the ward is done, and nothing is left to print',
       (WidgetTester tester) async {
     final Khatma k = Khatma.instance;
     k.debugForgetInMemory();
@@ -155,10 +154,8 @@ void main() {
       await k.recordPage(p);
     }
     await show(tester);
-    // Everything the plan asked for today is read, so there is no portion left
-    // to print: the card says so instead of drawing a range for pages that
-    // belong to tomorrow.
     expect(k.todayRemaining, 0);
-    expect(find.text('لا ورد اليوم'), findsOneWidget);
+    // «تمّ ورد اليوم», the same words the home card uses.
+    expect(_texts(tester), contains('تمّ ورد اليوم'));
   });
 }

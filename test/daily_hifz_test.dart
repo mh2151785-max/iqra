@@ -70,7 +70,10 @@ void main() {
 
     // Dismissed, not answered: it does not come back today.
     await tester.tapAt(const Offset(195, 120));
-    await tester.pumpAndSettle();
+    // Not pumpAndSettle: the prayer block breathes on a repeating controller
+    // (b3e4d03), so the frame queue never empties and settle can only time out.
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
 
     // Second and third launches.
     await openApp(tester);

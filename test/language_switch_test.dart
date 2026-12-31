@@ -147,8 +147,15 @@ void main() {
     await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(milliseconds: 200));
+    // The row shows the language the app is set to; the two choices are in a
+    // sheet behind it (owner, 31 December).
     expect(find.text('اللغة'), findsOneWidget);
-    expect(find.text('English'), findsOneWidget);
+    expect(find.text('العربية'), findsWidgets);
+    await tester.tap(find.text('اللغة'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('English'), findsOneWidget,
+        reason: 'the sheet offers both languages');
 
     // The frame the owner judges: More in Arabic with the control in it.
     await tester.runAsync(() async {
@@ -166,7 +173,8 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pump(const Duration(milliseconds: 200));
     expect(Settings.instance.language, 'en');
-    expect(find.text('Language'), findsOneWidget);
+    expect(find.text('Language'), findsWidgets,
+        reason: 'the row and the open sheet both name it');
     expect(find.text('More'), findsWidgets);
     // Scoped to the page: the Qur'an tab is in the same IndexedStack and keeps
     // its own «المزيد» button until that file is converted.

@@ -92,6 +92,12 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 400)));
     await tester.pump(const Duration(milliseconds: 200));
 
+    await tester.scrollUntilVisible(
+      find.textContaining('توقفت عند الآية'),
+      240,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('توقفت عند الآية'), findsWidgets,
         reason: 'the card states where he stopped');
     expect(find.textContaining('٢٩٣'), findsWidgets,

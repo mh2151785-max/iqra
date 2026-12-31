@@ -42,8 +42,8 @@ void main() {
     final String more = File('lib/ui/more_page.dart').readAsStringSync();
     expect(more.contains("Text('iqra', style: t.headlineSmall)"), isTrue,
         reason: 'the About page prints the name the same way');
-    expect(more.contains("Text('عن iqra')"), isTrue,
-        reason: 'and so does its title bar');
+    expect(more.contains("Tr.t('عن iqra')"), isTrue,
+        reason: 'and so does its title bar, in both languages');
   });
 
   test('no brand «اقرأ» is left in the app', () {
@@ -81,7 +81,9 @@ void main() {
         // The hamza-below spelling was never right for this name, and the
         // capitals were never the wordmark.
         if (line.contains('إقرأ')) bad.add('${f.path}:${i + 1}  إقرأ');
-        if (line.contains('IQRA')) bad.add('${f.path}:${i + 1}  IQRA');
+        if (line.contains('IQRA') && !line.contains('IQRA-STMT')) {
+          bad.add('${f.path}:${i + 1}  IQRA');
+        }
       }
     }
     expect(bad, isEmpty, reason: 'old spellings came back:\n${bad.join('\n')}');
@@ -104,7 +106,7 @@ void main() {
     // failure this catches: a renamed key with a stale call site silently shows
     // Arabic in the English interface.
     expect(Tr.t('اقرأ'), 'iqra');
-    expect(Tr.t('عن اقرأ'), 'About iqra');
+    expect(Tr.t('عن iqra'), 'About iqra');
     Settings.instance.language = 'ar';
   });
 

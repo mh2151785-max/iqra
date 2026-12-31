@@ -34,7 +34,7 @@ void main() {
   test('the reference is Arabic-Indic in both languages', () {
     expect(ayahReference('الإسراء', 82), 'الإسراء · الآية ٨٢');
     Settings.instance.language = 'en';
-    expect(ayahReference('الإسراء', 82), 'الإسراء · الآية ٨٢',
+    expect(ayahReference('الإسراء', 82), 'الإسراء · Verse ٨٢',
         reason: 'an ayah number is content, and content keeps the mushaf digits');
     Settings.instance.language = 'ar';
   });

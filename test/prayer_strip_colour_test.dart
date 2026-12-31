@@ -91,8 +91,8 @@ void main() {
         next: 'isha',
       );
 
-      expect(at('٥:٠٢ م'), palette.currentMark,
-          reason: 'the open window carries currentMark');
+      expect(at('٥:٠٢ م'), palette.ink,
+          reason: 'the open window\'s time is plain ink, marked by its rule');
       expect(at('٦:٢٥ م'), palette.nextMark,
           reason: 'the prayer coming carries nextMark');
       expect(at('٥:١٦ ص'), palette.prayerPast,
@@ -125,12 +125,12 @@ void main() {
         next: 'isha',
       );
 
-      expect(at('٦:٢٥ م'), palette.currentMark,
-          reason: 'inside the hour before the adhan the column is red, and the '
-              'hour outranks being next');
+      expect(at('٦:٢٥ م'), palette.nextMark,
+          reason: 'the colour follows the prayer he waits for');
       expect(at('٥:٠٢ م'), palette.prayerPast,
           reason: 'maghrib is behind him now');
-      expect(ruleCount(tester), 1);
+      expect(ruleCount(tester), 1,
+          reason: 'the open window is still marked, by its rule');
     });
 
     testWidgets('$name: no window open, so no rule and no red',
@@ -165,8 +165,9 @@ void main() {
         next: 'maghrib',
       );
 
-      expect(at('٢:٤٣ م'), palette.currentMark,
-          reason: 'the window runs an hour after the adhan too');
+      expect(at('٢:٤٣ م'), palette.ink,
+          reason: 'the window runs an hour after the adhan too, and its time '
+              'stays plain ink with the rule marking it');
       expect(at('٥:٠٢ م'), palette.nextMark,
           reason: 'maghrib is outside the hour, so it is blue');
       expect(ruleCount(tester), 1);
