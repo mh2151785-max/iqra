@@ -13,7 +13,7 @@ import '../core/settings.dart';
 import '../data/content.dart';
 import '../data/khatma.dart';
 import 'mushaf_pagination.dart';
-import 'quran_page.dart' show surahNameFor;
+import 'quran_page.dart' show openReader, surahNameFor;
 import 'widgets.dart';
 import '../core/strings.dart';
 
@@ -32,6 +32,18 @@ String khatmaPortionInWords(int from, int to, String Function(int) digit) {
   final Ayah first = firstPage.first;
   final Ayah last = lastPage.last;
   final String firstSurah = surahNameFor(first.surah);
+  // A portion that begins a surah and ends the last ayah of another is whole
+  // surahs, and whole surahs are named one after another - not as a range from
+  // a first ayah to a last one, which reads like a fragment of two surahs.
+  if (first.ayah == 1 && _isLastAyah(last)) {
+    final List<String> names = <String>[];
+    for (int surah = first.surah; surah <= last.surah; surah++) {
+      final String name = surahNameFor(surah);
+      if (name.isNotEmpty) names.add(name);
+    }
+    if (names.length == 1) return 'سورة ${names.first} كاملة';
+    return 'سورة ${names.first}، ثم ${names.skip(1).join('، ثم ')}';
+  }
   if (first.surah == last.surah) {
     if (first.ayah == last.ayah) {
       return 'سورة $firstSurah، الآية ${digit(first.ayah)}';
@@ -40,6 +52,18 @@ String khatmaPortionInWords(int from, int to, String Function(int) digit) {
   }
   return 'من $firstSurah ${digit(first.ayah)} '
       'إلى ${surahNameFor(last.surah)} ${digit(last.ayah)}';
+}
+
+
+/// True when [a] is the last ayah of its surah, in the mushaf this app ships.
+bool _isLastAyah(Ayah a) {
+  final List<Ayah> page = MushafLayout.instance.ayahsOfPage(a.page);
+  for (int i = 0; i < page.length; i++) {
+    if (page[i].surah == a.surah && page[i].ayah == a.ayah) {
+      return i == page.length - 1 || page[i + 1].surah != a.surah;
+    }
+  }
+  return false;
 }
 
 class KhatmaPage extends StatelessWidget {
@@ -335,22 +359,25 @@ class KhatmaPage extends StatelessWidget {
               },
             ),
             const SizedBox(height: IqraSpace.s4),
+            // One button, and it opens what it names: the portion at its first
+            // ayah. Recording the day used to be a second meaning on the same
+            // card, and the card said it three ways at once.
             Row(
               children: <Widget>[
-                if (!k.todayDone)
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: () => Khatma.instance.markToday(),
-                      child: Text(Tr.t('تمّ. سجّل ورد اليوم')),
-                    ),
-                  )
-                else
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: null,
-                      child: Text(Tr.t('ورد اليوم مسجّل')),
-                    ),
+                Expanded(
+                  child: FilledButton(
+                    key: const ValueKey<String>('khatma-open'),
+                    onPressed: () {
+                      final List<Ayah> page =
+                          MushafLayout.instance.ayahsOfPage(from);
+                      if (page.isEmpty) return;
+                      final Ayah at = page.first;
+                      openReader(context,
+                          page: from, surah: at.surah, ayah: at.ayah);
+                    },
+                    child: Text(Tr.t('افتح الورد من أول آية')),
                   ),
+                ),
               ],
             ),
             const SizedBox(height: IqraSpace.s2),
