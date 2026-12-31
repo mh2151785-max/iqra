@@ -4462,7 +4462,8 @@ class _PageFrameState extends State<_PageFrame> {
     required double pitch,
     required double faceSize,
   }) {
-    Timer(const Duration(milliseconds: 350), () {
+    _warmTimer?.cancel();
+    _warmTimer = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
       for (final int p in <int>[page - 1, page + 1]) {
         if (p < 1 || p > MushafLayout.instance.count) continue;
@@ -4503,6 +4504,11 @@ class _PageFrameState extends State<_PageFrame> {
   bool _iqraPaintProbe = false;
   bool _faceAdjusted = false;
   bool _faceSettled = false;
+
+
+  /// The prewarm of the pages either side, so it can be cancelled: a frame
+  /// that is gone must not leave a timer behind it.
+  Timer? _warmTimer;
   double? _cachedBestFace;
 
   /// The lit run's own paragraph, so the mark can be taken from the text that

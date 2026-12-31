@@ -95,7 +95,9 @@ void main() {
       // The pages either side are measured 350 ms after this one settles, on
       // purpose: that prewarm is what keeps a turn inside a frame. Let it run
       // out so the test ends without a timer still pending.
-      await tester.pump(const Duration(milliseconds: 500));
+      for (int i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
 
       final List<CustomPaint> paints = tester
           .widgetList<CustomPaint>(find.byType(CustomPaint))
