@@ -232,6 +232,7 @@ class Settings extends ChangeNotifier {
   /// keeps its own name, which is better than a wrong one.
   static const Map<String, String> kCitiesEn = <String, String>{
     'القاهرة': 'Cairo',
+    'الدار البيضاء': 'Casablanca',
     'الإسكندرية': 'Alexandria',
     'الجيزة': 'Giza',
     'شبرا الخيمة': 'Shubra El Kheima',
@@ -300,6 +301,8 @@ class Settings extends ChangeNotifier {
     'فرنسا': 'France',
     'ألمانيا': 'Germany',
     'الولايات المتحدة': 'United States',
+    'أمريكا': 'United States',
+    'بريطانيا': 'United Kingdom',
     'كندا': 'Canada',
   };
 
