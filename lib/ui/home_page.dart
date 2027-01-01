@@ -17,7 +17,8 @@ import '../core/links.dart';
 import 'adhkar_page.dart';
 import 'khatma_page.dart';
 import 'entries.dart';
-import 'month_calendar.dart';
+import 'calendar_page.dart';
+import 'date_pill.dart';
 import 'shell.dart';
 import 'home_ayah_card.dart';
 import 'quran_page.dart' show openReader;
@@ -123,17 +124,41 @@ class _HomePageState extends State<HomePage> with RouteAware {
             ),
             children: <Widget>[
               const _UpdateLine(),
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: HomeMonthCard(
-                  now: () => now,
-                  // The owner turned the always-open calendar down: the date
-                  // card he had, in a card, and a tap opens the month in place.
-                  collapsible: true,
-                  // The moon lives in the card's title row. Beside the card it
-                  // pushed the grid off the page's own edge and left a circle
-                  // belonging to nothing.
-                  trailing: Semantics(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Expanded(
+                    child: Padding(
+                      // The date line sits a little lower than it did: three dp
+                      // put it on the header's own top edge (30 December).
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        // A long date at the largest text size must not spill
+                        // out of the row: the pill shrinks to fit instead.
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: AlignmentDirectional.centerStart,
+                          child: HomeDatePill(
+                          now: () => now,
+                          // The month gets its own page: the owner sent his
+                          // installed screen and asked for the date line back,
+                          // with the calendar one tap away, not in place.
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (BuildContext _) =>
+                                  CalendarPage(now: () => now),
+                            ),
+                          ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  // The moon was decoration with no behaviour. It now does
+                  // what it looks like: switches the app between light and
+                  // dark, and remembers the choice.
+                  Semantics(
                     button: true,
                     label: Theme.of(context).brightness == Brightness.dark
                         ? Tr.t('التبديل إلى المظهر الفاتح')
@@ -149,8 +174,8 @@ class _HomePageState extends State<HomePage> with RouteAware {
                         hapticTick();
                       },
                       child: Container(
-                        width: 34,
-                        height: 34,
+                        width: 40,
+                        height: 40,
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.primaryContainer,
                           shape: BoxShape.circle,
@@ -159,7 +184,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                           Theme.of(context).brightness == Brightness.dark
                               ? Icons.light_mode_outlined
                               : Icons.dark_mode_outlined,
-                          size: 20,
+                          size: 22,
                           color: Theme.of(context)
                               .colorScheme
                               .onPrimaryContainer,
@@ -167,7 +192,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                       ),
                     ),
                   ),
-                ),
+                ],
               ),
               const SizedBox(height: IqraSpace.s4),
               if (_loading)

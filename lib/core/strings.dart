@@ -489,6 +489,7 @@ class Tr {
     'تم': 'Done',
     'رجوع': 'Back',
     'التالي': 'Next',
+    'التقويم': 'Calendar',
     'إلى': 'to',
     'هـ': 'AH',
     // The weekday initials above the month grid. Arabic uses the letter the day
