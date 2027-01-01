@@ -54,6 +54,21 @@ void main() {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await Settings.instance.init();
     await HifzSittings.instance.clearAll();
+    // Five ayahs of Al-Mulk sat, a day apart, all due again on the day the
+    // lesson counts as: the sixth is the new lesson, the last three are the
+    // recent revision, and the first two are the rotation.
+    final DateTime day = DateTime(2027, 1, 1);
+    for (int i = 1; i <= 5; i++) {
+      await HifzSittings.instance.save(
+        67,
+        i,
+        HifzSitting(
+          reviews: 1,
+          lastDay: day.subtract(Duration(days: 6 - i)),
+          nextDue: day,
+        ),
+      );
+    }
   });
 
   for (final bool dark in <bool>[false, true]) {
@@ -78,8 +93,8 @@ void main() {
           home: HifzLessonPage(
             surah: 67,
             fromAyah: 1,
-            toAyah: 1,
-            title: 'الملك · الآية ١',
+            toAyah: 8,
+            title: 'الملك · الآيات ١–٨',
             today: DateTime(2027, 1, 1),
           ),
         ),
@@ -133,7 +148,7 @@ void main() {
 
       await tapText(Tr.t('أكملت الآية'));
       // Mark a word in the middle of the verse, the way a finger would.
-      await tester.tapAt(const Offset(180, 430));
+      await tester.tap(find.byKey(const ValueKey<String>('lesson-word-3')));
       await settle();
       await tapText(Tr.t('إلى النتيجة'));
       await shot('5-result');

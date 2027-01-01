@@ -67,8 +67,12 @@ void main() {
     // he is memorising, and the yes/no sheet is what is left for yesterday's
     // home ayah. The two answers are still one pair, so the sheet is built
     // directly and held to the same rule.
-    final HifzSession? session =
-        await DailyHifz.instance.session(DateTime(2026, 12, 27, 8));
+    // The question is read from the content's own database, and a widget test's
+    // fake clock never lets a real query finish: it runs in real time here, the
+    // way the framework asks for I/O.
+    final HifzSession? session = await tester.runAsync<HifzSession?>(
+      () => DailyHifz.instance.session(DateTime(2026, 12, 27, 8)),
+    );
     expect(session, isNotNull);
 
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);

@@ -21,6 +21,7 @@ import '../core/strings.dart';
 import '../data/audio.dart';
 import '../data/bookmarks.dart';
 import '../data/content.dart';
+import '../data/daily_message.dart';
 import '../data/khatma.dart';
 import '../data/notes.dart';
 import 'divisions_page.dart';
@@ -2350,7 +2351,13 @@ String surahNameFor(int surah) {
         surah >= 1 && surah <= kSurahNamesEn.length ? kSurahNamesEn[surah - 1] : null;
     if (en != null && en.isNotEmpty) return en;
   }
-  return _names[surah] ?? '';
+  final String cached = _names[surah] ?? '';
+  if (cached.isNotEmpty) return cached;
+  // The cache fills when the reader is first opened. A card on another tab - the
+  // hifz lesson, a notification - can ask before that, and no name at all is
+  // worse than the one the content already holds. The stored name carries the
+  // mushaf's harakat; a label in the chrome is written plain.
+  return plainArabic(Content.instance.surahNameOf(surah));
 }
 /// The hub card's rule, drawn from the surah end each time the list is
 /// entered.

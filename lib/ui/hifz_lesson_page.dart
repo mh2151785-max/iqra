@@ -23,7 +23,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
@@ -93,6 +92,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   int _step = 0;
 
   HifzDayPlan? _plan;
+  String _newText = '';
   int? _working; // the ayah being taught
   HifzLesson? _lesson;
   bool _loading = true;
@@ -112,6 +112,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   final Set<int> _marked = <int>{};
 
   // repeat
+  HifzLesson? _repeatLesson;
   int? _picked;
   bool _checked = false;
 
@@ -136,9 +137,16 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       sittings: HifzSittings.instance,
       today: _today,
     );
+    String newText = '';
+    final int? first = plan.newAyah;
+    if (first != null) {
+      final Ayah? a = await Content.instance.ayahAt(widget.surah, first);
+      newText = a?.text ?? '';
+    }
     if (!mounted) return;
     setState(() {
       _plan = plan;
+      _newText = newText;
       _loading = false;
     });
   }
@@ -333,6 +341,24 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                           style: t.bodySmall?.copyWith(color: p.inkSecondary)),
                     ],
                   ),
+                  if (_newText.isNotEmpty) ...<Widget>[
+                    const SizedBox(height: 10),
+                    Text(
+                      _newText.replaceAll('\n', ' '),
+                      textAlign: TextAlign.start,
+                      textDirection: TextDirection.rtl,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: IqraFonts.mushaf,
+                        fontSize: 22,
+                        height: 1.9,
+                        color: Theme.of(context).brightness == Brightness.dark
+                            ? _kWarmInk
+                            : p.ink,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             )
@@ -606,7 +632,10 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.start,
                 children: <Widget>[
-                  const SizedBox(height: 40),
+                  // The ghost and the hint are one group at the foot of the
+                  // card: the shape of the ayah, and under it what he has been
+                  // given of it so far.
+                  const Spacer(),
                   if (l.revealed)
                     _AyahText(words: l.words, lit: -1, marked: const <int>{})
                   else
@@ -617,7 +646,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                         MediaQuery.sizeOf(context).width - 80,
                       ),
                     ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 20),
                   if (l.hintWords.isNotEmpty)
                     Container(
                       padding: const EdgeInsets.symmetric(
@@ -792,6 +821,12 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               onTap: () {
                 _pulse(LessonTap.touch);
                 setState(() {
+                  // The words that go to the repeat are the ones the result
+                  // named: what the quiz missed and what he marked himself.
+                  _repeatLesson = HifzLesson.repeatOf(
+                    l,
+                    weak.toList()..sort((int a, int b) => a.compareTo(b)),
+                  );
                   _picked = null;
                   _checked = false;
                   _step = 5;
@@ -881,10 +916,13 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       _ => Tr.t('{n} تلميحات', <String, String>{'n': s.n(l.hints)}),
     };
     if (weak.isEmpty) return Tr.t('{h}، والآية تامة', <String, String>{'h': hints});
-    return Tr.t('{h}، و{n} كلمة تحتاج إعادة', <String, String>{
-      'h': hints,
-      'n': s.n(weak.length),
-    });
+    final String words = switch (weak.length) {
+      1 => Tr.t('وكلمة واحدة تحتاج إعادة'),
+      2 => Tr.t('وكلمتان تحتاجان إعادة'),
+      _ => Tr.t('و{n} كلمات تحتاج إعادة',
+          <String, String>{'n': s.n(weak.length)}),
+    };
+    return Tr.t('{h}، {w}', <String, String>{'h': hints, 'w': words});
   }
 
   // ----------------------------------------------------------------- 6. repeat
@@ -892,7 +930,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   Widget _repeat(BuildContext context) {
     final TextTheme t = Theme.of(context).textTheme;
     final IqraPalette p = context.midad;
-    final HifzLesson? l = _lesson;
+    final HifzLesson? l = _repeatLesson;
     if (l == null) return const SizedBox.shrink();
     final List<int> gaps = l.blanks;
     final bool ready = l.isDone;
@@ -1168,36 +1206,45 @@ class _AyahText extends StatelessWidget {
     final IqraPalette p = context.midad;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
     final Color ink = dark ? _kWarmInk : p.ink;
-    return Text.rich(
-      TextSpan(
-        children: <InlineSpan>[
-          for (int i = 0; i < words.length; i++)
-            TextSpan(
-              text: '${words[i]} ',
-              style: i == lit
-                  ? TextStyle(backgroundColor: p.accentContainer)
-                  : marked.contains(i)
-                      ? TextStyle(
-                          decoration: TextDecoration.underline,
-                          decorationColor: p.warning,
-                          decorationThickness: 2,
-                        )
-                      : null,
-              recognizer: onTapWord == null
-                  ? null
-                  : (TapGestureRecognizer()..onTap = () => onTapWord!(i)),
+    // A word is a box of its own, so the pacing's light is the word's own box -
+    // ascenders, marks and all - and a tap lands on a word rather than on a
+    // character inside a paragraph.
+    return Wrap(
+      alignment: WrapAlignment.center,
+      runSpacing: 2,
+      spacing: 2,
+      children: <Widget>[
+        for (int i = 0; i < words.length; i++)
+          GestureDetector(
+            key: ValueKey<String>('lesson-word-$i'),
+            onTap: onTapWord == null ? null : () => onTapWord!(i),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+              decoration: i == lit
+                  ? BoxDecoration(
+                      color: p.accentContainer,
+                      borderRadius: BorderRadius.circular(6),
+                    )
+                  : null,
+              child: Text(
+                words[i],
+                textDirection: TextDirection.rtl,
+                style: TextStyle(
+                  fontFamily: IqraFonts.mushaf,
+                  fontSize: 27,
+                  height: 1.9,
+                  fontWeight: FontWeight.w400,
+                  color: ink,
+                  decoration: marked.contains(i)
+                      ? TextDecoration.underline
+                      : TextDecoration.none,
+                  decorationColor: p.warning,
+                  decorationThickness: 2,
+                ),
+              ),
             ),
-        ],
-      ),
-      textAlign: TextAlign.center,
-      textDirection: TextDirection.rtl,
-      style: TextStyle(
-        fontFamily: IqraFonts.mushaf,
-        fontSize: 27,
-        height: 1.95,
-        fontWeight: FontWeight.w400,
-        color: ink,
-      ),
+          ),
+      ],
     );
   }
 }
@@ -1275,13 +1322,23 @@ class _GhostLines extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final IqraPalette p = context.midad;
+    // The lines are the ayah's own shape: full width, then a line a little
+    // shorter - the way a line of verse ends - and only the last line of three
+    // or more is short enough to read as the end of a paragraph.
+    double widthFor(int i) {
+      if (count <= 1) return 0.82;
+      if (i == count - 1) return count == 2 ? 0.94 : 0.62;
+      return i.isEven ? 1.0 : 0.96;
+    }
+
     return Column(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         for (int i = 0; i < count; i++)
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9),
+            padding: const EdgeInsets.symmetric(vertical: 7),
             child: FractionallySizedBox(
-              widthFactor: i == count - 1 ? 0.6 : (i.isEven ? 1.0 : 0.92),
+              widthFactor: widthFor(i),
               child: Container(
                 height: 20,
                 decoration: BoxDecoration(
