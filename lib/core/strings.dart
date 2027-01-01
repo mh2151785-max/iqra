@@ -919,6 +919,12 @@ class Tr {
         'The calendar is a page of its own now: the whole month, Egypt\'s holidays and occasions marked on it, the moon, the Gregorian span of the period, and one chevron to go back.',
     'تاريخ الرئيسية صار كبسولة زجاجية بحرفه العريض نفسه: تقرأه بلمحة، وإن لمسته فتح التقويم. لم يصغر حرف واحد ولم يتحرك شيء عن مكانه.':
         'The date on the home screen is a glass pill in the same bold type: you read it at a glance, and touching it opens the calendar. No letter got smaller and nothing moved from its place.',
+    'أذكار الصباح والمساء صارتا بطاقتين: «أذكار الصباح» و«أذكار المساء»، ولكل واحدة عدّها من الذكر. والذكر المشترك بينهما يظهر فيهما لأنه مشترك في الكتاب، والذي لا وقت له فيهما. والنصوص نفسها لم يتغير فيها حرف.':
+        'The morning and evening adhkar are two cards now, «أذكار الصباح» and «أذكار المساء», each with its own count of the dhikr. A dhikr shared by the two appears in both because it is shared in the book, and one the book leaves without a time appears in both. Not a letter of the text changed.',
+    'وفي صفحة المصادر والتراخيص: «وقف لله تعالى» كما يشترطه الكتاب على غلافه، وسنة النشر، والردمك، ورابط صفحة الكتاب على دار الإسلام.':
+        'On the sources and licences page: «وقف لله تعالى», as the book requires on its cover, the year of publication, the ISBN, and the link to the book\'s page on IslamHouse.',
+    'ونص ترخيص المصحف من تنزيل صار يظهر كاملًا كما هو، لا ملخّصًا ولا مترجمًا.':
+        'The Qur\'an text licence from Tanzil is shown in full now, as it stands, neither summarised nor translated.',
     'سنة النشر: {y}': 'Year of publication: {y}',
     'ردمك: {i}': 'ISBN: {i}',
     'لم يُفتح المتصفح. العنوان: {u}': 'The browser did not open. The address: {u}',
