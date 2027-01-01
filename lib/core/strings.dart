@@ -29,6 +29,13 @@ import 'settings.dart';
 /// right-hand end of the line and the line would read backwards.
 const String kCopyright = '© M.Hossam 2026';
 
+/// The three states of a memorisation range. Keys for Tr.t, not sentences: a
+/// label is something the interface says, so it is translated where it is drawn
+/// - the data layer only names the state.
+const String kHifzLearning = 'قيد الحفظ';
+const String kHifzMemorised = 'محفوظ';
+const String kHifzNeedsReview = 'يحتاج مراجعة';
+
 class Tr {
   Tr._();
 
@@ -385,9 +392,13 @@ class Tr {
     'الهيئة المصرية العامة للمساحة': 'Egyptian General Authority of Survey',
     'متابعة القراءة': 'Continue reading',
     'متابعة': 'Continue',
+    'الواجهة الإنجليزية صارت إنجليزية فعلًا. كان التطبيق يبدّل الكلمات ويترك لغة النظام كما هي على الهاتف، فكان الحقل الرقمي يعيد كتابة ما تكتبه بالأرقام العربية، وكانت شاشة الحفظ تقول «قيد الحفظ» و«محفوظ» بالعربية. صار للتطبيق لغة خاصة به تُعلن للنظام، والأرقام والقوائم والاختيارات كلها تتبعها.': 'The English interface is actually English now. The app was swapping its words and leaving the phone\'s language in place, so a number field rewrote what you typed in Arabic-Indic digits and the memorisation screen said «قيد الحفظ» and «محفوظ» in Arabic. The app now declares its own language to the system, and every number, list and picker follows it.',
+    'وأسماء السور في قائمة اختيار السورة وفي سطر الملخّص صارت Al-Baqarah في الواجهة الإنجليزية، والأرقام التي تكتبها في الحقول تبقى كما كتبتها: 8 تبقى 8، وفي العربية تبقى ٨.': 'Surah names in the surah picker and in the summary line read Al-Baqarah in the English interface, and the digits you type into a field stay as you typed them: 8 stays 8, and in Arabic ٨ stays ٨.',
+    'واختبار جديد يمشي على كل شاشة بالإنجليزية وينظر إلى ما رُسم عليها، ويفشل على أي حرف عربي أو رقم عربي في الواجهة - إلا نص القرآن والذكر. فما حدث في شاشة الحفظ لا يمرّ في شاشة لم ننظر إليها.': 'A new test walks every screen in English and looks at what was actually drawn, failing on one Arabic letter or one Arabic-Indic digit in the chrome - except the Quran text and the dhikr. What happened on the memorisation screen cannot pass unnoticed on a screen nobody looked at.',
+
     'عند أول تشغيل يسألك التطبيق بأي لغة تقرأ، قبل الشرح: العربية أو الإنجليزية. ومن اختار الإنجليزية لا يقرأ صفحات عربية ليجد المفتاح، وزر المتابعة يجيبه باللغة التي اختارها قبل أن يضغطه.': 'On the first launch the app asks which language you read in, before the walkthrough: Arabic or English. A person who chooses English does not read four Arabic pages to find the switch, and the button under the choice already answers in the language that was chosen.',
     'والشرح والمساعدة والنسخ الاحتياطي صارت تتكلم اللغة المختارة، وكل رقم في كل شاشة يتبعها، وأسماء السور تُكتب Al-Baqarah في الواجهة الإنجليزية. والمصحف ونصه يبقيان عربيًا في اللغتين، وكذلك كل مدينة وكل دولة في القائمة لها اسمها بالإنجليزية.': 'The help, the guide and the backup speak the chosen language, every number on every screen follows it, and surah names read Al-Baqarah in the English chrome. The mushaf and its text stay Arabic in both languages, and every city and country in the list has its English name.',
-    'أسماء الشهور الهجرية في صفحة التقويم تتبع لغة التطبيق: كانت الصفحة تعرض «رجب» داخل واجهة إنجليزية، وصارت تقول Rajab كما تقولها بطاقة الرئيسية، من جدول واحد بلغتين.': 'The hijri month names on the calendar page follow the app\'s language: the page used to say «رجب» inside an English interface, and now says Rajab the way the home card does, from one table in two languages.',
+    'أسماء الشهور الهجرية في صفحة التقويم تتبع لغة التطبيق: كانت الصفحة تعرض «رجب» داخل واجهة إنجليزية، وصارت تقول Rajab كما تقولها بطاقة الرئيسية، من جدول واحد بلغتين.': 'The hijri month names on the calendar page follow the app\'s language: the page used to print the Arabic name inside an English interface, and now says Rajab the way the home card does, from one table in two languages.',
     'ودرس الحفظ صار معلمًا: عمل اليوم في ثلاث مسارات، ثم حلقة تسمع فيها الآية كلمة كلمة وتعيدها ثلاث مرات بسرعة ٠٫٧٥، ثم تقولها من حفظك ويأتيك التلميح كلمة ثم كلمتين ثم الآية، ثم اختبار بأول الكلام والباقي من حفظك، ثم نتيجتك وفيها ما أخطأت فيه ولكل كلمة «ليست غلطة»، ثم تعيد ما أخطأت فيه وحده. والمراجعة تجيء غدًا ثم بعد ٣ و٧ و١٤ و٣٠ يومًا.': 'The memorisation lesson is now a teacher: today\'s work in three tracks, a loop that recites the ayah a word at a time three times at 0.75x, then saying it from memory with a hint that climbs from one word to two to the whole ayah, then a test that gives you the opening and takes the rest from memory, then your result with what you missed and «not a mistake» on any word, then a repeat of only what you missed. The review comes tomorrow, then after 3, 7, 14 and 30 days.',
 
     '{h}، و{n} كلمة تحتاج إعادة': '{h}, and {n} words need repeating',

@@ -6,6 +6,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:audio_service/audio_service.dart' as audio;
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/services.dart';
@@ -297,6 +298,13 @@ class _IqraAppState extends State<IqraApp> with WidgetsBindingObserver {
             tone: IqraPageTone.byName(settings.pageTone),
           ),
           themeMode: settings.themeMode,
+          // The app's locale, not the phone's. The strings table followed the
+          // choice while the framework kept the device's locale, so anything
+          // the framework formats itself - a numeric field's digits, a picker's
+          // month, a selection menu - stayed Arabic on an English screen.
+          locale: Locale(settings.language),
+          supportedLocales: const <Locale>[Locale('ar'), Locale('en')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           // The chrome's direction follows the chosen language; the mushaf and
           // the adhkar put their own right-to-left direction around their text.
           builder: (context, child) => Directionality(

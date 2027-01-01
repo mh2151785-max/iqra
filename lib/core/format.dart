@@ -416,8 +416,13 @@ int? parseEitherDigits(String input) {
   return int.tryParse(out.toString());
 }
 
-/// Keeps a numeric field in Arabic-Indic digits as it is typed, whatever the
-/// keyboard sends. Only digits get through.
+/// Keeps a numeric field in the digits of the language, whatever the keyboard
+/// sends. Only digits get through.
+///
+/// It used to force Arabic-Indic digits always, which is why typing 8 into the
+/// From verse field on an English screen showed ٨: the field was not translating
+/// a word, it was rewriting his number in the other script. The digits belong to
+/// the language like every other numeral in the app.
 class ArabicDigitInputFormatter extends TextInputFormatter {
   const ArabicDigitInputFormatter();
 
@@ -438,16 +443,20 @@ class ArabicDigitInputFormatter extends TextInputFormatter {
       final int latin = rune - 0x30;
       final int arabic = rune - 0x0660;
       final bool isDecimal = rune == 0x066B || rune == 0x2E || rune == 0x060C;
+      // English keeps Latin digits; Arabic takes Arabic-Indic ones. A digit
+      // typed in the other script is converted to the one on screen, so the
+      // field always reads the way the rest of the app writes numbers.
       if (latin >= 0 && latin <= 9) {
-        out.write(_arDigits[latin]);
+        out.write(Tr.isEnglish ? '$latin' : _arDigits[latin]);
       } else if (arabic >= 0 && arabic <= 9) {
-        out.write(_arDigits[arabic]);
+        out.write(Tr.isEnglish ? '$arabic' : _arDigits[arabic]);
       } else if (isDecimal) {
         // «٫» however it was typed, and only one of them: a field that needs
         // a decimal must not have it silently deleted, and one that does not
         // must not end up with «195» when the person typed «19.5».
-        if (out.toString().contains('\u066B')) continue;
-        out.write('\u066B');
+        final String sep = Tr.isEnglish ? '.' : '\u066B';
+        if (out.toString().contains(sep)) continue;
+        out.write(sep);
       } else {
         continue;
       }

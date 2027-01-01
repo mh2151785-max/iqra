@@ -123,7 +123,7 @@ class HifzPage extends StatelessWidget {
                   ),
                 if (h.learning.isNotEmpty) ...<Widget>[
                   const SizedBox(height: IqraSpace.s3),
-                  const SectionHeader('قيد الحفظ'),
+                  SectionHeader(Tr.t('قيد الحفظ')),
                   for (final item in h.learning)
                     Padding(
                       padding: const EdgeInsets.only(bottom: IqraSpace.s2),
@@ -136,7 +136,7 @@ class HifzPage extends StatelessWidget {
                 // «محفوظ» list - two statements about one range that disagree.
                 if (held.isNotEmpty) ...<Widget>[
                   const SizedBox(height: IqraSpace.s3),
-                  const SectionHeader('محفوظ'),
+                  SectionHeader(Tr.t('محفوظ')),
                   for (final item in held)
                     Padding(
                       padding: const EdgeInsets.only(bottom: IqraSpace.s2),
@@ -233,7 +233,7 @@ class _ItemCardState extends State<_ItemCard> {
                 // reviewed. Two statements that disagree on one card are worse
                 // than one that is merely old.
                 child: Text(
-                  late > 0 ? Tr.t('مستحق للمراجعة') : item.state.label,
+                  late > 0 ? Tr.t('مستحق للمراجعة') : Tr.t(item.state.label),
                   style: t.bodySmall?.copyWith(
                       color: gold ? IqraPageColors.goldNight : null),
                 ),
@@ -424,9 +424,10 @@ class HifzEditorDialog extends StatefulWidget {
 
 class _HifzEditorState extends State<HifzEditorDialog> {
   late Surah _surah = widget.surahs.first;
-  final TextEditingController _from = TextEditingController(text: '١');
+  final TextEditingController _from =
+      TextEditingController(text: Settings.instance.n(1));
   late final TextEditingController _to =
-      TextEditingController(text: toArabicDigits('${_surah.ayahCount}'));
+      TextEditingController(text: Settings.instance.n(_surah.ayahCount));
   bool _memorised = false;
   String? _error;
 
@@ -549,7 +550,9 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                     for (final Surah su in widget.surahs)
                       DropdownMenuItem<Surah>(
                         value: su,
-                        child: Text('${s.n(su.number)} | ${su.displayName}',
+                        child: Text(
+                            '${s.n(su.number)} | '
+                            '${Tr.isEnglish ? surahNameFor(su.number) : su.displayName}',
                             overflow: TextOverflow.ellipsis),
                       ),
                   ],
@@ -557,8 +560,8 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                     if (su == null) return;
                     setState(() {
                       _surah = su;
-                      _from.text = '١';
-                      _to.text = toArabicDigits('${su.ayahCount}');
+                      _from.text = Settings.instance.n(1);
+                      _to.text = Settings.instance.n(su.ayahCount);
                       _error = null;
                     });
                   },
@@ -595,7 +598,9 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                     // range, and this line ships to people.
                     Tr.t('سيُسجَّل: {s} {r} | {n} {w} | أول مراجعة غدًا',
                         <String, String>{
-                          's': _surah.displayName,
+                          's': Tr.isEnglish
+                              ? surahNameFor(_surah.number)
+                              : _surah.displayName,
                           'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
                           'n': st.n(n),
                           'w': _ayahWord(n),
@@ -695,6 +700,9 @@ String hifzRangeText(HifzItem item, Settings s) => item.fromAyah == item.toAyah
 /// The Arabic number word that goes with a count of ayahs: one ayah, two
 /// ayahs, three to ten ayahs, then the singular again from eleven up.
 String _ayahWord(int n) {
+  // English counts its own way; the Arabic forms below are for the Arabic line
+  // only, and a translated template still carries whatever this returns.
+  if (Tr.isEnglish) return n == 1 ? 'verse' : 'verses';
   // Arabic counts its verses in three forms; English has two, and the plural
   // is right from two upwards.
   if (Tr.isEnglish) return n == 1 ? 'verse' : 'verses';

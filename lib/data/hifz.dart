@@ -12,6 +12,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/strings.dart';
+
 DateTime hifzDateOnly(DateTime t) => DateTime(t.year, t.month, t.day);
 
 enum HifzState {
@@ -26,10 +28,14 @@ enum HifzState {
 }
 
 extension HifzStateAr on HifzState {
+  /// The state as a key for Tr.t. It used to be the sentence itself, which is
+  /// how «قيد الحفظ» reached an English screen: a literal that is already in the
+  /// translation table passes a coverage test and still renders untranslated
+  /// when nothing asks for the translation.
   String get label => switch (this) {
-        HifzState.learning => 'قيد الحفظ',
-        HifzState.memorised => 'محفوظ',
-        HifzState.needsReview => 'يحتاج مراجعة',
+        HifzState.learning => kHifzLearning,
+        HifzState.memorised => kHifzMemorised,
+        HifzState.needsReview => kHifzNeedsReview,
       };
 }
 
