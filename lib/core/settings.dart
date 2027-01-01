@@ -476,6 +476,36 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ---- the lesson's sound
+  //
+  // One switch for the whole lesson, on by default, remembered: a switch that
+  // has to be found again every sitting is not a choice. The three knobs beside
+  // it are the loop's own - how many times it repeats, the speed - and they are
+  // stored the same way so the lesson opens where he left it.
+
+  bool get hifzAudio => _p.getBool('hifz_audio') ?? true;
+
+  Future<void> setHifzAudio(bool on) async {
+    await _p.setBool('hifz_audio', on);
+    notifyListeners();
+  }
+
+  /// How many times the loop repeats the ayah, 1 to 10.
+  int get hifzRepeats => (_p.getInt('hifz_repeats') ?? 3).clamp(1, 10);
+
+  Future<void> setHifzRepeats(int n) async {
+    await _p.setInt('hifz_repeats', n.clamp(1, 10));
+    notifyListeners();
+  }
+
+  /// The pacing's speed, 0.5x to 2x, 0.75x until he changes it.
+  double get hifzSpeed => (_p.getDouble('hifz_speed') ?? 0.75).clamp(0.5, 2.0);
+
+  Future<void> setHifzSpeed(double v) async {
+    await _p.setDouble('hifz_speed', v.clamp(0.5, 2.0));
+    notifyListeners();
+  }
+
   // ---- the daily message's notification
   //
   // The card on home shows the message whether or not any of this is on: this

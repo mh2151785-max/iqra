@@ -17,6 +17,8 @@ import 'dart:math' as math;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'hifz_grade.dart';
+
 /// The three haptic states of the lesson, and the pulses each one is made of.
 ///
 /// The rule, in one sentence each: a light tick on every tap («لمستُ شيئًا»),
@@ -47,8 +49,10 @@ class HifzSitting {
     this.reviews = 0,
     this.lastDay,
     this.nextDue,
+    Map<int, WordStrength>? strength,
   })  : weak = weak ?? <int>{},
-        cleared = cleared ?? <int>{};
+        cleared = cleared ?? <int>{},
+        strength = strength ?? <int, WordStrength>{};
 
   /// Hints taken across sittings. A hint is a fact about how well the ayah is
   /// held, so it is kept rather than reset.
@@ -70,6 +74,33 @@ class HifzSitting {
   /// The day it comes back.
   DateTime? nextDue;
 
+  /// Each word's strength, 0 to 5, by its position in the ayah. The ayah is
+  /// memorised when every word is at 3 or more, which is a statement about the
+  /// words rather than about the sitting: one shaky word is not a learnt ayah.
+  final Map<int, WordStrength> strength;
+
+  /// True when every word of [wordCount] words has reached 3.
+  bool memorised(int wordCount) {
+    if (wordCount == 0) return false;
+    for (int i = 0; i < wordCount; i++) {
+      if ((strength[i] ?? const WordStrength()).value < 3) return false;
+    }
+    return true;
+  }
+
+  /// The weakest words, which are what the drill asks for first.
+  List<int> weakest(int wordCount) {
+    final List<int> out = <int>[
+      for (int i = 0; i < wordCount; i++)
+        if ((strength[i] ?? const WordStrength()).value < 3) i,
+    ];
+    out.sort((int a, int b) =>
+        (strength[a] ?? const WordStrength())
+            .value
+            .compareTo((strength[b] ?? const WordStrength()).value));
+    return out;
+  }
+
   bool due(DateTime today) {
     final DateTime? d = nextDue;
     if (d == null) return true;
@@ -84,6 +115,13 @@ class HifzSitting {
         'r': reviews,
         'l': lastDay?.toIso8601String(),
         'n': nextDue?.toIso8601String(),
+        's': <String, dynamic>{
+          for (final MapEntry<int, WordStrength> e in strength.entries)
+            '${e.key}': <String, dynamic>{
+              'v': e.value.value,
+              'd': e.value.cleanDays.toList(),
+            },
+        },
       };
 
   factory HifzSitting.fromJson(Map<String, dynamic> j) => HifzSitting(
@@ -93,6 +131,20 @@ class HifzSitting {
         reviews: (j['r'] as num?)?.toInt() ?? 0,
         lastDay: j['l'] == null ? null : DateTime.tryParse(j['l'] as String),
         nextDue: j['n'] == null ? null : DateTime.tryParse(j['n'] as String),
+        strength: <int, WordStrength>{
+          for (final MapEntry<String, dynamic> e
+              in ((j['s'] as Map<String, dynamic>?) ?? <String, dynamic>{})
+                  .entries)
+            int.parse(e.key): WordStrength(
+              value: ((e.value as Map<String, dynamic>)['v'] as num?)?.toInt() ?? 0,
+              cleanDays: <String>{
+                for (final Object? d
+                    in (e.value as Map<String, dynamic>)['d'] as List<Object?>? ??
+                        <Object?>[])
+                  d as String,
+              },
+            ),
+        },
       );
 }
 
@@ -156,6 +208,7 @@ class HifzSittings {
     required int hints,
     required Set<int> missed,
     required Set<int> cleared,
+    Map<int, WordStrength>? strength,
     DateTime? today,
   }) async {
     final DateTime now = today ?? DateTime.now();
@@ -220,13 +273,13 @@ List<String> lessonWords(String text) =>
 
 /// One lesson over one ayah.
 class HifzLesson {
-  HifzLesson({required this.text, this.title = ''})
+  HifzLesson({required this.text, this.title = '', this.decoy})
       : words = lessonWords(text),
         blanks = blankPositions(lessonWords(text).length);
 
   /// The repeat: the same ayah, and only the gaps he got wrong - so the second
   /// pass is about what he missed, not about the ayah again.
-  HifzLesson.repeatOf(HifzLesson previous, List<int> positions)
+  HifzLesson.repeatOf(HifzLesson previous, List<int> positions, {this.decoy})
       : text = previous.text,
         title = previous.title,
         words = previous.words,
@@ -236,6 +289,10 @@ class HifzLesson {
   final String title;
   final List<String> words;
   final List<int> blanks;
+
+  /// One word from a look-alike ayah, offered in the repeat's row beside the
+  /// right ones so the row cannot be read off by shape. It belongs to no gap.
+  final String? decoy;
 
   /// Which blank each word went into, by word position. A position that is
   /// absent has not been placed.
@@ -354,6 +411,13 @@ class HifzLesson {
 
   /// The step the pacing is on, for the counter under the ayah.
   int get litStep => math.min(words.length, lit + 1);
+
+  /// How long one pass of the ayah takes at 1x, in milliseconds.
+  int get passMs => words.length * paceMs;
+
+  /// The pause after a pass: as long as the ayah took, plus about a second, so
+  /// there is time to say it himself before it starts again.
+  int get gapMs => passMs + 1000;
 }
 
 /// What one day's sitting holds for a range: the ayah he is on, the lessons

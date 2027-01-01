@@ -31,7 +31,9 @@ import '../core/format.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/content.dart';
+import '../data/hifz_grade.dart';
 import '../data/hifz_lesson.dart';
+import 'hifz_typed_recall.dart';
 import 'quran_page.dart' show surahNameFor;
 import 'widgets.dart';
 
@@ -98,19 +100,37 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   HifzLesson? _lesson;
   bool _loading = true;
 
+  // the lesson's sound: one switch for the whole lesson, remembered, and the
+  // three knobs that belong to the loop
+  bool _audioOn = Settings.instance.hifzAudio;
+  int _repeats = Settings.instance.hifzRepeats;
+  double _speed = Settings.instance.hifzSpeed;
+  static const double kSpeedMin = 0.5;
+  static const double kSpeedMax = 2.0;
+  static const double kSpeedStep = 0.25;
+  static const int kRepeatsMax = 10;
+
   // listen
   bool _playing = false;
   bool _hidden = false;
+  bool _inGap = false;
   int _lit = -1;
   int _round = 1;
-  static const int kRounds = 3;
-  static const List<double> kSpeeds = <double>[0.75, 1.0, 1.25];
-  int _speedIndex = 0;
+  int? _passes;
   Timer? _pace;
 
-  // test
-  bool _comparing = false;
+  // test: the typed recall and what it graded. Nothing on that screen is a
+  // number; the numbers arrive here, on the result.
+  final GlobalKey<TypedRecallState> _testKey = GlobalKey<TypedRecallState>();
+  AyahGrade? _grade;
+  bool _testDone = false;
+  int _listens = 0;
+  int _hintTaps = 0;
+
+  /// The words he told us were not mistakes, so the result can take them off
+  /// the marks and the repeat.
   final Set<int> _marked = <int>{};
+
 
   // repeat
   HifzLesson? _repeatLesson;
@@ -183,14 +203,19 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       _step = 1;
       _playing = false;
       _hidden = false;
+      _inGap = false;
       _lit = -1;
       _round = 1;
-      _comparing = false;
+      _grade = null;
+      _testDone = false;
+      _listens = 0;
+      _hintTaps = 0;
       _marked.clear();
       _picked = null;
       _checked = false;
     });
-    _startPacing();
+    // No autoplay: the lesson opens silent, and the ayah is heard when he asks
+    // for it. A screen that starts talking by itself takes the choice away.
   }
 
   void _go(int step) {
@@ -198,6 +223,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     setState(() {
       _step = step;
       _playing = false;
+      _inGap = false;
       _lit = -1;
     });
   }
@@ -207,65 +233,128 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   Future<void> _finish() async {
     final HifzLesson? l = _lesson;
     if (l == null) return;
-    final Set<int> weak = l.weakPositions.toSet();
+    final Set<int> weak = _weakPositions(l);
+    final int ayah = _working ?? widget.fromAyah;
+    final HifzSitting? before = HifzSittings.instance.at(widget.surah, ayah);
     await HifzSittings.instance.finish(
       surah: widget.surah,
-      ayah: _working ?? widget.fromAyah,
-      hints: l.hints,
-      missed: <int>{...l.missed, ..._marked},
+      ayah: ayah,
+      hints: l.hints + _hintTaps + _listens,
+      missed: weak,
       cleared: l.cleared,
+      strength: _strengths(before, l),
       today: _today,
     );
     if (!mounted) return;
     Navigator.of(context).pop(
-      weak.isEmpty && _marked.isEmpty
-          ? HifzLessonResult.done
-          : HifzLessonResult.needsWork,
+      weak.isEmpty ? HifzLessonResult.done : HifzLessonResult.needsWork,
     );
   }
 
   // ---- the loop
 
-  void _startPacing() {
+  /// Plays the ayah, once or [_passes] times. It starts only when he presses
+  /// play: the lesson opens silent, and the switch at the top of the lesson is
+  /// the one thing that decides whether there is any sound at all.
+  void _startPacing({int? passes}) {
     _pace?.cancel();
+    _passes = passes;
+    if (!_audioOn) {
+      setState(() {
+        _playing = false;
+        _inGap = false;
+      });
+      return;
+    }
     setState(() {
       _playing = true;
-      if (_lit < 0) _lit = 0;
+      _inGap = false;
+      if (_lit < 0) {
+        _lit = 0;
+        _round = 1;
+      }
     });
-    _pace = Timer.periodic(
-      Duration(milliseconds: HifzLesson.paceMs ~/ kSpeeds[_speedIndex]),
-      (Timer t) {
-        if (!mounted) return;
-        setState(() {
-          final int words = _lesson?.words.length ?? 0;
+    _tickPace();
+  }
+
+  /// One step of the loop, chained rather than periodic: a word, then the next
+  /// word, and after the last one a pause as long as the pass took plus about
+  /// a second, so he can say it himself before it comes again.
+  void _tickPace() {
+    final HifzLesson? l = _lesson;
+    if (l == null || !_playing) return;
+    final bool gap = _inGap;
+    final int ms = gap
+        ? (l.gapMs / _speed).round()
+        : (HifzLesson.paceMs / _speed).round();
+    _pace = Timer(Duration(milliseconds: ms), () {
+      if (!mounted || !_playing) return;
+      setState(() {
+        if (gap) {
+          _inGap = false;
+          _round++;
+          _lit = 0;
+        } else {
           _lit++;
-          if (_lit >= words) {
-            if (_round < kRounds) {
-              _round++;
-              _lit = 0;
-            } else {
-              _lit = -1;
+          if (_lit >= l.words.length) {
+            _lit = -1;
+            if (_round >= (_passes ?? _repeats)) {
               _playing = false;
-              t.cancel();
+              _passes = null;
+            } else {
+              _inGap = true;
             }
           }
-        });
-      },
-    );
+        }
+      });
+      if (_playing) _tickPace();
+    });
   }
 
   void _stopPacing() {
     _pace?.cancel();
     setState(() {
       _playing = false;
+      _inGap = false;
       _lit = -1;
+      _passes = null;
     });
   }
 
-  void _cycleSpeed() {
+  Future<void> _setAudio(bool on) async {
     _pulse(LessonTap.touch);
-    setState(() => _speedIndex = (_speedIndex + 1) % kSpeeds.length);
-    if (_playing) _startPacing();
+    setState(() => _audioOn = on);
+    if (!on) _stopPacing();
+    await Settings.instance.setHifzAudio(on);
+  }
+
+  Future<void> _setRepeats(int n) async {
+    _pulse(LessonTap.touch);
+    final int v = n.clamp(1, kRepeatsMax);
+    setState(() {
+      _repeats = v;
+      if (_round > v) _round = v;
+    });
+    await Settings.instance.setHifzRepeats(v);
+  }
+
+  Future<void> _setSpeed(double v) async {
+    _pulse(LessonTap.touch);
+    final double next = (v.clamp(kSpeedMin, kSpeedMax) * 100).round() / 100;
+    setState(() => _speed = next);
+    if (_playing) {
+      _pace?.cancel();
+      _tickPace();
+    }
+    await Settings.instance.setHifzSpeed(next);
+  }
+
+  /// «اسمع» on the recall and the test: one pass of the ayah, and it is written
+  /// down as help used - never as a mistake, because hearing it is what a
+  /// teacher would do.
+  void _listenOnce() {
+    _listens++;
+    _startPacing(passes: 1);
   }
 
   // ---- what the result says the review does
@@ -308,6 +397,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       title: Tr.t('الحفظ'),
       step: 0,
       onBack: () => Navigator.of(context).pop(),
+      top: _audioRow(context),
       action: _Primary(
         Tr.t('ابدأ الدرس الجديد'),
         icon: Icons.play_arrow_rounded,
@@ -447,15 +537,9 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               ),
             ),
           ],
-          const SizedBox(height: 14),
-          Center(
-            child: Text(
-                plan == null || plan.items == 0
-                    ? ''
-                    : Tr.t('نحو {n} دقيقة لليوم كله',
-                        <String, String>{'n': s.n(plan.minutes)}),
-                style: t.bodySmall?.copyWith(color: p.inkTertiary)),
-          ),
+          // No time estimate: a number of minutes for the whole day was a
+          // guess about him, and it was the one figure on the screen that no
+          // part of the app could stand behind.
         ],
       ),
     );
@@ -473,6 +557,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       title: Tr.t('اسمع وأعد'),
       step: 1,
       onBack: () => _go(0),
+      top: _audioRow(context),
       action: _Primary(Tr.t('انتهيت من التكرار'),
           icon: Icons.check_rounded, onTap: () => _go(2)),
       secondary: _quiet(
@@ -511,55 +596,116 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
           ),
           const SizedBox(height: 14),
           IqraCard(
-            child: Row(
+            child: Column(
               children: <Widget>[
-                GestureDetector(
-                  onTap: () {
-                    _pulse(LessonTap.touch);
-                    if (_playing) {
-                      _stopPacing();
-                    } else {
-                      _startPacing();
-                    }
-                  },
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration:
-                        BoxDecoration(color: cs.primary, shape: BoxShape.circle),
-                    child: Icon(
-                      _playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: cs.onPrimary,
-                      size: 24,
+                Row(
+                  children: <Widget>[
+                    GestureDetector(
+                      onTap: () {
+                        _pulse(LessonTap.touch);
+                        if (_playing) {
+                          _stopPacing();
+                        } else {
+                          _startPacing();
+                        }
+                      },
+                      child: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                            color: _audioOn ? cs.primary : p.hairline,
+                            shape: BoxShape.circle),
+                        child: Icon(
+                          _playing
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                          color: _audioOn ? cs.onPrimary : p.inkDisabled,
+                          size: 24,
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                          Tr.t('يعيدها لك {n} مرات',
-                              <String, String>{'n': Settings.instance.n(kRounds)}),
-                          style: t.bodyMedium?.copyWith(color: p.ink)),
-                      const SizedBox(height: 2),
-                      Text(Tr.t('بعد كل مرة وقفة بقدرها'),
-                          style: t.bodySmall?.copyWith(color: p.inkSecondary)),
-                    ],
-                  ),
-                ),
-                GestureDetector(
-                  onTap: _cycleSpeed,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: p.surfaceSunken,
-                      borderRadius: BorderRadius.circular(10),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                              _audioOn
+                                  ? Tr.t('يعيدها لك {n} مرات',
+                                      <String, String>{
+                                        'n': Settings.instance.n(_repeats),
+                                      })
+                                  : Tr.t('الصوت مغلق، والآية أمامك'),
+                              style: t.bodyMedium?.copyWith(color: p.ink)),
+                          const SizedBox(height: 2),
+                          Text(
+                              _inGap
+                                  ? Tr.t('وقفة، ثم تعود')
+                                  : Tr.t('بعد كل مرة وقفة بقدرها'),
+                              style:
+                                  t.bodySmall?.copyWith(color: p.inkSecondary)),
+                        ],
+                      ),
                     ),
-                    child: Text(_speedLabel(Settings.instance, kSpeeds[_speedIndex]),
-                        style: t.bodyMedium),
+                    GestureDetector(
+                      onTap: () => _setSpeed(_speed + kSpeedStep),
+                      onLongPress: () => _setSpeed(_speed - kSpeedStep),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: p.surfaceSunken,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(_speedLabel(Settings.instance, _speed),
+                            style: t.bodyMedium),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                // The two knobs the loop has: how many times, and how fast.
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Row(
+                  children: <Widget>[
+                    Text(Tr.t('التكرار'),
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary)),
+                    const SizedBox(width: 8),
+                    _Step(
+                      icon: Icons.remove_rounded,
+                      onTap: _repeats > 1 ? () => _setRepeats(_repeats - 1) : null,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Text(Settings.instance.n(_repeats),
+                          style: t.titleSmall?.copyWith(color: p.ink)),
+                    ),
+                    _Step(
+                      icon: Icons.add_rounded,
+                      onTap: _repeats < kRepeatsMax
+                          ? () => _setRepeats(_repeats + 1)
+                          : null,
+                    ),
+                    const SizedBox(width: 18),
+                    Text(Tr.t('السرعة'),
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary)),
+                    const SizedBox(width: 8),
+                    _Step(
+                      icon: Icons.remove_rounded,
+                      onTap: _speed > kSpeedMin
+                          ? () => _setSpeed(_speed - kSpeedStep)
+                          : null,
+                    ),
+                    const SizedBox(width: 10),
+                    _Step(
+                      icon: Icons.add_rounded,
+                      onTap: _speed < kSpeedMax
+                          ? () => _setSpeed(_speed + kSpeedStep)
+                          : null,
+                    ),
+                  ],
                   ),
                 ),
               ],
@@ -568,13 +714,13 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
           const SizedBox(height: 10),
           Row(
             children: <Widget>[
-              // The bars are the rounds: one fills as each round is reached, so
-              // the three marks and «الدورة ١ من ٣» always say the same thing.
-              for (int i = 0; i < kRounds; i++)
+              // The bars are the rounds: one fills as each pass is reached, so
+              // the marks and «الدورة ١ من ٣» always say the same thing.
+              for (int i = 0; i < _repeats; i++)
                 Padding(
-                  padding: const EdgeInsets.only(left: 8),
+                  padding: const EdgeInsets.only(left: 6),
                   child: Container(
-                    width: 26,
+                    width: _repeats > 6 ? 16 : 26,
                     height: 6,
                     decoration: BoxDecoration(
                       color: i < _round ? p.accent : p.hairline,
@@ -585,14 +731,41 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               const Spacer(),
               Text(
                   Tr.t('الدورة {a} من {b}', <String, String>{
-                    'a': Settings.instance.n(math.min(_round, kRounds)),
-                    'b': Settings.instance.n(kRounds),
+                    'a': Settings.instance.n(math.min(_round, _repeats)),
+                    'b': Settings.instance.n(_repeats),
                   }),
                   style: t.bodySmall?.copyWith(color: p.inkSecondary)),
             ],
           ),
         ],
       ),
+    );
+  }
+
+  /// The switch at the top of the lesson: one control, the whole lesson, and
+  /// the value it was left at the last time.
+  Widget _audioRow(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    return Row(
+      children: <Widget>[
+        Icon(
+          _audioOn ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+          size: 18,
+          color: _audioOn ? p.inkSecondary : p.inkTertiary,
+        ),
+        const SizedBox(width: 8),
+        Text(Tr.t('الصوت'), style: t.bodyMedium?.copyWith(color: p.ink)),
+        const SizedBox(width: 4),
+        Switch(
+          value: _audioOn,
+          onChanged: _setAudio,
+        ),
+        const Spacer(),
+        if (!_audioOn)
+          Text(Tr.t('مغلق في الدرس كله'),
+              style: t.bodySmall?.copyWith(color: p.inkTertiary)),
+      ],
     );
   }
 
@@ -608,6 +781,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       title: Tr.t('قلها من حفظك'),
       step: 2,
       onBack: () => _go(1),
+      top: _audioRow(context),
       // One button that counts what it has given, and one that shows the ayah.
       // The hint button used to rename itself «كلمة واحدة» then «كلمتان» then
       // «أظهر الآية», which made one control read as three.
@@ -707,6 +881,25 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
             ),
           ),
           const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              TextButton.icon(
+                onPressed: () {
+                  _pulse(LessonTap.touch);
+                  _listenOnce();
+                },
+                icon: Icon(Icons.volume_up_outlined, size: 18, color: p.accent),
+                label: Text(Tr.t('اسمع'),
+                    style: t.bodyMedium?.copyWith(color: p.accent)),
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(Tr.t('سماعها هنا يُحسب مساعدة، لا خطأ'),
+                    style: t.bodySmall?.copyWith(color: p.inkTertiary)),
+              ),
+            ],
+          ),
           Center(
             child: Text(
                 l.hints == 0
@@ -723,97 +916,53 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   // ------------------------------------------------------------------- 4. test
 
   Widget _test(BuildContext context) {
-    final TextTheme t = Theme.of(context).textTheme;
-    final IqraPalette p = context.midad;
     final HifzLesson? l = _lesson;
     if (l == null) return const SizedBox.shrink();
-    final bool dark = Theme.of(context).brightness == Brightness.dark;
     return _Frame(
       title: Tr.t('اختبر نفسك'),
       step: 3,
       onBack: () => _go(2),
-      action: _comparing
-          ? _Primary(Tr.t('إلى النتيجة'), icon: Icons.arrow_forward_rounded,
-              onTap: () => _go(4))
-          : _Primary(Tr.t('أكملت الآية'), icon: Icons.check_rounded, onTap: () {
-              _pulse(LessonTap.touch);
-              setState(() => _comparing = true);
-            }),
-      secondary: _comparing
-          ? null
-          : _quiet(context, Tr.t('أظهر الآية وأقارن'),
-              icon: Icons.visibility_outlined,
-              onTap: () {
-                _pulse(LessonTap.touch);
-                setState(() => _comparing = true);
-              }),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(
-              _comparing
-                  ? Tr.t('المس الكلمة التي أخطأت فيها، أو تجاوز إن لم تخطئ. التعليم اختياري، وما لم تعلّمه لا يُحسب عليك.')
-                  : Tr.t('قلها بصوتك من أولها، والباقي من حفظك'),
-              style: t.bodyMedium?.copyWith(color: p.inkSecondary)),
-          const SizedBox(height: 14),
-          Expanded(
-            child: IqraCard(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                children: <Widget>[
-                  const SizedBox(height: 40),
-                  if (_comparing)
-                    _AyahText(
-                      words: l.words,
-                      lit: -1,
-                      marked: _marked,
-                      onTapWord: (int i) {
-                        _pulse(LessonTap.touch);
-                        setState(() {
-                          if (!_marked.remove(i)) _marked.add(i);
-                        });
-                      },
-                    )
-                  else ...<Widget>[
-                    // Production, not recognition: the opening only.
-                    Text(
-                      '${l.words.take(3).join(' ')} …',
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.rtl,
-                      style: TextStyle(
-                        fontFamily: IqraFonts.mushaf,
-                        fontSize: 27,
-                        height: 1.95,
-                        fontWeight: FontWeight.w400,
-                        color: dark ? _kWarmInk : p.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    _GhostLines(
-                      count: math.max(
-                          1,
-                          _lineCount(context, l.text,
-                                  MediaQuery.sizeOf(context).width - 80) -
-                              1),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: Text(
-                _comparing
-                    ? Tr.t('ما تُعلّمه الآن هو ما تعود إليه المراجعة')
-                    : Tr.t('ثم تظهر الآية، وتعلّم منها ما أخطأت فيه'),
-                style: t.bodySmall?.copyWith(color: p.inkTertiary)),
-          ),
-        ],
+      top: _audioRow(context),
+      // One way on, and it says what it does. The test screen carries no score
+      // and no percentage: the number belongs on the result, where the ayah it
+      // came from is on the same page.
+      action: _testDone
+          ? _Primary(Tr.t('إلى النتيجة'),
+              icon: Icons.arrow_forward_rounded, onTap: () => _go(4))
+          : _Primary(Tr.t('انتهيت من الكتابة'),
+              icon: Icons.check_rounded, onTap: _endTest),
+      child: TypedRecall(
+        key: _testKey,
+        expected: l.words,
+        ayahNumber: _working ?? widget.fromAyah,
+        onListen: () {
+          _pulse(LessonTap.touch);
+          _listenOnce();
+        },
+        onHelp: () {
+          _hintTaps++;
+        },
+        onTick: () => _pulse(LessonTap.touch),
+        onGrade: (AyahGrade g) {
+          final bool finished = _testKey.currentState?.done ?? false;
+          setState(() {
+            _grade = g;
+            _testDone = finished;
+          });
+        },
       ),
     );
+  }
+
+  /// «انتهيت من الكتابة»: the rest of the ayah is counted as missing, so a test
+  /// he stops early still says what he did not write.
+  void _endTest() {
+    _pulse(LessonTap.touch);
+    _testKey.currentState?.finishEarly();
+    setState(() {
+      _grade = _testKey.currentState?.grade ?? _grade;
+      _testDone = true;
+    });
   }
 
   // ----------------------------------------------------------------- 5. result
@@ -823,7 +972,8 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     final IqraPalette p = context.midad;
     final HifzLesson? l = _lesson;
     if (l == null) return const SizedBox.shrink();
-    final Set<int> weak = <int>{...l.weakPositions, ..._marked};
+    final AyahGrade? g = _grade;
+    final Set<int> weak = _weakPositions(l);
     return _Frame(
       title: Tr.t('النتيجة'),
       step: 4,
@@ -834,23 +984,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
           ? _Primary(Tr.t('تم، سجّل المراجعة'),
               icon: Icons.check_rounded, onTap: _finish)
           : _Primary(Tr.t('أعد ما أخطأت فيه'),
-              icon: Icons.replay_rounded,
-              onTap: () {
-                _pulse(LessonTap.touch);
-                setState(() {
-                  // The words that go to the repeat are the ones the result
-                  // named: what the quiz missed and what he marked himself.
-                  _repeatLesson = HifzLesson.repeatOf(
-                    l,
-                    weak.toList()..sort((int a, int b) => a.compareTo(b)),
-                  );
-                  _picked = null;
-                  _checked = false;
-                  _step = 5;
-                });
-              }),
-      // Three ways out, and each says what it does: the repeat, recording the
-      // sitting, or leaving to the list with nothing written.
+              icon: Icons.replay_rounded, onTap: _startRepeat),
       secondary: Column(
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
@@ -860,54 +994,102 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               onTap: () => Navigator.of(context).pop()),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ListView(
+        padding: EdgeInsets.zero,
         children: <Widget>[
-          const Spacer(),
-          Text(Tr.t('ما أخطأت فيه - بحسب ما علّمته أنت، لا بحسب سماع'),
-              style: t.bodySmall?.copyWith(color: p.inkTertiary)),
-          const SizedBox(height: 10),
-          IqraCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-            child: _AyahText(
-              words: l.words,
-              lit: -1,
-              marked: weak,
-            ),
+          // The number he earned, and what it is a share of.
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: <Widget>[
+              Text(
+                '${Settings.instance.n(g?.percent ?? 0)}٪',
+                style: t.displaySmall?.copyWith(color: p.ink),
+              ),
+              const SizedBox(width: 8),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(Tr.t('من كلمات الآية في موضعها'),
+                    style: t.bodySmall?.copyWith(color: p.inkSecondary)),
+              ),
+            ],
           ),
           const SizedBox(height: 12),
-          for (final int i in weak.toList()..sort())
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: IqraCard(
-                color: p.surfaceSunken,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                child: Row(
-                  children: <Widget>[
-                    Text(l.words[i],
-                        style: TextStyle(
-                            fontFamily: IqraFonts.mushaf,
-                            fontSize: 22,
-                            color: p.ink)),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: () {
-                        _pulse(LessonTap.touch);
-                        setState(() {
-                          l.clearMiss(i);
-                          _marked.remove(i);
-                        });
-                      },
-                      child: Text(Tr.t('ليست غلطة'),
-                          style:
-                              t.bodySmall?.copyWith(color: p.inkSecondary)),
-                    ),
-                  ],
+          Row(
+            children: <Widget>[
+              _Count(
+                label: Tr.t('صحيحة'),
+                value: g?.right ?? 0,
+                ink: p.success,
+                fill: p.successContainer,
+              ),
+              const SizedBox(width: 8),
+              _Count(
+                label: Tr.t('بمساعدة'),
+                value: g?.helped ?? 0,
+                ink: p.warning,
+                fill: p.warningContainer,
+              ),
+              const SizedBox(width: 8),
+              _Count(
+                label: Tr.t('خطأ'),
+                value: g?.wrong ?? 0,
+                ink: p.error,
+                fill: p.errorContainer,
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          // The ayah with the differences marked: his word above the mushaf's,
+          // so the difference is the thing he reads.
+          IqraCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            child: _GradedAyah(marks: g?.marks ?? const <WordMark>[]),
+          ),
+          const SizedBox(height: 12),
+          for (final WordMark m in (g?.marks ?? const <WordMark>[])
+              .where((WordMark m) => m.verdict.isMistake))
+            if (!_marked.contains(m.index))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: IqraCard(
+                  color: p.surfaceSunken,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  child: Row(
+                    children: <Widget>[
+                      Text(m.expected,
+                          textDirection: TextDirection.rtl,
+                          style: TextStyle(
+                              fontFamily: IqraFonts.mushaf,
+                              fontSize: 22,
+                              color: p.ink)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          m.typed.isEmpty
+                              ? Tr.t('لم تُكتب')
+                              : Tr.t('كتبت: {w}',
+                                  <String, String>{'w': m.typed}),
+                          style: t.bodySmall?.copyWith(color: p.inkTertiary),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          _pulse(LessonTap.touch);
+                          setState(() {
+                            _marked.add(m.index);
+                            l.cleared.add(m.index);
+                          });
+                        },
+                        child: Text(Tr.t('ليست غلطة'),
+                            style:
+                                t.bodySmall?.copyWith(color: p.inkSecondary)),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          const SizedBox(height: 4),
           IqraCard(
             color: p.surfaceSunken,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -918,18 +1100,87 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(_scheduleLine,
-                      style:
-                          t.bodySmall?.copyWith(color: p.inkSecondary)),
+                      style: t.bodySmall?.copyWith(color: p.inkSecondary)),
                 ),
               ],
             ),
           ),
+          const SizedBox(height: 8),
+          // The limit, said plainly on the page where the number is: a keyboard
+          // cannot write the Uthmani vowels, so this judged words and order.
+          Text(
+            Tr.t('ما حكم هنا هو الكلمات وترتيبها. التشكيل والتجويد لا يقيسهما لوحة المفاتيح، والتلاوة تبقى في شاشة السماع.'),
+            style: t.bodySmall?.copyWith(color: p.inkTertiary, height: 1.6),
+          ),
           const SizedBox(height: 6),
-          Text(_summaryLine(l, weak), style: t.bodySmall?.copyWith(color: p.inkTertiary)),
-          const Spacer(),
+          Text(_summaryLine(l, weak),
+              style: t.bodySmall?.copyWith(color: p.inkTertiary)),
+          const SizedBox(height: 12),
         ],
       ),
     );
+  }
+
+  /// Everything the result and the repeat call a mistake: the grade's own
+  /// words, the ones he marked himself, less the ones he cleared.
+  Set<int> _weakPositions(HifzLesson l) => <int>{
+        for (final WordMark m in _grade?.marks ?? const <WordMark>[])
+          if (m.verdict.isMistake) m.index,
+        ...l.missed,
+      }..removeAll(<int>{..._marked, ...l.cleared});
+
+  /// Each word's strength after this sitting: a clean correct adds one, a peek
+  /// takes one, a wrong or missing word takes two.
+  Map<int, WordStrength> _strengths(HifzSitting? before, HifzLesson l) {
+    final String day = _today.toIso8601String().substring(0, 10);
+    final Set<int> helped = <int>{
+      for (final WordMark m in _grade?.marks ?? const <WordMark>[])
+        if (m.verdict.isRight && m.typed.isEmpty) m.index,
+    };
+    final Map<int, WordStrength> out = <int, WordStrength>{};
+    for (int i = 0; i < l.words.length; i++) {
+      final WordMark? m = (_grade?.marks ?? const <WordMark>[])
+          .where((WordMark m) => m.index == i)
+          .firstOrNull;
+      final bool wrong = m == null || m.verdict.isMistake;
+      final bool peeked = !wrong && helped.contains(i);
+      out[i] = (before?.strength[i] ?? const WordStrength())
+          .after(clean: !wrong && !peeked, peeked: peeked, day: day);
+    }
+    return out;
+  }
+
+  /// Into the repeat with the words he missed, and one word from a look-alike
+  /// ayah in the row beside them: a row of only the right words can be guessed
+  /// by shape, and the decoy is what makes him choose.
+  Future<void> _startRepeat() async {
+    _pulse(LessonTap.touch);
+    final HifzLesson? l = _lesson;
+    if (l == null) return;
+    final List<int> weak = _weakPositions(l).toList()..sort();
+    String? decoy;
+    final int ayah = _working ?? widget.fromAyah;
+    // The look-alike: the ayah after this one, when it has a word this ayah
+    // does not.
+    final Ayah? next = await Content.instance.ayahAt(widget.surah, ayah + 1);
+    if (next != null) {
+      final Set<String> mine = <String>{
+        for (final String w in l.words) normaliseWord(w),
+      };
+      for (final String w in lessonWords(next.text)) {
+        if (!mine.contains(normaliseWord(w))) {
+          decoy = w;
+          break;
+        }
+      }
+    }
+    if (!mounted) return;
+    setState(() {
+      _repeatLesson = HifzLesson.repeatOf(l, weak, decoy: decoy);
+      _picked = null;
+      _checked = false;
+      _step = 5;
+    });
   }
 
   String _summaryLine(HifzLesson l, Set<int> weak) {
@@ -1012,6 +1263,11 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               onTapGap: (int pos) {
                 final int? picked = _picked;
                 if (picked == null || _checked) return;
+                if (picked < 0) {
+                  // The decoy: it is not in this ayah, so no gap will take it.
+                  _pulse(LessonTap.wrong);
+                  return;
+                }
                 _pulse(l.place(picked, pos) ? LessonTap.right : LessonTap.wrong);
                 setState(() {
                   if (l.placed.containsKey(pos)) _picked = null;
@@ -1032,6 +1288,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                       style: t.bodySmall?.copyWith(color: p.inkTertiary))
                 else
                   Wrap(
+                    alignment: WrapAlignment.center,
                     spacing: 10,
                     runSpacing: 10,
                     children: <Widget>[
@@ -1067,6 +1324,35 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                                       color: p.ink)),
                             ),
                           ),
+                      // The decoy: one word from a look-alike ayah, in the same
+                      // row and the same shape as the right ones, so choosing
+                      // means knowing the ayah rather than the row.
+                      if (l.decoy != null && !_checked)
+                        GestureDetector(
+                          onTap: () {
+                            _pulse(LessonTap.wrong);
+                            setState(() => _picked = -1);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 18, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: _picked == -1
+                                  ? p.accentContainer
+                                  : p.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: _picked == -1 ? p.accent : p.hairline,
+                                width: _picked == -1 ? 1.4 : 1,
+                              ),
+                            ),
+                            child: Text(l.decoy!,
+                                style: TextStyle(
+                                    fontFamily: IqraFonts.mushaf,
+                                    fontSize: 21,
+                                    color: p.ink)),
+                          ),
+                        ),
                     ],
                   ),
               ],
@@ -1074,7 +1360,10 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
           ),
           const Spacer(),
           Center(
-            child: Text(Tr.t('الكلمة التي علّمتها بنفسك'),
+            child: Text(
+                l.decoy == null
+                    ? Tr.t('كل الكلمات من الآية')
+                    : Tr.t('كلمة واحدة في الصف ليست من هذه الآية'),
                 style: t.bodySmall?.copyWith(color: p.inkTertiary)),
           ),
         ],
@@ -1102,6 +1391,139 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   }
 }
 
+/// One of the result's three counts: what it counts, and the number.
+class _Count extends StatelessWidget {
+  const _Count({
+    required this.label,
+    required this.value,
+    required this.ink,
+    required this.fill,
+  });
+
+  final String label;
+  final int value;
+  final Color ink;
+  final Color fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: fill,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(Settings.instance.n(value),
+                style: t.titleMedium?.copyWith(color: ink)),
+            const SizedBox(height: 2),
+            Text(label,
+                style: t.bodySmall?.copyWith(color: ink),
+                overflow: TextOverflow.ellipsis),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A small round stepper, the same shape for both knobs.
+class _Step extends StatelessWidget {
+  const _Step({required this.icon, this.onTap});
+
+  final IconData icon;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final IqraPalette p = context.midad;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: onTap == null ? p.surfaceSunken : p.surfaceRaised,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: p.hairline),
+        ),
+        child: Icon(icon,
+            size: 18, color: onTap == null ? p.inkDisabled : p.inkSecondary),
+      ),
+    );
+  }
+}
+
+/// The ayah with the differences marked: the right words in ink, and every word
+/// he missed carrying his own word above the mushaf's, so the two are read
+/// together.
+class _GradedAyah extends StatelessWidget {
+  const _GradedAyah({required this.marks});
+
+  final List<WordMark> marks;
+
+  @override
+  Widget build(BuildContext context) {
+    final IqraPalette p = context.midad;
+    final bool dark = Theme.of(context).brightness == Brightness.dark;
+    final Color ink = dark ? _kWarmInk : p.ink;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.start,
+      runSpacing: 6,
+      spacing: 4,
+      textDirection: TextDirection.rtl,
+      children: <Widget>[
+        for (final WordMark m in marks)
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: m.verdict.isMistake
+                      ? p.errorContainer
+                      : m.verdict == WordVerdict.same
+                          ? p.warningContainer
+                          : null,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  m.expected,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: IqraFonts.mushaf,
+                    fontSize: 27,
+                    height: 1.9,
+                    color: m.verdict.isMistake ? p.error : ink,
+                  ),
+                ),
+              ),
+              // Under the word it should have been: what he wrote, struck.
+              if (m.verdict.isMistake && m.typed.isNotEmpty)
+                Text(
+                  m.typed,
+                  textDirection: TextDirection.rtl,
+                  style: TextStyle(
+                    fontFamily: IqraFonts.mushaf,
+                    fontSize: 16,
+                    color: p.error,
+                    decoration: TextDecoration.lineThrough,
+                    decorationColor: p.error,
+                  ),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 /// The speed as the control writes it: «٠٫٧٥×» in Arabic, «0.75×» in English -
 /// the app's own decimal formatter, so the separator follows the language the
 /// way it does on every other number.
@@ -1121,6 +1543,7 @@ class _Frame extends StatelessWidget {
     required this.action,
     this.secondary,
     this.onBack,
+    this.top,
   });
 
   final String title;
@@ -1129,6 +1552,9 @@ class _Frame extends StatelessWidget {
   final Widget action;
   final Widget? secondary;
   final VoidCallback? onBack;
+
+  /// The lesson's sound switch, above the screen's own content.
+  final Widget? top;
 
   @override
   Widget build(BuildContext context) {
@@ -1180,6 +1606,10 @@ class _Frame extends StatelessWidget {
                     ),
                 ],
               ),
+              if (top != null) ...<Widget>[
+                const SizedBox(height: 10),
+                top!,
+              ],
               const SizedBox(height: IqraSpace.s4),
               Expanded(child: child),
               const SizedBox(height: IqraSpace.s3),
@@ -1257,13 +1687,11 @@ class _AyahText extends StatelessWidget {
     required this.words,
     required this.lit,
     required this.marked,
-    this.onTapWord,
   });
 
   final List<String> words;
   final int lit;
   final Set<int> marked;
-  final void Function(int index)? onTapWord;
 
   @override
   Widget build(BuildContext context) {
@@ -1279,9 +1707,8 @@ class _AyahText extends StatelessWidget {
       spacing: 2,
       children: <Widget>[
         for (int i = 0; i < words.length; i++)
-          GestureDetector(
+          Container(
             key: ValueKey<String>('lesson-word-$i'),
-            onTap: onTapWord == null ? null : () => onTapWord!(i),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
               decoration: i == lit
