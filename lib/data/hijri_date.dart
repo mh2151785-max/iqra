@@ -298,6 +298,23 @@ class HijriService extends ChangeNotifier {
           anchored: true,
         );
       }
+      // An announcement that names day 30 has told us the month ran 30 days, so
+      // the anchor also knows when the next month began. Without this the next
+      // day goes back to the table, which believes the month was 29 days long,
+      // and the app skips the first day of the following month: Egypt observed
+      // 1 Rabi al-Thani on 13 September 2026 and the app drew 2 Rabi al-Thani.
+      if (a.hDay > _anchoredDays && offset >= covered) {
+        final int day = offset - covered + 1;
+        int month = a.hMonth + 1;
+        int year = a.hYear;
+        if (month > 12) {
+          month = 1;
+          year += 1;
+        }
+        if (day <= _anchoredDays) {
+          return HijriDate(year: year, month: month, day: day, anchored: true);
+        }
+      }
     }
     final HijriCalendar h = HijriCalendar.fromDate(d);
     return HijriDate(year: h.hYear, month: h.hMonth, day: h.hDay, anchored: false);
