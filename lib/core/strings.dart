@@ -379,6 +379,8 @@ class Tr {
     'الهيئة المصرية العامة للمساحة': 'Egyptian General Authority of Survey',
     'متابعة القراءة': 'Continue reading',
     'متابعة': 'Continue',
+    'بأي لغة تقرأ؟': 'Which language do you read in?',
+    'القرآن يبقى عربيًا في اللغتين.': 'The Quran stays Arabic either way.',
     'الختمة': 'Khatma',
     'متأخر يومًا': 'One day late',
     'متأخر يومين': 'Two days late',

@@ -42,6 +42,7 @@ import '../core/launch_state.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
 import 'shell.dart';
+import 'language_page.dart';
 import 'welcome_page.dart';
 
 /// The launch screen's two grounds: the navy the owner picked, and the app's
@@ -619,6 +620,13 @@ class _LaunchGateState extends State<LaunchGate> {
   late final bool _removed = LaunchState.take();
 
   late bool _welcome = !Settings.instance.welcomeSeen;
+
+  /// The language question comes before the walkthrough, and only on a first
+  /// launch: a welcome already seen, a language already stored or answered, or a
+  /// restored backup all mean this phone has answered it before.
+  late bool _lang = !Settings.instance.welcomeSeen &&
+      !Settings.instance.languageChosen &&
+      !Settings.instance.languageStored;
   late bool _splash = _removed || _welcome;
   Timer? _hold;
 
@@ -656,6 +664,9 @@ class _LaunchGateState extends State<LaunchGate> {
   @override
   Widget build(BuildContext context) {
     if (_splash) return const SplashPage();
+    if (_lang) {
+      return LanguagePage(onDone: () => setState(() => _lang = false));
+    }
     if (!_welcome) return widget.app;
     return WelcomePage(onStart: () => setState(() => _welcome = false));
   }

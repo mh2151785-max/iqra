@@ -812,6 +812,23 @@ class Settings extends ChangeNotifier {
     await _p.setInt('lastTab', v);
   }
 
+  /// Whether the first launch's language question has been answered.
+  ///
+  /// Asked once, before the walkthrough. A phone that already answered keeps its
+  /// answer, and an upgrade is never a first launch: the gate treats a seen
+  /// welcome, a stored language, or this flag as the same thing.
+  bool get languageChosen => _p.getBool('languageChosen') ?? false;
+
+  /// Whether a language was ever stored - by the chooser, by the switch in
+  /// settings, or by a backup that was restored onto this phone.
+  bool get languageStored => _p.containsKey('language');
+
+  Future<void> markLanguageChosen() async {
+    if (languageChosen) return;
+    await _p.setBool('languageChosen', true);
+    notifyListeners();
+  }
+
   Future<void> markWelcomeSeen() async {
     if (welcomeSeen) {
       return;
