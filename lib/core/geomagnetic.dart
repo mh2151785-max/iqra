@@ -231,3 +231,25 @@ class HeadingFilter {
 
   static double _wrap(double deg) => (deg % 360 + 360) % 360;
 }
+
+/// Where the Kaaba mark sits on the dial, in degrees clockwise from the top of
+/// the phone.
+///
+/// The ring turns by the heading and the mark is set into it at the qibla
+/// bearing, so what the hand sees is the plain difference between the two:
+/// bearing - heading. Positive is to the right of the top, negative to the left,
+/// and zero means the mark is under the pointer. This is the same quantity the
+/// difference line prints, from the same two numbers, so the mark and the number
+/// cannot disagree - which is the one thing about this screen that must be true
+/// before anything else is believed.
+double qiblaMarkerAngle(double bearing, double? heading) {
+  if (heading == null) return _wrap180(bearing);
+  return _wrap180(bearing - heading);
+}
+
+double _wrap180(double d) {
+  double v = d % 360;
+  if (v > 180) v -= 360;
+  if (v < -180) v += 360;
+  return v;
+}

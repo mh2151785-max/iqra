@@ -62,25 +62,24 @@ Future<bool> hapticsBlocked() async {
   }
 }
 
-/// How the qibla feels as the phone turns.
+/// How the qibla feels as the phone turns - three states, one sentence each.
 ///
-/// The owner's reason for making this mandatory is an accessibility one: «لو
-/// لقدر الله في حد اعمي يعرف القبله». One tick at the line is not enough for
-/// that - it makes a blind reader sweep, stop, wait and sweep again with no way
-/// to tell whether they are getting warmer. So the phone ticks on a period that
-/// encodes the distance: the closer the bearing, the faster the tick. On the
-/// line the tick changes shape instead of speeding up - a single long pulse on a
-/// slow beat, which cannot be confused with "nearly there".
+/// The first design encoded the distance in the rhythm: four bands, a tick that
+/// got faster the closer he came, and a different shape on the line. He turned
+/// it down in one sentence - «الاهتزاز بقي كتير او وصعب الفهم فا مش نعرف» - and
+/// he is right: nobody should have to decode a rhythm while turning a phone.
 ///
-/// The bands are wide where a person sweeps fast and narrow near the line, so a
-/// hand can converge without hunting: 900 ms at more than fifty degrees, then
-/// 550, 320, 180, and the long pulse on the line. Monotonic by construction, and
-/// [qiblaFeel] is pure so the test can prove the ordering rather than trust it.
-({int periodMs, int tickMs, bool onLine}) qiblaFeel(double offBy) {
+/// So there are three states and no more:
+///  - far: nothing at all, so the phone is silent until it has something to say;
+///  - near (within 12°): a gentle tick, twice a second, which means «you are
+///    close» and nothing else;
+///  - on the line (within 4°): one clear long pulse, and if he stays there it
+///    repeats slowly - a calm beat, not a machine gun.
+///
+/// He can say what each one means in a sentence, which is the test of it.
+({int periodMs, int tickMs, bool silent}) qiblaFeel(double offBy) {
   final double d = offBy.abs();
-  if (d <= 2.0) return (periodMs: 1200, tickMs: 90, onLine: true);
-  if (d <= 10.0) return (periodMs: 180, tickMs: 22, onLine: false);
-  if (d <= 25.0) return (periodMs: 320, tickMs: 22, onLine: false);
-  if (d <= 50.0) return (periodMs: 550, tickMs: 22, onLine: false);
-  return (periodMs: 900, tickMs: 22, onLine: false);
+  if (d <= 4.0) return (periodMs: 1800, tickMs: 110, silent: false);
+  if (d <= 12.0) return (periodMs: 520, tickMs: 20, silent: false);
+  return (periodMs: 0, tickMs: 0, silent: true);
 }

@@ -395,13 +395,13 @@ class _HomePageState extends State<HomePage> with RouteAware {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
-                          // The adhkar card wears the adhkar tab's own mark -
-                          // the two quote signs - in the tab's maroon, as the
-                          // shipped home did. It was a scatter of dots.
-                          Icon(
-                            Icons.format_quote,
-                            color: p.onAccentContainer,
-                          ),
+                          // The adhkar card wears the same mark as the tab it
+                          // opens: the prayer beads. It was two quotation
+                          // marks, and he circled them - «الاذكار اللوجو بتاعها
+                          // غلط مفروض السبحه». The tab has drawn the beads since
+                          // the day the dotted disc was rejected; the card was
+                          // the only place still saying "quotation".
+                          MisbahaIcon(size: 24, color: p.onAccentContainer),
                           const SizedBox(height: IqraSpace.s3),
                           Text(
                             now.hour >= 4 && now.hour < 16

@@ -558,12 +558,10 @@ class Tr {
     'إعادة': 'Repeat',
     'إعادة الضبط': 'Reset',
     'إعادة الفحص': 'Check again',
-    'إعادة المعايرة': 'Recalibrate',
     'إعدادات البطارية': 'Battery settings',
     'إن انتفعْتَ به، فادعُ الله أن ينفع به، وأن يتقبّله خالصًا لوجهه الكريم.': 'If it benefits you, ask Allah that it benefit others, and that He accept it purely for His sake.',
     'إيقاف': 'Stop',
     'ابدأ القراءة': 'Start reading',
-    'ابعد الهاتف عن المعادن. إن انحرف السهم فحرّكه على شكل رقم ٨ لإعادة المعايرة.': 'Keep the phone away from metal. If the arrow drifts, move it in a figure of eight to recalibrate.',
     'احذف الموعد': 'Delete the appointment',
     'اختر التسجيل الذي يُسمع عند دخول الوقت. اسمع كل واحد قبل أن تختار.': 'Choose the recording played when the time arrives. Listen to each one before you choose.',
     'اختر قارئًا': 'Choose a reciter',
@@ -639,7 +637,6 @@ class Tr {
     'توقفت عند الآية {a} | صفحة {p}': 'Verse {a} | page {p}',
     'حجم خط المصحف': 'Mushaf text size',
     'حدِّد موعدًا': 'Set an appointment',
-    'حرّك الهاتف على شكل رقم ٨ حتى يستقر السهم.': 'Move the phone in a figure of eight until the arrow settles.',
     'حسب إعلان دار الإفتاء المصرية': 'Per the announcement of Dar al-Ifta al-Misriyyah',
     'حسب النظام': 'Per the system',
     'حقوق النشر': 'Copyright',
@@ -880,6 +877,16 @@ class Tr {
         'The counter keeps its two choices, vibrate or silent. If you choose vibrate and the phone cannot vibrate, or the system is silencing it, the line says which of the two it is instead of staying quiet.',
     'تسمية الزر صارت «اهتزاز» بدل «هزاز» في كل التطبيق: صف الصلاة، والإعدادات، والمساعدة.':
         'The control is named «اهتزاز» instead of «هزاز» everywhere: the prayer row, the settings and the help.',
+    'شاشة القبلة: أزلنا زر «إعادة المعايرة» وسطر «حرّك الهاتف على شكل رقم ٨». لم يبقَ في الشاشة أي طلب منك أن تعاير البوصلة.':
+        'The qibla screen: the recalibrate button and the figure-of-eight line are gone. Nothing on the screen asks you to calibrate the compass any more.',
+    'اهتزاز القبلة صار أبسط: لا شيء وأنت بعيد، ثم تنبيه خفيف حين تقترب، ثم نبضة واحدة واضحة على الاتجاه تتكرر بهدوء إن بقيت عليه.':
+        'The qibla\'s vibration is simpler: nothing while you are far, a gentle tick when you come close, and one clear pulse on the direction that repeats calmly if you stay on it.',
+    'أي إشارة إلى شكل الرقم ٨ صارت بالرقم اللاتيني 8، لأن ٨ العربية تُقرأ V ولا تُشبه الثمانية.':
+        'Every mention of the figure eight now uses the Latin 8, because the Arabic ٨ reads as a V and does not look like an eight.',
+    'وفي القبلة خطأ كان يستحق التنبيه: السهم كان يشير إلى جهة والرقم المكتوب يقول جهة أخرى. الرقم كان صحيحًا والسهم هو الذي أخطأ، وقد صُحّح. الآن السهم والرقم يقولان الشيء نفسه، وإن كان الفارق ٩٠° سترى السهم ربع دورة بعيدًا، وإن كنت على القبلة تراه تحته تمامًا.':
+        'And a fault on the qibla screen worth naming: the mark pointed one way while the number said another. The number was right and the mark was wrong, and it is fixed. They now say the same thing: at 90 degrees the mark is a quarter turn away, and on the qibla it sits directly under the pointer.',
+    'بطاقة الأذكار في الرئيسية صار شعارها المسبحة، نفس شعار التبويب الذي تفتحه، بدل علامتي التنصيص.':
+        'The adhkar card on the home screen now wears the prayer beads - the same mark as the tab it opens - instead of quotation signs.',
     'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. الاتجاه من الشمال هو {d}. استخدمه بوصلةً ثابتة.': 'This device has no direction sensor, or it was not allowed. The bearing from north is {d}. Use it as a fixed compass.',
     'اضبط البطارية ثم اضغط «أعِد الجدولة».': 'Fix the battery setting, then press «Reschedule».',
     'الصلاة على النبي {n}': 'Salawat {n}',

@@ -1,51 +1,59 @@
-// The qibla's feel: a tick whose period shortens as the bearing approaches, and
-// a different shape on the line itself. The owner made it mandatory for a blind
-// reader - «لو لقدر الله في حد اعمي يعرف القبله» - so the one property that
-// matters is that turning toward the qibla always feels like getting warmer.
+// The qibla's feel: three states and no more. The owner made it mandatory for a
+// blind reader - «لو لقدر الله في حد اعمي يعرف القبله» - and then turned down the
+// first design as too much to decode: «الاهتزاز بقي كتير او وصعب الفهم فا مش
+// نعرف». So the property to prove is that each state can be said in one
+// sentence, and that the phone is silent until it has something to say.
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:iqra/core/haptics.dart';
 
 void main() {
-  test('the tick gets faster as the bearing approaches', () {
-    const List<double> away = <double>[80, 40, 20, 5];
-    int previous = 1 << 30;
-    for (final double d in away) {
-      final ({int periodMs, int tickMs, bool onLine}) f = qiblaFeel(d);
-      expect(f.periodMs, lessThan(previous),
-          reason: '${d.toStringAsFixed(0)}° must tick faster than the band '
-              'before it (${f.periodMs} vs $previous)');
-      expect(f.onLine, isFalse, reason: '${d.toStringAsFixed(0)}° is not the line');
-      previous = f.periodMs;
+  test('far away the phone says nothing', () {
+    for (final double d in <double>[13, 20, 45, 90, 180]) {
+      final ({int periodMs, int tickMs, bool silent}) f = qiblaFeel(d);
+      expect(f.silent, isTrue,
+          reason: '${d.toStringAsFixed(0)}° must be silence, not a rhythm');
     }
   });
 
-  test('the line is a different shape, not a faster tick', () {
-    final ({int periodMs, int tickMs, bool onLine}) on = qiblaFeel(0);
-    final ({int periodMs, int tickMs, bool onLine}) near = qiblaFeel(5);
-    expect(on.onLine, isTrue);
-    expect(on.tickMs, greaterThan(near.tickMs),
-        reason: 'on the line the pulse is long, so it cannot be mistaken for '
-            'the fast tick of approaching');
-    expect(on.periodMs, greaterThan(near.periodMs),
-        reason: 'and it comes on a slow beat, so standing still is calm');
-  });
-
-  test('the bands do not flip sign or leak across zero', () {
-    // The shortest arc is what the screen compares, and it is always positive;
-    // a negative input must not land in a different band.
-    for (final double d in <double>[0, 3, 12, 30, 70]) {
-      expect(qiblaFeel(d), qiblaFeel(-d), reason: 'the band depends on the size');
+  test('close, it ticks - and the tick means only "you are near"', () {
+    for (final double d in <double>[5, 8, 11, 12]) {
+      final ({int periodMs, int tickMs, bool silent}) f = qiblaFeel(d);
+      expect(f.silent, isFalse, reason: '${d.toStringAsFixed(0)}° is near');
+      expect(f.tickMs, lessThanOrEqualTo(25),
+          reason: 'a gentle tick, not a pulse');
+      expect(f.periodMs, inInclusiveRange(400, 700),
+          reason: 'twice a second: a beat a person can follow without counting');
     }
   });
 
-  test('every band has a tick a small motor can render', () {
-    for (final double d in <double>[0, 1, 9, 24, 49, 90]) {
-      final ({int periodMs, int tickMs, bool onLine}) f = qiblaFeel(d);
-      expect(f.tickMs, greaterThanOrEqualTo(18),
-          reason: 'shorter than 18 ms is below what a small motor renders');
-      expect(f.periodMs, greaterThanOrEqualTo(150),
-          reason: 'faster than six a second is a buzz, not a beat');
+  test('on the line, one clear pulse that repeats slowly', () {
+    for (final double d in <double>[0, 2, 4]) {
+      final ({int periodMs, int tickMs, bool silent}) f = qiblaFeel(d);
+      expect(f.silent, isFalse);
+      expect(f.tickMs, greaterThanOrEqualTo(100),
+          reason: 'long enough to be unmistakable against the near tick');
+      expect(f.periodMs, greaterThanOrEqualTo(1500),
+          reason: 'a calm repeat while he stays, never a machine gun');
+    }
+  });
+
+  test('the three states are distinguishable, and in order', () {
+    final ({int periodMs, int tickMs, bool silent}) far = qiblaFeel(40);
+    final ({int periodMs, int tickMs, bool silent}) near = qiblaFeel(8);
+    final ({int periodMs, int tickMs, bool silent}) line = qiblaFeel(1);
+    expect(far.silent, isTrue);
+    expect(near.silent, isFalse);
+    expect(line.silent, isFalse);
+    expect(line.tickMs, greaterThan(near.tickMs),
+        reason: 'the line is a different shape, not a faster tick');
+    expect(line.periodMs, greaterThan(near.periodMs),
+        reason: 'and it is slower, so standing still is calm');
+  });
+
+  test('the band depends on the size of the angle, not its sign', () {
+    for (final double d in <double>[0, 3, 8, 30]) {
+      expect(qiblaFeel(d), qiblaFeel(-d));
     }
   });
 }

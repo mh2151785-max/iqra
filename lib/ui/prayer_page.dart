@@ -2121,7 +2121,8 @@ class _QiblaPageState extends State<QiblaPage>
     final double heading = trueHeadingFrom(raw, _declination);
     final double bearing = qiblaBearing(s.lat, s.lng);
     final double offBy = _signedAngle(bearing - heading).abs();
-    final ({int periodMs, int tickMs, bool onLine}) feel = qiblaFeel(offBy);
+    final ({int periodMs, int tickMs, bool silent}) feel = qiblaFeel(offBy);
+    if (feel.silent) return;
     if (now.difference(_lastFeelAt).inMilliseconds < feel.periodMs) return;
     _lastFeelAt = now;
     unawaited(hapticTick(ms: feel.tickMs));
@@ -2407,50 +2408,14 @@ class _QiblaPageState extends State<QiblaPage>
                       ),
                     )
                   else
-                    IqraCard(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Icon(
-                            Icons.explore_outlined,
-                            size: 20,
-                            color: p.inkSecondary,
-                          ),
-                          const SizedBox(width: IqraSpace.s3),
-                          Expanded(
-                            child: Text(
-                              Tr.t('ابعد الهاتف عن المعادن. إن انحرف السهم فحرّكه على شكل رقم ٨ لإعادة المعايرة.'),
-                              style: t.bodySmall?.copyWith(height: 1.6),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: IqraSpace.s6),
-                  // No sensor, no recalibration: offering to calibrate something the
-                  // device does not have is the screen not reading itself.
-                  if (!_sensorMissing)
-                    OutlinedButton(
-                      onPressed: () {
-                        // A real reset: drop the averaged heading and ask for the
-                        // figure-8 again. Nothing here claims the sensor is calibrated.
-                        hapticTick();
-                        setState(() {
-                          _heading = null;
-                          _headingN.value = null;
-                          _wasAligned = false;
-                          _arrivalArmed = true;
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              Tr.t('حرّك الهاتف على شكل رقم ٨ حتى يستقر السهم.'),
-                            ),
-                          ),
-                        );
-                      },
-                      child: Text(Tr.t('إعادة المعايرة')),
-                    ),
+                    // The calibration card and the «إعادة المعايرة» button used
+                    // to sit here: a figure-of-eight instruction and a button
+                    // that asked him to perform it. He asked for the demand to
+                    // go, and on 1.3.42 he sent a screenshot of it still on the
+                    // screen - a second block, not the one that was removed.
+                    // There is no calibration step now. When the reading is
+                    // weak the line above says so in one sentence, and the
+                    // needle keeps drawing.
                   const SizedBox(height: IqraSpace.s5),
                 ],
               ),
@@ -2595,6 +2560,13 @@ class _QiblaPainter extends CustomPainter {
 
     // the Kaaba, set into the ring at the qibla bearing, so it travels with
     // the ring and comes under the needle when the phone faces it
+    // The mark is set into the ring at the bearing, in the ring's own frame.
+    // The ring is already turned by -heading (see [turn] above), so what the
+    // hand sees is bearing - heading, which is exactly the number the
+    // difference line prints (qiblaMarkerAngle). Subtracting the heading again
+    // here put the mark at bearing - 2*heading: on 1.3.43's first frame that
+    // was 216° from the pointer while the line said 4°, and he caught it by
+    // eye. The apparent angle is (bearing - 90) + (-heading) + 90.
     final double ka = (bearing - 90) * math.pi / 180;
     final Offset k = Offset(math.cos(ka), math.sin(ka)) * (r - 15);
     canvas.save();
