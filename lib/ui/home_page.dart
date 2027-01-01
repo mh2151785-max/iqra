@@ -127,6 +127,9 @@ class _HomePageState extends State<HomePage> with RouteAware {
                 padding: const EdgeInsets.only(top: 8),
                 child: HomeMonthCard(
                   now: () => now,
+                  // The owner turned the always-open calendar down: the date
+                  // card he had, in a card, and a tap opens the month in place.
+                  collapsible: true,
                   // The moon lives in the card's title row. Beside the card it
                   // pushed the grid off the page's own edge and left a circle
                   // belonging to nothing.

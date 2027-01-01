@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/format.dart';
+import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/hijri_date.dart';
 import '../data/hijri_table.dart';
@@ -163,6 +164,7 @@ class HomeMonthCard extends StatefulWidget {
     this.now,
     this.showFoot = true,
     this.weekOnly = false,
+    this.collapsible = false,
     this.trailing,
   });
 
@@ -175,6 +177,11 @@ class HomeMonthCard extends StatefulWidget {
   /// True draws the week instead of the month: the fallback for the home screen.
   final bool weekOnly;
 
+  /// True opens the card as one date line in the card's clothes, and a tap
+  /// unfolds the month in place. The owner rejected an always-open calendar:
+  /// he wants the date card he had, inside a card, that opens when he taps it.
+  final bool collapsible;
+
   /// A control that belongs to the screen but sits in the card's title row, so
   /// it cannot float outside the card's edge and squeeze the grid. The home
   /// screen puts the light/dark moon here.
@@ -186,6 +193,8 @@ class HomeMonthCard extends StatefulWidget {
 
 class _HomeMonthCardState extends State<HomeMonthCard> {
   bool _hijri = true;
+  late bool _open = !widget.collapsible;
+  bool _down = false;
   DateTime? _anchor;
   DateTime? _chosen;
 
@@ -268,19 +277,40 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
     final double ch = (widget.weekOnly ? 52 : 46) * ts;
     final List<List<CalendarDay?>> weeks = _weeks(days, widget.weekOnly);
 
+    final bool open = !widget.collapsible || _open;
     return Material(
       color: bg,
       borderRadius: BorderRadius.circular(IqraRadius.rCard),
-      child: Container(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        // The whole card is the control when it can fold: the owner asked for
+        // the date card to open on a tap, not for a chevron to hunt.
+        onTap: widget.collapsible
+            ? () => setState(() => _open = !_open)
+            : null,
+        // A card this size needs to answer the finger: the ripple alone is
+        // invisible on it, so the whole surface darkens while it is held.
+        onHighlightChanged: widget.collapsible
+            ? (bool v) => setState(() => _down = v)
+            : null,
+        child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(IqraRadius.rCard),
+          color: _down ? Color.alphaBlend(const Color(0x14000000), bg) : null,
           border: Border.all(color: edge),
         ),
         padding: const EdgeInsets.all(IqraSpace.s4),
-        child: Column(
+        child: AnimatedSize(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.topCenter,
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            if (!open)
+              _closedHeader(context)
+            else ...<Widget>[
             Row(
               children: <Widget>[
                 _chevron(context, previous: true, onTap: () => _move(-1)),
@@ -316,6 +346,7 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
                   const SizedBox(width: IqraSpace.s1),
                   widget.trailing!,
                 ],
+                if (widget.collapsible) _toggle(context),
               ],
             ),
             const SizedBox(height: IqraSpace.s3),
@@ -435,7 +466,70 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
                   style: t.bodySmall?.copyWith(
                       fontSize: 12.5, color: p.inkSecondary)),
             ],
+            ],
           ],
+          ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// The card shut: the date line it replaced, at the size it had, in the
+  /// card's clothes - one hijri line and the Gregorian day under it.
+  Widget _closedHeader(BuildContext context) {
+    final TextTheme t = Theme.of(context).textTheme;
+    final IqraPalette p = context.midad;
+    final DateTime d = _today;
+    final HijriDate hd = HijriService.instance.dateOf(d);
+    final bool latin = Settings.instance.latinDigits;
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(fmtHijriDate(hd, d, latin: latin),
+                  key: const Key('closed-hijri'),
+                  style: t.titleMedium?.copyWith(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w600,
+                      color: p.onAccentContainer)),
+              const SizedBox(height: 2),
+              Text(fmtGregorian(d, latin: latin),
+                  key: const Key('closed-gregorian'),
+                  // Not a caption: the second half of the date, at the size the
+                  // card's own foot line uses and in a colour that reads.
+                  style: t.bodySmall?.copyWith(
+                      fontSize: 12.5, color: p.inkSecondary)),
+            ],
+          ),
+        ),
+        if (widget.trailing != null) widget.trailing!,
+        _toggle(context),
+      ],
+    );
+  }
+
+  /// One chevron for the whole card: down when the month is folded away, up
+  /// when it is open. The two rows are one date, not two controls.
+  Widget _toggle(BuildContext context) {
+    final IqraPalette p = context.midad;
+    final bool open = !widget.collapsible || _open;
+    return Semantics(
+      button: true,
+      label: open ? Tr.t('إغلاق') : Tr.t('فتح'),
+      child: InkResponse(
+        key: const Key('toggle-calendar'),
+        onTap: () => setState(() => _open = !_open),
+        radius: 18,
+        child: Padding(
+          padding: const EdgeInsets.all(4),
+          child: Icon(
+            open ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+            size: 20,
+            color: p.inkTertiary,
+          ),
         ),
       ),
     );
