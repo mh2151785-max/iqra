@@ -38,18 +38,20 @@ class HomeDatePill extends StatelessWidget {
     final List<Color> sheen = dark
         ? <Color>[const Color(0x1FFFFFFF), const Color(0x0AFFFFFF)]
         : <Color>[const Color(0xB8FFFFFF), const Color(0x59FFFFFF)];
-    // Two edges, in the app's own two colours: the indigo of the prayer card
-    // for the rim, and the print's gold for the line inset from it. On dark the
-    // indigo is the light one, so the rim catches light instead of drawing a
-    // grey line; the gold is the night gold there.
-    final Color gold =
-        dark ? IqraPageColors.goldNight : IqraPageColors.goldLight;
-    final Color indigo = Theme.of(context).colorScheme.primary;
-    final Color outerRim = indigo.withValues(alpha: dark ? 0.62 : 0.55);
-    final Color innerRim = gold.withValues(alpha: dark ? 0.70 : 0.55);
-    final Color topLit = gold.withValues(alpha: dark ? 0.26 : 0.20);
+    // Two edges, from lavender, dark grey and blue only - the app's direction.
+    // Blue carries the rim; lavender carries the inner line; dark grey does the
+    // depth under the pill. On the dark screen the lavender is the light one, so
+    // it catches light there instead of drawing a grey line.
+    final ColorScheme cs = Theme.of(context).colorScheme;
+    final Color blue = cs.primary;
+    final Color lavender = dark
+        ? Color.alphaBlend(blue.withValues(alpha: 0.55), cs.primaryContainer)
+        : Color.alphaBlend(blue.withValues(alpha: 0.26), cs.primaryContainer);
+    final Color outerRim = blue.withValues(alpha: dark ? 0.62 : 0.58);
+    final Color innerRim = lavender.withValues(alpha: dark ? 0.85 : 0.95);
+    final Color topLit = lavender.withValues(alpha: dark ? 0.30 : 0.55);
     final Color shade =
-        dark ? const Color(0x66000000) : const Color(0x14000000);
+        dark ? const Color(0x70000000) : const Color(0x1F14172B);
     return Semantics(
       button: true,
       label: Tr.t('التقويم'),
