@@ -47,7 +47,11 @@ class AdhkarPage extends StatelessWidget {
   /// (morning, evening) take the rubric colour; the acts that belong to the
   /// prayer take the brand ink; sleep and duas take the two support colours.
   static const _look = <String, (IconData, int)>{
-    'morning_evening': (Icons.wb_twilight, 0),
+    // The book's one morning/evening chapter, drawn as two cards since
+    // 1 January 2027: the sun for the morning and the twilight for the
+    // evening, the same two marks the one card used to share.
+    'morning': (Icons.wb_sunny_outlined, 0),
+    'evening': (Icons.wb_twilight, 0),
     'prayer': (Icons.mosque_outlined, 1), // drawn as MihrabIcon below
     'daily': (Icons.event_note_outlined, 2),
     'sleep': (Icons.bedtime_outlined, 3),
@@ -170,8 +174,8 @@ class AdhkarCategoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (category.slug == 'morning_evening') {
-      return _MorningEveningPage(category: category);
+    if (category.slug == 'morning' || category.slug == 'evening') {
+      return _HalfOfDayPage(category: category);
     }
     final t = Theme.of(context).textTheme;
     final s = Settings.instance;
@@ -214,21 +218,32 @@ class AdhkarCategoryPage extends StatelessWidget {
   }
 }
 
-/// The book prints one chapter for morning and evening: 24 adhkar, eight with a
-/// morning wording, one with an evening wording, one that prints both, and the
-/// rest carrying no time marker at all. The corpus records that per entry, so
-/// the two halves are a filter over the chapter rather than a rewrite of it.
-class _MorningEveningPage extends StatefulWidget {
-  const _MorningEveningPage({required this.category});
+/// One half of the book's morning/evening chapter, drawn as its own card.
+///
+/// The book prints one chapter for both times of day: 24 adhkar, three with a
+/// morning wording only, one with an evening wording only, fourteen that print
+/// both, and six the publisher leaves without a time word. The corpus records
+/// that per entry, so each card is a filter over the same chapter rather than a
+/// rewrite of it: no row is copied, no text is reworded, and an entry that is
+/// shared is shown on both cards because it is shared in the book.
+///
+/// The owner asked on 1 January 2027 whether the two were separate; they were
+/// one card with a two-way switch, and he asked for them apart. The corpus is
+/// unchanged - one chapter, 24 rows - and `chapter_categories` joins chapter 27
+/// to both slugs.
+class _HalfOfDayPage extends StatefulWidget {
+  const _HalfOfDayPage({required this.category});
   final AdhkarCategory category;
   @override
-  State<_MorningEveningPage> createState() => _MorningEveningPageState();
+  State<_HalfOfDayPage> createState() => _HalfOfDayPageState();
 }
 
-class _MorningEveningPageState extends State<_MorningEveningPage> {
-  String _half = 'morning';
+class _HalfOfDayPageState extends State<_HalfOfDayPage> {
   AdhkarChapter? _chapter;
   bool _loading = true;
+
+  DhikrOccasion get _half => adhkarHalfOf(widget.category.slug) ??
+      DhikrOccasion.morning;
 
   @override
   void initState() {
@@ -269,32 +284,10 @@ class _MorningEveningPageState extends State<_MorningEveningPage> {
                     IqraSpace.s5,
                     IqraSpace.s2,
                   ),
-                  child: Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: IqraPill(stretch: true,
-                          label: Tr.t('الصباح'),
-                          selected: _half == 'morning',
-                          onTap: () => setState(() => _half = 'morning'),
-                        ),
-                      ),
-                      const SizedBox(width: IqraSpace.s3),
-                      Expanded(
-                        child: IqraPill(stretch: true,
-                          label: Tr.t('المساء'),
-                          selected: _half == 'evening',
-                          onTap: () => setState(() => _half = 'evening'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: IqraSpace.s5),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      _half == 'morning'
+                      _half == DhikrOccasion.morning
                           ? Tr.t('ما يُقرأ في الصباح. والذكر المشترك بين الصباح والمساء يظهر فيهما.')
                           : Tr.t('ما يُقرأ في المساء. والذكر المشترك بين الصباح والمساء يظهر فيهما.'),
                       style: t.bodySmall?.copyWith(color: p.inkTertiary),
@@ -304,17 +297,12 @@ class _MorningEveningPageState extends State<_MorningEveningPage> {
                 const SizedBox(height: IqraSpace.s2),
                 Expanded(
                   child: _DhikrList(
-                    // The key carries the half: switching sides rebuilds
-                    // the list from scratch rather than relying on
-                    // didUpdateWidget to notice, which is what left the
-                    // selector looking like it filtered and doing nothing.
-                    key: ValueKey<String>(_half),
+                    key: ValueKey<String>(widget.category.slug),
                     chapter: _chapter!,
-                    occasion: _half == 'morning'
-                        ? DhikrOccasion.morning
-                        : DhikrOccasion.evening,
-                    halfLabel: Tr.t(_half == 'morning' ? 'الصباح' : 'المساء'),
-                    evening: _half == 'evening',
+                    occasion: _half,
+                    halfLabel:
+                        Tr.t(_half == DhikrOccasion.morning ? 'الصباح' : 'المساء'),
+                    evening: _half == DhikrOccasion.evening,
                     totalInChapter: widget.category.itemCount,
                   ),
                 ),
@@ -323,6 +311,18 @@ class _MorningEveningPageState extends State<_MorningEveningPage> {
     );
   }
 }
+
+/// The half of the day a category stands for, or null for every other section.
+///
+/// The two halves are not separate chapters in the book, so the slug is what
+/// carries the difference: both categories point at chapter 27 and the occasion
+/// is what tells the list, the card's count and the progress which entries they
+/// are.
+DhikrOccasion? adhkarHalfOf(String slug) => switch (slug) {
+      'morning' => DhikrOccasion.morning,
+      'evening' => DhikrOccasion.evening,
+      _ => null,
+    };
 
 class AdhkarChapterPage extends StatelessWidget {
   const AdhkarChapterPage({super.key, required this.chapter});
@@ -1437,7 +1437,8 @@ class _CategoryCard extends StatelessWidget {
         ink = Theme.of(context).colorScheme.onPrimaryContainer;
     }
     return FutureBuilder<List<(int, int?)>>(
-      future: Content.instance.adhkarForCategory(category.slug),
+      future: Content.instance.adhkarForCategory(category.slug,
+          occasion: adhkarHalfOf(category.slug)),
       builder: (context, snap) {
         final items = snap.data;
         var done = 0;

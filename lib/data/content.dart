@@ -339,7 +339,7 @@ class Content {
   /// bundled files once, and a corrected database that ships later must reach
   /// an existing install too - without this stamp it never would, and the only
   /// fix would be a reinstall.
-  static const int contentVersion = 7;
+  static const int contentVersion = 8;
 
   /// True when the last [init] replaced the stored databases with the bundled
   /// ones because the stamp was older. Read by tests and diagnostics.
@@ -789,16 +789,28 @@ class Content {
 
   /// (id, repeat_count) for every dhikr in a category, so the hub can show
   /// "how many adhkar" and "how many done" without inventing numbers.
-  Future<List<(int, int?)>> adhkarForCategory(String slug) async {
+  ///
+  /// [occasion] narrows the answer to one half of the day. The morning and
+  /// evening cards are two views of one chapter in the corpus, so the count
+  /// under each of them has to be filtered by the same rule the list uses -
+  /// otherwise the card would say 24 over a list of 23.
+  Future<List<(int, int?)>> adhkarForCategory(String slug,
+      {DhikrOccasion? occasion}) async {
     if (_adhkar == null) return const [];
     final rows = await _adhkar!.rawQuery(
-      'SELECT a.id, a.repeat_count FROM adhkar a '
+      'SELECT a.id, a.repeat_count, a.occasion FROM adhkar a '
       'JOIN chapters c ON c.id = a.chapter_id '
       'JOIN chapter_categories cc ON cc.chapter_id = c.id '
       'WHERE cc.category_slug = ?',
       [slug],
     );
-    return rows.map((r) => (r['id'] as int, r['repeat_count'] as int?)).toList();
+    return rows
+        .where((r) =>
+            occasion == null ||
+            parseOccasions(r['occasion'] as String?, rule: occasionRule)
+                .contains(occasion))
+        .map((r) => (r['id'] as int, r['repeat_count'] as int?))
+        .toList();
   }
 
   /// The corpus's own attribution for the adhkar: the book, the author, the
