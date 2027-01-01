@@ -1325,3 +1325,15 @@ INSERT INTO "source_defects" VALUES(NULL,NULL,'broken_muqattaat','the author''s 
 CREATE INDEX idx_adhkar_chapter ON adhkar (chapter_id, position);
 --IQRA-STMT--
 CREATE INDEX idx_chapter_cat ON chapter_categories (category_slug, position);
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('waqf_notice','وقف لله تعالى');
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('waqf_notice_source','The approved edition''s own copyright page (1436H print, p. 2) permits printing and free distribution of the book on three conditions: no deletion, no addition, no change; free distribution only; and the outside cover must carry «وقف لله تعالى». The app shows that line at the head of the adhkar section of the sources page, and it is stored here rather than typed into the widget so the corpus and the screen cannot drift.');
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('edition_year','١٤٣٦هـ / ٢٠١٥م');
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('edition_isbn','978-603-01-8927-4');
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('source_page','https://islamhouse.com/ar/books/2522');
+--IQRA-STMT--
+INSERT INTO "meta" VALUES('licence_meta_added','The waqf notice, the edition''s year, its ISBN and the book''s IslamHouse page were added to this meta table on 1 January 2027, after the verification of 31 December found the app carried none of them. Nothing in the corpus text, its rows or its counts changed: this is provenance only, which is why dataset_version is unchanged.');

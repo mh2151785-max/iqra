@@ -813,6 +813,14 @@ class Content {
         .toList();
   }
 
+  /// One value from the adhkar corpus's own `meta` table.
+  ///
+  /// [meta] reads the Qur'an database; the adhkar provenance lives in its own
+  /// file, so the sources page needs this door to it. The waqf notice the
+  /// edition's terms require, the edition's year and ISBN, and the book's
+  /// IslamHouse page are read from here rather than typed into the screen.
+  Future<String?> adhkarMeta(String key) => _adhkarMetaValue(key);
+
   /// The corpus's own attribution for the adhkar: the book, the author, the
   /// publisher of the approved edition and the permission it is reused under.
   /// Read from the database rather than typed into the UI, so the screen cannot

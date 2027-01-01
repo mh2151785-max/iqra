@@ -919,6 +919,9 @@ class Tr {
         'The calendar is a page of its own now: the whole month, Egypt\'s holidays and occasions marked on it, the moon, the Gregorian span of the period, and one chevron to go back.',
     'تاريخ الرئيسية صار كبسولة زجاجية بحرفه العريض نفسه: تقرأه بلمحة، وإن لمسته فتح التقويم. لم يصغر حرف واحد ولم يتحرك شيء عن مكانه.':
         'The date on the home screen is a glass pill in the same bold type: you read it at a glance, and touching it opens the calendar. No letter got smaller and nothing moved from its place.',
+    'سنة النشر: {y}': 'Year of publication: {y}',
+    'ردمك: {i}': 'ISBN: {i}',
+    'لم يُفتح المتصفح. العنوان: {u}': 'The browser did not open. The address: {u}',
     'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. الاتجاه من الشمال هو {d}. استخدمه بوصلةً ثابتة.': 'This device has no direction sensor, or it was not allowed. The bearing from north is {d}. Use it as a fixed compass.',
     'اضبط البطارية ثم اضغط «أعِد الجدولة».': 'Fix the battery setting, then press «Reschedule».',
     'الصلاة على النبي {n}': 'Salawat {n}',

@@ -791,6 +791,10 @@ class SourcesPage extends StatefulWidget {
 
 class _SourcesPageState extends State<SourcesPage> {
   String? _tanzil;
+  /// The adhkar corpus's provenance, read once with the page: the waqf notice
+  /// the edition's terms require, the year, the ISBN, the book's page, and the
+  /// corpus's own attribution sentence.
+  Map<String, String?> _adhkar = const <String, String?>{};
   List<Map<String, Object?>> _tafsirSources = const [];
   bool _loading = true;
 
@@ -801,14 +805,30 @@ class _SourcesPageState extends State<SourcesPage> {
   }
 
   Future<void> _load() async {
+    // The verbatim notice the Qur'an database carries. It used to ask for a
+    // key called `tanzil_copyright`, which no database has, so the screen fell
+    // back to the app's own English sentence while the real copyright block
+    // sat unread in `text_notice_verbatim`. The block is shown as it stands,
+    // with its line breaks and its capitals: shortening it would be editing a
+    // notice whose own first line asks that it not be changed.
     final copyright =
+        await Content.instance.meta('text_notice_verbatim') ??
+        await Content.instance.meta('text_license') ??
         await Content.instance.meta('tanzil_copyright') ??
         await Content.instance.meta('copyright');
     final sources = await Content.instance.tafsirSources();
+    final adhkar = <String, String?>{
+      'waqf': await Content.instance.adhkarMeta('waqf_notice'),
+      'year': await Content.instance.adhkarMeta('edition_year'),
+      'isbn': await Content.instance.adhkarMeta('edition_isbn'),
+      'page': await Content.instance.adhkarMeta('source_page'),
+      'text': await Content.instance.adhkarAttribution(),
+    };
     if (mounted) {
       setState(() {
         _tanzil = copyright;
         _tafsirSources = sources;
+        _adhkar = adhkar;
         _loading = false;
       });
     }
@@ -1194,17 +1214,34 @@ class _SourcesPageState extends State<SourcesPage> {
                 ),
                 SectionHeader('الأذكار'),
                 IqraCard(
-                  child: FutureBuilder<String?>(
-                    future: Content.instance.adhkarAttribution(),
-                    builder: (BuildContext context, AsyncSnapshot<String?> snap) {
+                  child: Builder(
+                    builder: (BuildContext context) {
                       // The corpus's own attribution, verbatim: the book, the
                       // author, the publisher of the approved edition and the
                       // permission it is reused under. Nothing here is written
                       // by the app.
-                      final String? source = snap.data;
+                      final String? source = _adhkar['text'];
+                      final String? waqf = _adhkar['waqf'];
+                      final String? year = _adhkar['year'];
+                      final String? isbn = _adhkar['isbn'];
+                      final String? page = _adhkar['page'];
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: <Widget>[
+                          // The edition's own terms put this line on the cover,
+                          // and the app was carrying it nowhere. It is the
+                          // corpus's value, not a string typed here, and it
+                          // stands alone on its line as the cover sets it.
+                          if (waqf != null && waqf.trim().isNotEmpty) ...<Widget>[
+                            Text(
+                              waqf,
+                              style: t.bodyMedium?.copyWith(
+                                color: p.ink,
+                                height: 1.7,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                          ],
                           // The wording the register agreed: what the source
                           // is, what it says about the edition, the terms it
                           // is reused under, and an explicit refusal to claim
@@ -1220,6 +1257,57 @@ class _SourcesPageState extends State<SourcesPage> {
                                 '(IslamHouse)، وهي التي يسميها الموقع «الطبعة المعتمدة».'),
                             style: t.bodySmall?.copyWith(height: 1.7),
                           ),
+                          if (year != null && year.trim().isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              Tr.t('سنة النشر: {y}', <String, String>{'y': year}),
+                              style: t.bodySmall?.copyWith(height: 1.7),
+                            ),
+                          ],
+                          if (isbn != null && isbn.trim().isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 6),
+                            Text(
+                              // The number is an LTR run inside an RTL
+                              // paragraph: without the isolate the bidi
+                              // algorithm reverses its hyphen-separated
+                              // groups, and the ISBN printed itself backwards
+                              // (978-603-01-8927-4 as 4-8927-01-603-978).
+                              Tr.t('ردمك: {i}',
+                                  <String, String>{'i': ltrRun(isbn)}),
+                              style: t.bodySmall?.copyWith(height: 1.7),
+                            ),
+                          ],
+                          if (page != null && page.trim().isNotEmpty) ...<Widget>[
+                            const SizedBox(height: 6),
+                            // The book's own page, as a link: a printed address
+                            // is not a link, the same rule the Tanzil row keeps.
+                            Directionality(
+                              textDirection: TextDirection.ltr,
+                              child: InkWell(
+                                onTap: () async {
+                                  final bool ok = await openLink(page);
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          Tr.t('لم يُفتح المتصفح. العنوان: {u}',
+                                              <String, String>{'u': page}),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                },
+                                child: Text(
+                                  page,
+                                  textAlign: TextAlign.left,
+                                  style: t.bodySmall?.copyWith(
+                                    color: p.prayerNext,
+                                    decoration: TextDecoration.underline,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 6),
                           Text(
                             Tr.t('يُعاد استخدامه كما هو دون تغيير في المحتوى، مع الإشارة '
