@@ -83,10 +83,12 @@ void main() {
 
 
 
-  testWidgets('the fifth adhan and the salawat both play', (WidgetTester tester) async {
+  testWidgets('the fifth adhan and the salawat both play',
+      (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = FakeViewPadding.zero;
+    addTearDown(tester.view.reset);
     final List<MethodCall> calls = <MethodCall>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('app.iqra/notifications'),
@@ -111,30 +113,71 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 400)));
       await tester.pump(const Duration(milliseconds: 60));
     }
-    // ignore: avoid_print
-    print('PLAY_BUTTONS=${find.byIcon(Icons.play_circle_outline).evaluate().length}');
-    await tester.scrollUntilVisible(find.text('الأذان الخامس'), 200,
+
+    // 1. The fifth adhan. Its row is inside «صوت الأذان», which opens collapsed;
+    // the fifth recording is the owner's own file, so all five rows play.
+    await tester.scrollUntilVisible(find.text('صوت الأذان'), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 200));
-    final Finder fifthRow = find
-        .ancestor(of: find.text('الأذان الخامس'), matching: find.byType(Row))
-        .first;
-    final Finder play5 = find.descendant(
-        of: fifthRow, matching: find.byIcon(Icons.play_circle_outline));
-    await tester.tap(play5.first);
+    await tester.tap(find.text('صوت الأذان'));
+    await tester.pump(const Duration(milliseconds: 300));
+    final Finder adhanPlays = find.descendant(
+        of: find.byType(AdhanSoundsCard),
+        matching: find.byIcon(Icons.play_circle_outline));
+    // ignore: avoid_print
+    print('ADHAN_PLAY_BUTTONS=${adhanPlays.evaluate().length}');
+    expect(adhanPlays, findsNWidgets(5),
+        reason: 'all five recordings ship and every row plays');
+    await tester.tap(adhanPlays.last);
     await tester.pump(const Duration(milliseconds: 200));
     final Iterable<MethodCall> adhan =
         calls.where((MethodCall c) => c.method == 'previewAdhan');
     // ignore: avoid_print
     print('PREVIEW_ADHAN=${adhan.isEmpty ? 'NONE' : adhan.last.arguments}');
+    expect(adhan, isNotEmpty, reason: 'the fifth row reaches the platform');
+    // Stop it: a preview left running keeps a poll timer alive, and a pending
+    // timer fails the test for a reason that has nothing to do with the wiring.
+    final Finder adhanStops = find.descendant(
+        of: find.byType(AdhanSoundsCard),
+        matching: find.byIcon(Icons.stop_circle_outlined));
+    if (adhanStops.evaluate().isNotEmpty) {
+      await tester.tap(adhanStops.first);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
     calls.clear();
-    await tester.scrollUntilVisible(find.text('الصلاة على النبي'), 200,
+
+    // 2. The salawat. The card carries no player; its screen does.
+    // The way into the card is its own line, which is inside it and nowhere
+    // else: the section header carries the same title words as the card, and
+    // scrolling to a `.last` finder throws while nothing matches yet.
+    await tester.scrollUntilVisible(find.text('المواعيد والإعدادات'), 200,
         scrollable: find.byType(Scrollable).first);
     await tester.pump(const Duration(milliseconds: 200));
-    final Finder salawatPlay = find.byIcon(Icons.play_circle_outline).last;
-    await tester.tap(salawatPlay, warnIfMissed: false);
+    final Finder card = find
+        .ancestor(
+            of: find.text('المواعيد والإعدادات'),
+            matching: find.byType(IqraCard))
+        .first;
+    await tester.tap(card);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final Finder salawatPlay =
+        find.widgetWithText(OutlinedButton, 'اسمع الصوت');
+    // ignore: avoid_print
+    print('SALAWAT_PLAY_BUTTONS=${salawatPlay.evaluate().length}');
+    expect(salawatPlay, findsOneWidget);
+    await tester.tap(salawatPlay);
     await tester.pump(const Duration(milliseconds: 200));
     // ignore: avoid_print
     print('SALAWAT_CALLS=${calls.map((MethodCall c) => c.method).join(',')}');
+    expect(calls.where((MethodCall c) => c.method == 'previewSalawat'),
+        isNotEmpty,
+        reason: 'the salawat preview reaches the platform');
+    final Finder salawatStop =
+        find.widgetWithText(OutlinedButton, 'أوقف الصوت');
+    if (salawatStop.evaluate().isNotEmpty) {
+      await tester.tap(salawatStop);
+      await tester.pump(const Duration(milliseconds: 200));
+    }
   });
 }

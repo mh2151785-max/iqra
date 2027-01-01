@@ -88,6 +88,7 @@ void main() {
     tester.view.physicalSize = const Size(1170, 2532);
     tester.view.devicePixelRatio = 3.0;
     tester.view.padding = FakeViewPadding.zero;
+    addTearDown(tester.view.reset);
     final List<String> calls = <String>[];
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       const MethodChannel('app.iqra/notifications'),
@@ -112,38 +113,56 @@ void main() {
           () => Future<void>.delayed(const Duration(milliseconds: 400)));
       await tester.pump(const Duration(milliseconds: 60));
     }
-    final Finder header = find.text('الصلاة على النبي');
-    // ignore: avoid_print
-    print('SALAWAT_ROW_FOUND=${header.evaluate().isNotEmpty}');
-    for (int i = 0; i < 8 && find.text('الصلاة على النبي').evaluate().isEmpty; i++) {
-      await tester.fling(find.byType(ListView).first, const Offset(0, -600), 2000);
+    for (int i = 0;
+        i < 8 && find.text('الصلاة على النبي').evaluate().isEmpty;
+        i++) {
+      await tester.fling(
+          find.byType(ListView).first, const Offset(0, -600), 2000);
       await tester.pump(const Duration(milliseconds: 400));
     }
     await tester.pump(const Duration(milliseconds: 300));
+    // The section header and the card's own title carry the same words, so the
+    // card is found by its own door line instead: «المواعيد والإعدادات» is in
+    // the card and nowhere else.
+    final Finder card = find
+        .ancestor(
+            of: find.text('المواعيد والإعدادات'),
+            matching: find.byType(IqraCard))
+        .first;
     // ignore: avoid_print
-    print('AFTER_SCROLL_FOUND=${find.text('الصلاة على النبي').evaluate().isNotEmpty}');
-    final Finder card =
-        find.ancestor(of: header, matching: find.byType(IqraCard)).first;
-    final Finder play = find.descendant(
-        of: card, matching: find.byIcon(Icons.play_circle_outline));
+    print('CARD_PLAY_IN_CARD='
+        '${find.descendant(of: card, matching: find.byIcon(Icons.play_circle_outline)).evaluate().length}');
+    await tester.ensureVisible(card);
+    await tester.pump(const Duration(milliseconds: 200));
+    // The player is not on the card any more: it lives on the screen the card
+    // opens (a0b1e81, 29 December, "salawat player only in the card's settings").
+    await tester.tap(card);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    final Finder play =
+        find.widgetWithText(OutlinedButton, 'اسمع الصوت');
     // ignore: avoid_print
-    print('CARD_PLAY_BUTTONS=${play.evaluate().length}');
-    await tester.tap(play.first);
-    await tester.pump(const Duration(milliseconds: 50));
+    print('SETTINGS_PLAY_BUTTONS=${play.evaluate().length}');
+    expect(play, findsOneWidget, reason: 'the settings page carries the player');
+    await tester.tap(play);
+    await tester.pump(const Duration(milliseconds: 120));
+    final int previews =
+        calls.where((String c) => c == 'previewSalawat').length;
     // ignore: avoid_print
-    print('AFTER_TAP_1=${calls.join(",")}');
-    final Finder stop = find.descendant(
-        of: card, matching: find.byIcon(Icons.stop_circle_outlined));
+    print('AFTER_TAP_1 previews=$previews calls=${calls.join(",")}');
+    // While it plays the button is the stop, so a second tap cannot start it
+    // again - that is the double-start this case exists to rule out.
+    final Finder stop =
+        find.widgetWithText(OutlinedButton, 'أوقف الصوت');
     // ignore: avoid_print
     print('STOP_BUTTONS=${stop.evaluate().length}');
-    if (stop.evaluate().isNotEmpty) {
-      await tester.tap(stop.first);
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    expect(stop, findsOneWidget, reason: 'a playing preview shows the stop');
+    await tester.tap(stop);
+    await tester.pump(const Duration(milliseconds: 120));
+    final int stops = calls.where((String c) => c == 'stopAdhan').length;
     // ignore: avoid_print
-    print('AFTER_TAP_2=${calls.join(",")}');
-    // ignore: avoid_print
-    print('PREVIEWS=${calls.where((String c) => c == 'previewSalawat').length} '
-        'STOPS=${calls.where((String c) => c == 'stopAdhan').length}');
+    print('AFTER_TAP_2 previews=$previews stops=$stops calls=${calls.join(",")}');
+    expect(previews, 1, reason: 'one tap starts one preview, not two');
+    expect(stops, 1, reason: 'the stop reaches the platform');
   });
 }
