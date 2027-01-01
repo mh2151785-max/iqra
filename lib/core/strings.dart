@@ -392,6 +392,9 @@ class Tr {
     'الهيئة المصرية العامة للمساحة': 'Egyptian General Authority of Survey',
     'متابعة القراءة': 'Continue reading',
     'متابعة': 'Continue',
+    'سهم الرجوع في الدرس يشير إلى جهة القراءة: يمينًا في العربية ويسارًا في الإنجليزية، كان في الإنجليزية يشير إلى الأمام.': 'The lesson\'s back arrow points the way the language reads: right in Arabic, left in English. In English it pointed forward.',
+    'وسطر مدى الآيات في نطاق الحفظ يقول ما هو: «أرقام الآيات في هذه السورة من ١ إلى ٧» بدل أن يكرر ما في الحقلين.': 'The range line in the new-range dialog says what it is - the surah\'s verse numbers - instead of repeating the two fields.',
+
     'شاشة الحفظ صارت تقول أين أنت: كل نطاق في القائمة يحمل تحته الآية التي وصلت إليها، وموعد عودته، وما جاءت به آخر مرة - بلا أن تفتحه. وسهم على البطاقة يقول إنها تُفتح.': 'The memorisation screen now says where you are: every range in the list carries the ayah you reached, when it comes back, and how the last sitting went - without opening it. A chevron on the card says it opens.',
     'و«المستحق اليوم» إن لم يكن شيء مستحقًا صار سطرًا لا بطاقة، وشرح الحفظ صار رابطًا يُفتح عند الطلب بدل أن يجلس فوق عملك، واسم السورة واحد في القائمة وفي الاختيار (بلا حركات)، وعدد آيات السورة صار مدى الحقلين وخطأهما بدل سطر منفصل، وأي إدخال يُراجع أثناء الكتابة، وحالة المفتاح مشروحة في الحالين.': '«Due today» with nothing due is a line, not a card; the explanation is a link you open on request instead of a block above your work; a surah has one spelling in the list and in the picker; the surah\'s length is the fields\' own range and error instead of a separate line; the fields answer while you type; and the switch explains both of its states.',
     'وفي الدرس: سطر يقول إنه ست خطوات، وزر تلميح واحد يعدّ ما أعطاه، وتعليم الأخطاء صار اختياريًا والنتيجة تقول إنها من تعليمك أنت، وطريق إلى القائمة بلا تسجيل، وإعادة تقول ما تريده وتصحّح نفسها وتتيح محاولة أخرى قبل أن تسجّل.': 'In the lesson: a line that says it is six steps, one hint button that counts what it has given, marking made plainly optional with the result saying it comes from your marking, a way back to the list without recording, and a repeat that says what it wants, marks what it saw, and offers another attempt before recording.',
@@ -419,6 +422,7 @@ class Tr {
     'لم تبدأ مراجعته بعد': 'Not in the review yet',
     'ما أخطأت فيه - بحسب ما علّمته أنت، لا بحسب سماع': 'What you missed - by your own marking, not by listening',
     'من ١ إلى {n}': 'From 1 to {n}',
+    'أرقام الآيات في هذه السورة من ١ إلى {n}': 'This surah\'s verse numbers run from 1 to {n}',
     'يبقى «قيد الحفظ» حتى تحفظه، ولا يُسأل عنه': 'Stays «being memorised» until you hold it, and is not asked about',
 
     'الواجهة الإنجليزية صارت إنجليزية فعلًا. كان التطبيق يبدّل الكلمات ويترك لغة النظام كما هي على الهاتف، فكان الحقل الرقمي يعيد كتابة ما تكتبه بالأرقام العربية، وكانت شاشة الحفظ تقول «قيد الحفظ» و«محفوظ» بالعربية. صار للتطبيق لغة خاصة به تُعلن للنظام، والأرقام والقوائم والاختيارات كلها تتبعها.': 'The English interface is actually English now. The app was swapping its words and leaving the phone\'s language in place, so a number field rewrote what you typed in Arabic-Indic digits and the memorisation screen printed its section headers and its state chip in Arabic. The app now declares its own language to the system, and every number, list and picker follows it.',

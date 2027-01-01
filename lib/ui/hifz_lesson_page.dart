@@ -1146,7 +1146,13 @@ class _Frame extends StatelessWidget {
                 children: <Widget>[
                   IconButton(
                     onPressed: onBack,
-                    icon: const Icon(Icons.arrow_forward, size: 20),
+                    // Back points the way the language reads: right in Arabic,
+                    // left in English. A forward arrow on an English screen
+                    // says «onward», which is the opposite of what it does.
+                    icon: Icon(
+                      Tr.isEnglish ? Icons.arrow_back : Icons.arrow_forward,
+                      size: 20,
+                    ),
                     color: p.inkSecondary,
                     visualDensity: VisualDensity.compact,
                   ),

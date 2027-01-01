@@ -719,7 +719,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
               const SizedBox(height: IqraSpace.s2),
               Text(
                 _rangeProblem(s) ??
-                    Tr.t('من ١ إلى {n}', <String, String>{
+                    Tr.t('أرقام الآيات في هذه السورة من ١ إلى {n}', <String, String>{
                       'n': s.n(_surah.ayahCount),
                     }),
                 style: t.bodySmall?.copyWith(
