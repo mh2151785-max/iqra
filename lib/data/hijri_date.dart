@@ -33,6 +33,10 @@ const String _prefsKey = 'hijriAnchor';
 /// certain if a fetch told us the month was still running.
 const int _anchoredDays = 29;
 
+/// A calendar day with no clock in it: UTC midnight for a local date. Every
+/// day is exactly 24 hours, so day counts cannot be eaten by a clock change.
+DateTime _utcDay(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+
 const List<String> _months = <String>[
   'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة',
   'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة',
@@ -55,13 +59,14 @@ class HijriAnchor {
   final String source;
 
   /// The Gregorian day that was the first of the anchored Hijri month.
-  DateTime get monthStart => DateTime(fetchedOn.year, fetchedOn.month, fetchedOn.day)
-      .subtract(Duration(days: hDay - 1));
+  ///
+  /// Date arithmetic, not duration arithmetic. Egypt's clocks move twice a
+  /// year, so one local day is 23 or 25 hours long; a `Duration(days: n)`
+  /// subtraction on local time lands at 23:00 of the wrong day and every
+  /// offset measured from it is a day short. On UTC every day is 24 hours.
+  DateTime get monthStart => _utcDay(fetchedOn).subtract(Duration(days: hDay - 1));
 
-  int get daysSinceStart =>
-      DateTime(fetchedOn.year, fetchedOn.month, fetchedOn.day)
-          .difference(monthStart)
-          .inDays;
+  int get daysSinceStart => _utcDay(fetchedOn).difference(monthStart).inDays;
 
   Map<String, Object> toJson() => <String, Object>{
         'hy': hYear,
@@ -281,7 +286,7 @@ class HijriService extends ChangeNotifier {
     final DateTime d = DateTime(day.year, day.month, day.day);
     final HijriAnchor? a = anchor;
     if (a != null) {
-      final int offset = d.difference(a.monthStart).inDays;
+      final int offset = _utcDay(d).difference(a.monthStart).inDays;
       // An anchor vouches for days 1..29 of its month, and for day 30 when the
       // announcement itself was day 30 - that is the month Egypt made 30 days.
       final int covered = a.hDay > _anchoredDays ? a.hDay : _anchoredDays;
