@@ -508,23 +508,52 @@ class TypedRecallState extends State<TypedRecall> {
 /// One word as he left it: green when it is the mushaf's, amber when it is the
 /// right word the keyboard had to spell differently, blue when help put it
 /// there, red when it is not the word at all.
+/// What a word on the test screen is, as one value: the colour, the ink and the
+/// label under it all read from this and nothing else.
+///
+/// It used to read the fill from «is it a mistake» and the label from the
+/// verdict, so a word typed the way a keyboard writes it came out green with
+/// «التشكيل مختلف» under it - the two halves of one chip disagreeing, and the
+/// screen saying two things at once.
+enum _WordTone { exact, same, helped, mistake }
+
 class _LockedWord extends StatelessWidget {
   const _LockedWord({required this.mark, required this.helped});
 
   final WordMark mark;
   final bool helped;
 
+  _WordTone get _tone {
+    if (mark.verdict.isMistake) return _WordTone.mistake;
+    if (helped) return _WordTone.helped;
+    if (mark.verdict == WordVerdict.same) return _WordTone.same;
+    return _WordTone.exact;
+  }
+
   @override
   Widget build(BuildContext context) {
     final TextTheme t = Theme.of(context).textTheme;
     final IqraPalette p = context.midad;
-    final bool right = !mark.verdict.isMistake;
-    final Color ink = mark.verdict.isMistake
-        ? p.error
-        : (helped ? p.warning : p.success);
-    final Color fill = mark.verdict.isMistake
-        ? p.errorContainer
-        : (helped ? p.warningContainer : p.successContainer);
+    final _WordTone tone = _tone;
+    final bool right = tone != _WordTone.mistake;
+    final Color ink = switch (tone) {
+      _WordTone.mistake => p.error,
+      _WordTone.helped => p.warning,
+      _WordTone.same => p.warning,
+      _WordTone.exact => p.success,
+    };
+    final Color fill = switch (tone) {
+      _WordTone.mistake => p.errorContainer,
+      _WordTone.helped => p.warningContainer,
+      _WordTone.same => p.warningContainer,
+      _WordTone.exact => p.successContainer,
+    };
+    // The label is the same decision as the colour: one tone, one sentence.
+    final String? note = switch (tone) {
+      _WordTone.helped => Tr.t('مساعدة'),
+      _WordTone.same => Tr.t('التشكيل مختلف'),
+      _ => null,
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
@@ -560,20 +589,10 @@ class _LockedWord extends StatelessWidget {
               ),
             ),
           )
-        else if (helped)
+        else if (note != null)
           Padding(
             padding: const EdgeInsets.only(top: 2),
-            child: Text(Tr.t('مساعدة'),
-                style: t.labelSmall?.copyWith(color: p.warning)),
-          )
-        else if (mark.verdict == WordVerdict.same)
-          // Amber is the right word spelled the way a keyboard can spell it,
-          // and the screen says so in three words rather than leaving him to
-          // guess why it is not green.
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(Tr.t('التشكيل مختلف'),
-                style: t.labelSmall?.copyWith(color: p.warning)),
+            child: Text(note, style: t.labelSmall?.copyWith(color: ink)),
           ),
       ],
     );
