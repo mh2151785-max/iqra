@@ -19,6 +19,7 @@ import '../core/links.dart';
 import 'adhkar_page.dart';
 import 'khatma_page.dart';
 import 'entries.dart';
+import 'month_calendar.dart';
 import 'shell.dart';
 import 'home_ayah_card.dart';
 import 'quran_page.dart' show openReader;
@@ -150,27 +151,15 @@ class _HomePageState extends State<HomePage> with RouteAware {
                                 // lives on the date screen, where it can be read
                                 // in full.
                                 Padding(
-                                  // The date line sits a little lower than it
-                                  // did: three dp put it on the header's own
-                                  // top edge, and the owner asked for it moved
-                                  // down slightly (30 December).
+                                  // The date line became the month. He does not
+                                  // want a closed card he taps open: the
+                                  // calendar sits here, on the home screen,
+                                  // with today in it and any day a tap away.
+                                  // The line it replaces is still on the card's
+                                  // own header, and every date on it comes from
+                                  // HijriService.dateOf like the line did.
                                   padding: const EdgeInsets.only(top: 8),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      Text(
-                                        key: titleKey,
-                                        '${fmtHijriDate(hd, now, latin: latin)} | ${fmtGregorian(now, latin: latin)}',
-                                        // One step up from the caption size,
-                                        // not a jump: the owner asked for the
-                                        // Hijri/Gregorian line a little larger
-                                        // (30 December). Same family, same
-                                        // weight, same order and separator.
-                                        style: (t.bodySmall ?? const TextStyle()).copyWith(fontSize: 13),
-                                      ),
-                                    ],
-                                  ),
+                                  child: HomeMonthCard(now: () => now),
                                 ),
                               ],
                             );

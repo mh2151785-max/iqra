@@ -270,6 +270,11 @@ const _monthsAr = [
   'ديسمبر',
 ];
 
+/// يناير / January on its own: the calendar's header names the month without
+/// the day, so it cannot go through fmtDayMonth.
+String gregorianMonthName(int month) =>
+    Tr.isEnglish ? _monthsEn[month - 1] : _monthsAr[month - 1];
+
 /// الاثنين ٢٨ ديسمبر — the day and its month, without the year: a review date
 /// is never a year away, and the year is noise in a row that is about the week.
 String fmtWeekdayDayMonth(DateTime d, {bool latin = false}) =>

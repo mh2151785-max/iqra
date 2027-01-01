@@ -66,6 +66,7 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    'متوقع': 'Projected',
     // «ما الجديد» is part of the app, so it follows the interface language like
     // every other screen (owner, 30 December). The Arabic line is the key and
     // the English is written here; the page itself needs no branch.
@@ -488,6 +489,26 @@ class Tr {
     'تم': 'Done',
     'رجوع': 'Back',
     'التالي': 'Next',
+    'إلى': 'to',
+    'هـ': 'AH',
+    // The weekday initials above the month grid. Arabic uses the letter the day
+    // starts with; English takes the usual one-letter column heads.
+    'ح': 'S',
+    'ن': 'M',
+    'ث': 'T',
+    'ر': 'W',
+    'خ': 'T',
+    'ج': 'F',
+    'س': 'S',
+    // The Islamic holidays the card names. The names are the app's, not the
+    // user's data, so they follow the interface language.
+    'أول رمضان': 'First of Ramadan',
+    'عيد الفطر': 'Eid al-Fitr',
+    'يوم عرفة': 'Day of Arafah',
+    'عيد الأضحى': 'Eid al-Adha',
+    'رأس السنة الهجرية': 'Hijri new year',
+    'عاشوراء': 'Ashura',
+    'المولد النبوي': 'The Prophet\'s birthday',
     'السابق': 'Previous',
     'إغلاق': 'Close',
     'فتح': 'Open',

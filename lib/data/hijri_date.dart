@@ -44,6 +44,10 @@ const List<String> _months = <String>[
   'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة',
 ];
 
+/// The name of a hijri month, 1-based. One list, so the card and the date line
+/// can never disagree about what month it is.
+String hijriMonthName(int month) => _months[month - 1];
+
 class HijriAnchor {
   const HijriAnchor({
     required this.hYear,
