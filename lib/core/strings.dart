@@ -454,6 +454,8 @@ class Tr {
     'المراجعة غدًا، ثم بعد {list} يومًا': 'Review tomorrow, then after {list} days',
     'المس الكلمة التي أخطأت فيها': 'Tap the word you got wrong',
     'انتهيت من التكرار': 'I have finished repeating',
+    'التلاوة تحتاج اتصالًا بالإنترنت، والنص يعمل بدونه.':
+        'The recitation needs the internet; the text works without it.',
     'مش متأكد': 'Not sure',
     'سماعها هنا يُحسب مساعدة، لا خطأ':
         'Hearing it counts as help, not a mistake',

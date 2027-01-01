@@ -30,6 +30,7 @@ import '../core/haptics.dart';
 import '../core/format.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
+import '../data/audio.dart';
 import '../data/content.dart';
 import '../data/hifz_grade.dart';
 import '../data/hifz_lesson.dart';
@@ -126,6 +127,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   bool _testDone = false;
   int _listens = 0;
   int _hintTaps = 0;
+  bool _audioFailed = false;
 
   /// The words he told us were not mistakes, so the result can take them off
   /// the marks and the repeat.
@@ -146,6 +148,8 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   @override
   void dispose() {
     _pace?.cancel();
+    // The lesson does not leave the recitation playing behind it.
+    AudioService.instance.player.pause();
     super.dispose();
   }
 
@@ -253,10 +257,55 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
 
   // ---- the loop
 
-  /// Plays the ayah, once or [_passes] times. It starts only when he presses
-  /// play: the lesson opens silent, and the switch at the top of the lesson is
-  /// the one thing that decides whether there is any sound at all.
-  void _startPacing({int? passes}) {
+  /// The ayah's window in the recitation, in milliseconds, from the timing map
+  /// that ships with the app. Null when there is no map for this reciter.
+  int? _ayahMs() {
+    final List<AyahTiming>? t = AudioService.instance.timings;
+    if (t == null) return null;
+    final int ayah = _working ?? widget.fromAyah;
+    for (final AyahTiming e in t) {
+      if (e.ayah == ayah && e.endMs > e.startMs) return e.endMs - e.startMs;
+    }
+    return null;
+  }
+
+  /// Loads the surah's recitation and puts the player on this ayah. The app
+  /// already plays recitation in the mushaf, so this uses the same player and
+  /// the same per-ayah timings rather than inventing any: the lesson seeks to
+  /// the ayah's own window and plays it.
+  Future<bool> _loadRecitation() async {
+    final AudioService a = AudioService.instance;
+    final int ayah = _working ?? widget.fromAyah;
+    final Recitation? rec = RecitationCatalogue.instance
+            .byCode(Settings.instance.reciterCode) ??
+        (RecitationCatalogue.instance.all.isEmpty
+            ? null
+            : RecitationCatalogue.instance.all.first);
+    if (rec == null) return false;
+    if (a.surah == widget.surah && a.recitation?.code == rec.code) {
+      await a.seekToAyah(ayah);
+    } else {
+      final List<Ayah> ayahs = await Content.instance.ayahsOfSurah(widget.surah);
+      if (ayahs.isEmpty) return false;
+      await a.play(
+        rec: rec,
+        surahNo: widget.surah,
+        name: surahNameFor(widget.surah),
+        ayahCount: ayahs.length,
+        startAyah: ayah,
+      );
+      Settings.instance.reciterCode = rec.code;
+    }
+    if (a.error != null) return false;
+    if (a.timings == null || a.timings!.isEmpty) return false;
+    await a.seekToAyah(ayah);
+    return true;
+  }
+
+  /// Plays the ayah, once or as many times as the loop is set to. It starts
+  /// only when he presses play: the lesson opens silent, and the switch at the
+  /// top of it is the one thing that decides whether there is any sound.
+  Future<void> _startPacing({int? passes}) async {
     _pace?.cancel();
     _passes = passes;
     if (!_audioOn) {
@@ -269,54 +318,69 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     setState(() {
       _playing = true;
       _inGap = false;
-      if (_lit < 0) {
-        _lit = 0;
-        _round = 1;
-      }
+      _audioFailed = false;
     });
-    _tickPace();
+    final bool ok = await _loadRecitation();
+    if (!mounted) return;
+    if (!ok) {
+      setState(() {
+        _playing = false;
+        _audioFailed = true;
+      });
+      return;
+    }
+    await AudioService.instance.setSpeed(_speed);
+    if (!mounted) return;
+    _pass();
   }
 
-  /// One step of the loop, chained rather than periodic: a word, then the next
-  /// word, and after the last one a pause as long as the pass took plus about
-  /// a second, so he can say it himself before it comes again.
-  void _tickPace() {
-    final HifzLesson? l = _lesson;
-    if (l == null || !_playing) return;
-    final bool gap = _inGap;
-    final int ms = gap
-        ? (l.gapMs / _speed).round()
-        : (HifzLesson.paceMs / _speed).round();
-    _pace = Timer(Duration(milliseconds: ms), () {
+  /// One pass of the ayah, then the pause, then the next one.
+  void _pass() {
+    final AudioService a = AudioService.instance;
+    final int len = _ayahMs() ?? 6000;
+    a.player.play();
+    _pace = Timer(Duration(milliseconds: (len / _speed).round()), () {
       if (!mounted || !_playing) return;
-      setState(() {
-        if (gap) {
+      a.player.pause();
+      if (_round >= (_passes ?? _repeats)) {
+        setState(() {
+          _playing = false;
           _inGap = false;
+          _passes = null;
+        });
+        return;
+      }
+      setState(() => _inGap = true);
+      // The pause: the ayah's own length, plus about a second, so there is
+      // time to say it himself before it comes again.
+      _pace = Timer(
+          Duration(milliseconds: ((len + 1000) / _speed).round()), () {
+        if (!mounted || !_playing) return;
+        setState(() {
           _round++;
-          _lit = 0;
-        } else {
-          _lit++;
-          if (_lit >= l.words.length) {
-            _lit = -1;
-            if (_round >= (_passes ?? _repeats)) {
+          _inGap = false;
+        });
+        _loadRecitation().then((bool ok) {
+          if (!mounted || !_playing) return;
+          if (ok) {
+            _pass();
+          } else {
+            setState(() {
               _playing = false;
-              _passes = null;
-            } else {
-              _inGap = true;
-            }
+              _audioFailed = true;
+            });
           }
-        }
+        });
       });
-      if (_playing) _tickPace();
     });
   }
 
   void _stopPacing() {
     _pace?.cancel();
+    AudioService.instance.player.pause();
     setState(() {
       _playing = false;
       _inGap = false;
-      _lit = -1;
       _passes = null;
     });
   }
@@ -342,11 +406,8 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     _pulse(LessonTap.touch);
     final double next = (v.clamp(kSpeedMin, kSpeedMax) * 100).round() / 100;
     setState(() => _speed = next);
-    if (_playing) {
-      _pace?.cancel();
-      _tickPace();
-    }
     await Settings.instance.setHifzSpeed(next);
+    if (_playing) await AudioService.instance.setSpeed(next);
   }
 
   /// «اسمع» on the recall and the test: one pass of the ayah, and it is written
@@ -588,7 +649,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                       )
                     : _AyahText(
                         words: l.words,
-                        lit: _lit,
+                        lit: -1,
                         marked: const <int>{},
                       ),
               ),
@@ -711,6 +772,14 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
               ],
             ),
           ),
+          if (_audioFailed) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              Tr.t('التلاوة تحتاج اتصالًا بالإنترنت، والنص يعمل بدونه.'),
+              textAlign: TextAlign.center,
+              style: t.bodySmall?.copyWith(color: p.warning),
+            ),
+          ],
           const SizedBox(height: 10),
           Row(
             children: <Widget>[
@@ -922,7 +991,6 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       title: Tr.t('اختبر نفسك'),
       step: 3,
       onBack: () => _go(2),
-      top: _audioRow(context),
       // One way on, and it says what it does. The test screen carries no score
       // and no percentage: the number belongs on the result, where the ayah it
       // came from is on the same page.
@@ -1160,14 +1228,27 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     final List<int> weak = _weakPositions(l).toList()..sort();
     String? decoy;
     final int ayah = _working ?? widget.fromAyah;
-    // The look-alike: the ayah after this one, when it has a word this ayah
-    // does not.
-    final Ayah? next = await Content.instance.ayahAt(widget.surah, ayah + 1);
-    if (next != null) {
+    // The look-alike: the ayah of this surah that shares the most words with
+    // this one, out of the text we already ship. No similarity search beyond
+    // that, and no network: the words are the measure.
+    final List<Ayah> all = await Content.instance.ayahsOfSurah(widget.surah);
+    Ayah? best;
+    double bestScore = 0;
+    for (final Ayah other in all) {
+      if (other.ayah == ayah) continue;
+      final double score = ayahOverlap(l.words, lessonWords(other.text));
+      if (score > bestScore) {
+        bestScore = score;
+        best = other;
+      }
+    }
+    // A pair that shares almost nothing is not a look-alike, and a word from it
+    // would be a word from anywhere.
+    if (best != null && bestScore >= 0.2) {
       final Set<String> mine = <String>{
         for (final String w in l.words) normaliseWord(w),
       };
-      for (final String w in lessonWords(next.text)) {
+      for (final String w in lessonWords(best.text)) {
         if (!mine.contains(normaliseWord(w))) {
           decoy = w;
           break;

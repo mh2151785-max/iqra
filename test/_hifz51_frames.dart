@@ -146,12 +146,12 @@ void main() {
         for (final String w in words) stripDiacritics(w),
       ];
 
-      // 3. mid-way: two words locked exactly, one locked as the keyboard
-      //    writes it, and the next word half typed
-      await typeWord(words[0]);
-      await typeWord(words[1]);
-      await typeWord(plain[2]);
-      await tester.enterText(find.byType(TextField), plain[3].substring(0, 2));
+      // 3. mid-way: the opening is given, then two words locked exactly, one
+      //    locked as the keyboard writes it, and the next word half typed
+      await typeWord(words[2]);
+      await typeWord(words[3]);
+      await typeWord(plain[4]);
+      await tester.enterText(find.byType(TextField), plain[5].substring(0, 2));
       await settle();
       await shot('3-test-mid');
 
@@ -161,7 +161,7 @@ void main() {
 
       // the second try misses as well, so the word is revealed and marked
       await typeWord('كذا');
-      for (int i = 4; i < words.length; i++) {
+      for (int i = 6; i < words.length; i++) {
         await typeWord(words[i]);
       }
       await tapText(Tr.t('إلى النتيجة'));

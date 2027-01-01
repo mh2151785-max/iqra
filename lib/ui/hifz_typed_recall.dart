@@ -31,6 +31,7 @@ class TypedRecall extends StatefulWidget {
     required this.expected,
     required this.ayahNumber,
     required this.onListen,
+    this.given = 2,
     required this.onGrade,
     required this.onHelp,
     this.onTick,
@@ -40,6 +41,11 @@ class TypedRecall extends StatefulWidget {
   final List<String> expected;
 
   final int ayahNumber;
+
+  /// The opening the screen gives him as its standing hint. They are already in
+  /// the ayah on the screen, so they are already written: asking him to type
+  /// them again is a trick, not a hint.
+  final int given;
 
   /// «اسمع»: plays the ayah and records help used - never a mistake.
   final VoidCallback onListen;
@@ -65,8 +71,8 @@ class TypedRecallState extends State<TypedRecall> {
   final List<WordMark> _marks = <WordMark>[];
   final Set<int> _helped = <int>{};
 
-  /// The word he is on, 0-based.
-  int _at = 0;
+  /// The word he is on, 0-based. The opening is behind him from the start.
+  late int _at = widget.given.clamp(0, widget.expected.length);
 
   /// A miss already happened on this word, so the next one reveals it.
   bool _second = false;
@@ -81,12 +87,28 @@ class TypedRecallState extends State<TypedRecall> {
 
   bool get done => _done;
 
+  /// How many words the screen gave him before he typed anything.
+  int get givenWords => _at0;
+
+  int get _at0 => widget.given.clamp(0, _want.length);
+
   List<String> get _want => widget.expected;
 
   /// The grade as it stands: the words decided, and the rest as missing once he
   /// has reached the end.
   AyahGrade get grade {
-    final List<WordMark> marks = <WordMark>[..._marks];
+    final List<WordMark> marks = <WordMark>[
+      // The opening was given, so it is on the screen and it is right; it is
+      // also help he did not have to ask for, and the result says so.
+      for (int i = 0; i < _at0 && i < _want.length; i++)
+        WordMark(
+          index: i,
+          expected: _want[i],
+          typed: '',
+          verdict: WordVerdict.exact,
+        ),
+      ..._marks,
+    ];
     if (_done) {
       for (int i = _at; i < _want.length; i++) {
         marks.add(WordMark(
@@ -105,7 +127,7 @@ class TypedRecallState extends State<TypedRecall> {
         wrong++;
       } else {
         right++;
-        if (_helped.contains(m.index)) helped++;
+        if (_helped.contains(m.index) || m.index < _at0) helped++;
       }
     }
     return AyahGrade(
@@ -260,7 +282,7 @@ class TypedRecallState extends State<TypedRecall> {
     final TextTheme t = Theme.of(context).textTheme;
     final IqraPalette p = context.midad;
     final bool dark = Theme.of(context).brightness == Brightness.dark;
-    final int shown = _hintLevel == 0 ? 2 : (_hintLevel == 1 ? 3 : 4);
+    final int shown = _at0 + _hintLevel;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -302,10 +324,12 @@ class TypedRecallState extends State<TypedRecall> {
         Expanded(
           child: IqraCard(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
-            child: Column(
+            child: Center(
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
+                Flexible(
                   child: SingleChildScrollView(
                     child: Wrap(
                       spacing: 8,
@@ -313,6 +337,19 @@ class TypedRecallState extends State<TypedRecall> {
                       alignment: WrapAlignment.center,
                       textDirection: TextDirection.rtl,
                       children: <Widget>[
+                        // The opening he was given, already in the ayah: it is
+                        // on the screen from the first moment, and it is marked
+                        // as given rather than as work he did.
+                        for (int i = 0; i < _at0; i++)
+                          _LockedWord(
+                            mark: WordMark(
+                              index: i,
+                              expected: _want[i],
+                              typed: '',
+                              verdict: WordVerdict.exact,
+                            ),
+                            helped: true,
+                          ),
                         for (final WordMark m in _marks)
                           _LockedWord(mark: m, helped: _helped.contains(m.index)),
                         if (!_done)
@@ -408,6 +445,7 @@ class TypedRecallState extends State<TypedRecall> {
                     onSubmitted: _judge,
                   ),
               ],
+            ),
             ),
           ),
         ),
