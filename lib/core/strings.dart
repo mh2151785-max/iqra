@@ -909,6 +909,16 @@ class Tr {
         'And a fault on the qibla screen worth naming: the mark pointed one way while the number said another. The number was right and the mark was wrong, and it is fixed. They now say the same thing: at 90 degrees the mark is a quarter turn away, and on the qibla it sits directly under the pointer.',
     'بطاقة الأذكار في الرئيسية صار شعارها المسبحة، نفس شعار التبويب الذي تفتحه، بدل علامتي التنصيص.':
         'The adhkar card on the home screen now wears the prayer beads - the same mark as the tab it opens - instead of quotation signs.',
+    'التقويم الهجري صار تقويم مصر. التطبيق كان يحسب الشهر بجدول أم القرى، وهو يخالف ما أُعلن في مصر: يوم ١٢ سبتمبر ٢٠٢٦ كان في مصر ٣٠ ربيع الأول، وكان التطبيق يقول ١ ربيع الآخر. صار الجدول المصري مضمَّنًا في التطبيق، والرئيسية والتقويم والمناسبات كلها تقرأ منه.':
+        'The Hijri calendar is Egypt\'s calendar now. The app counted months by the Umm al-Qura table, which disagrees with what Egypt announced: 12 September 2026 was 30 Rabi al-Awwal in Egypt while the app said 1 Rabi al-Thani. The Egyptian table ships inside the app, and the home screen, the calendar and the holiday marks all read it.',
+    'خطأ في العدّ: عدد الأيام الباقية كان ينقص يومًا كاملًا في يوم تغيير التوقيت الصيفي، لأن الفرق كان يُحسب بالساعات ثم يُقطع. صار يُحسب بالأيام.':
+        'A counting fault: the days remaining dropped by a whole day on the day the clocks change, because the difference was counted in hours and then cut. It is counted in days now.',
+    'وخطأ ثانٍ في التقويم: الشهر الذي أُعلن ثلاثين يومًا كان يقفز يومًا عند آخره، فيغيب يوم من الشهر. صار يعدّ الثلاثين كما أُعلنت.':
+        'And a second calendar fault: a month announced as thirty days skipped a day at its end, so one day of it went missing. It counts the thirty as announced now.',
+    'شاشة التقويم صارت صفحة كاملة: الشهر كله، وأعياد مصر ومناسباتها معلَّمة عليه، والقمر، والمدى الميلادي للمدة، وسهم واحد للرجوع.':
+        'The calendar is a page of its own now: the whole month, Egypt\'s holidays and occasions marked on it, the moon, the Gregorian span of the period, and one chevron to go back.',
+    'تاريخ الرئيسية صار كبسولة زجاجية بحرفه العريض نفسه: تقرأه بلمحة، وإن لمسته فتح التقويم. لم يصغر حرف واحد ولم يتحرك شيء عن مكانه.':
+        'The date on the home screen is a glass pill in the same bold type: you read it at a glance, and touching it opens the calendar. No letter got smaller and nothing moved from its place.',
     'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. الاتجاه من الشمال هو {d}. استخدمه بوصلةً ثابتة.': 'This device has no direction sensor, or it was not allowed. The bearing from north is {d}. Use it as a fixed compass.',
     'اضبط البطارية ثم اضغط «أعِد الجدولة».': 'Fix the battery setting, then press «Reschedule».',
     'الصلاة على النبي {n}': 'Salawat {n}',
