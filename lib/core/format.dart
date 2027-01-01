@@ -216,29 +216,14 @@ String fmtTimeZoned(DateTime t, {bool latin = false, bool entry = true}) {
 /// الخميس ١٦ رجب ١٤٤٨ هـ — from the date the service resolved, so an
 /// announced date and a calculated one both print through here.
 String fmtHijriDate(HijriDate d, DateTime gregorian, {bool latin = false}) {
-  if (Tr.isEnglish) {
-    return '${weekdayAr(gregorian)} ${ar('${d.day}', latin: latin)} '
-        '${_hijriMonthsEn[d.month - 1]} ${ar('${d.year}', latin: latin)} AH';
-  }
+  // The month comes from the one table in hijri_date.dart, which answers in the
+  // app's language: this function used to hold the English twelve itself while
+  // the calendar page read the Arabic twelve, so the same app named the same
+  // month two ways on two screens.
   return '${weekdayAr(gregorian)} ${ar('${d.day}', latin: latin)} '
-      '${d.monthName} ${ar('${d.year}', latin: latin)} هـ';
+      '${d.monthName} ${ar('${d.year}', latin: latin)} '
+      '${Tr.t('هـ')}';
 }
-
-/// The Hijri months in English, in the order the record numbers them.
-const List<String> _hijriMonthsEn = <String>[
-  'Muharram',
-  'Safar',
-  'Rabi al-Awwal',
-  'Rabi al-Thani',
-  'Jumada al-Ula',
-  'Jumada al-Akhirah',
-  'Rajab',
-  "Sha'ban",
-  'Ramadan',
-  'Shawwal',
-  "Dhu al-Qa'dah",
-  'Dhu al-Hijjah',
-];
 
 const List<String> _monthsEn = <String>[
   'January',

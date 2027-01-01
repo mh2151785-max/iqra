@@ -925,6 +925,10 @@ class Tr {
         'On the sources and licences page: «وقف لله تعالى», as the book requires on its cover, the year of publication, the ISBN, and the link to the book\'s page on IslamHouse.',
     'ونص ترخيص المصحف من تنزيل صار يظهر كاملًا كما هو، لا ملخّصًا ولا مترجمًا.':
         'The Qur\'an text licence from Tanzil is shown in full now, as it stands, neither summarised nor translated.',
+    'أسماء الشهور الهجرية صارت تتبع لغة التطبيق في صفحة التقويم: كانت الصفحة تعرض الاسم العربي وحده فيقول «رجب» داخل واجهة إنجليزية، وصارت تقول Rajab كما تقولها بطاقة الرئيسية.':
+        'The hijri month names follow the app\'s language on the calendar page: the page showed the Arabic name alone, so it read «رجب» inside an English interface. It now says Rajab, as the home card already did.',
+    'والاسم يأتي من جدول واحد بلغتين، فلا يقول التقويم اسمًا وتقول البطاقة اسمًا آخر، ويُختبر الاثنا عشر شهرًا في اللغتين.':
+        'The name comes from one table in two languages, so the calendar and the home card can never name the same month differently, and all twelve are tested in both.',
     'سنة النشر: {y}': 'Year of publication: {y}',
     'ردمك: {i}': 'ISBN: {i}',
     'لم يُفتح المتصفح. العنوان: {u}': 'The browser did not open. The address: {u}',

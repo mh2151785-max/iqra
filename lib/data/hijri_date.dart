@@ -24,6 +24,8 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/strings.dart';
+
 import 'hijri_table.dart';
 
 const String kHijriSource = 'dar-alifta';
@@ -39,14 +41,35 @@ const int _anchoredDays = 29;
 /// day is exactly 24 hours, so day counts cannot be eaten by a clock change.
 DateTime _utcDay(DateTime d) => DateTime.utc(d.year, d.month, d.day);
 
-const List<String> _months = <String>[
+const List<String> _monthsAr = <String>[
   'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة',
   'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة',
 ];
 
-/// The name of a hijri month, 1-based. One list, so the card and the date line
-/// can never disagree about what month it is.
-String hijriMonthName(int month) => _months[month - 1];
+const List<String> _monthsEn = <String>[
+  'Muharram',
+  'Safar',
+  'Rabi al-Awwal',
+  'Rabi al-Thani',
+  'Jumada al-Ula',
+  'Jumada al-Akhirah',
+  'Rajab',
+  "Sha'ban",
+  'Ramadan',
+  'Shawwal',
+  "Dhu al-Qa'dah",
+  'Dhu al-Hijjah',
+];
+
+/// The name of a hijri month in the app's language, 1-based.
+///
+/// One table with two columns, and one function over it, so the card, the date
+/// line, the calendar's header and its foot line can never disagree about what
+/// month it is - in either language. The English twelve used to live in the
+/// formatter and the Arabic twelve here, so the home card read «Rajab» while
+/// the calendar page two taps away read «رجب» in the same English app.
+String hijriMonthName(int month) =>
+    Tr.isEnglish ? _monthsEn[month - 1] : _monthsAr[month - 1];
 
 class HijriAnchor {
   const HijriAnchor({
@@ -123,7 +146,7 @@ class HijriDate {
   /// from an announced one, which is the only reason the field exists.
   final HijriStatus status;
 
-  String get monthName => _months[month - 1];
+  String get monthName => hijriMonthName(month);
 }
 
 /// What the app knows about the authority's announcement, kept separate from
@@ -267,8 +290,11 @@ class HijriService extends ChangeNotifier {
     text = _toLatinDigits(text);
     int? month;
     int monthIndex = -1;
-    for (int i = 0; i < _months.length; i++) {
-      final int at = text.indexOf(_months[i]);
+    // The source answers in Arabic whatever language the app is in, so the
+    // parser reads the Arabic names: this is what the API said, not what the
+    // screen shows.
+    for (int i = 0; i < _monthsAr.length; i++) {
+      final int at = text.indexOf(_monthsAr[i]);
       if (at >= 0 && (monthIndex < 0 || at < monthIndex)) {
         month = i + 1;
         monthIndex = at;

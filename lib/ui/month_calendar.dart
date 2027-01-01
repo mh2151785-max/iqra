@@ -119,8 +119,6 @@ List<MonthRun> holidayRuns(List<CalendarDay> days) {
   return null;
 }
 
-String _hijriMonthName(int m) => hijriMonthName(m);
-
 /// A number in the language's digits. A named helper, so no string literal is
 /// built inside another one's interpolation.
 String _n(int v) => ar('$v');
@@ -137,7 +135,7 @@ String footLineFor(List<CalendarDay> days, DateTime today, DateTime? chosen) {
     final CalendarDay c = calendarDayOf(chosen);
     final String hol = c.holiday == null ? '' : ' · ${Tr.t(c.holiday!)}';
     return '${weekdayAr(chosen)} ${fmtGregorian(chosen)} · '
-        '${_n(c.hDay)} ${_hijriMonthName(c.hMonth)} ${_n(c.hYear)} '
+        '${_n(c.hDay)} ${hijriMonthName(c.hMonth)} ${_n(c.hYear)} '
         '${Tr.t('هـ')}$hol';
   }
   final List<MonthRun> runs = holidayRuns(days);
@@ -252,7 +250,7 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
     }
     final DateTime first = days.first.greg;
     final CalendarDay firstDay = days.first;
-    final String hijriTitle = '${_hijriMonthName(firstDay.hMonth)} '
+    final String hijriTitle = '${hijriMonthName(firstDay.hMonth)} '
         '${_n(firstDay.hYear)} ${Tr.t('هـ')}';
     // A hijri month does not line up with a Gregorian one, so a single
     // Gregorian month under it reads as a mistake: Rajab 1448 is 10 December
@@ -270,7 +268,7 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
         : (_hijri ? hijriTitle : gregTitle);
     final String subtitle = widget.weekOnly
         ? '${_n(firstDay.hDay)} ${Tr.t('إلى')} ${_n(days.last.hDay)} '
-            '${_hijriMonthName(firstDay.hMonth)}'
+            '${hijriMonthName(firstDay.hMonth)}'
         : (_hijri ? gregTitle : hijriTitle);
     final double ts =
         (MediaQuery.textScalerOf(context).scale(46) / 46).clamp(1.0, 1.35);
