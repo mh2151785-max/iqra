@@ -58,14 +58,14 @@ class _BackupPageState extends State<BackupPage> {
     String unit;
     if (bytes < 1024) {
       num = ar('$bytes', latin: latin);
-      unit = 'بايت';
+      unit = Tr.t('بايت');
     } else if (bytes < 1024 * 1024) {
       num = ar('${bytes ~/ 1024}', latin: latin);
-      unit = 'ك.ب';
+      unit = Tr.t('ك.ب');
     } else {
       // The one decimal formatter, not a hand-rolled separator swap.
       num = fmtDecimal(bytes / (1024 * 1024), latin: latin);
-      unit = 'م.ب';
+      unit = Tr.t('م.ب');
     }
     final String shown = num;
     // The unit is an Arabic word, so it stays in the right-to-left flow: the
@@ -87,12 +87,12 @@ class _BackupPageState extends State<BackupPage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('أُنشئت نسخة احتياطية.')));
+          .showSnackBar(SnackBar(content: Text(Tr.t('أُنشئت نسخة احتياطية.'))));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('تعذّر إنشاء النسخة. تحقّق من مساحة التخزين.'),
+        SnackBar(
+          content: Text(Tr.t('تعذّر إنشاء النسخة. تحقّق من مساحة التخزين.')),
         ),
       );
     } finally {
@@ -113,11 +113,11 @@ class _BackupPageState extends State<BackupPage> {
         actions: <Widget>[
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(Tr.t('إلغاء')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('استعادة'),
+            child: Text(Tr.t('استعادة')),
           ),
         ],
       ),
@@ -130,7 +130,7 @@ class _BackupPageState extends State<BackupPage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('استُعيدت البيانات.')));
+          .showSnackBar(SnackBar(content: Text(Tr.t('استُعيدت البيانات.'))));
     } on BackupException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -138,7 +138,7 @@ class _BackupPageState extends State<BackupPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('تعذّرت الاستعادة.')));
+          .showSnackBar(SnackBar(content: Text(Tr.t('تعذّرت الاستعادة.'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -212,7 +212,7 @@ class _BackupPageState extends State<BackupPage> {
       await _load();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('استُعيدت البيانات.')));
+          .showSnackBar(SnackBar(content: Text(Tr.t('استُعيدت البيانات.'))));
     } on BackupException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -220,7 +220,7 @@ class _BackupPageState extends State<BackupPage> {
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('تعذّرت الاستعادة.')));
+          .showSnackBar(SnackBar(content: Text(Tr.t('تعذّرت الاستعادة.'))));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -277,7 +277,7 @@ class _BackupPageState extends State<BackupPage> {
           else if (_files.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: IqraSpace.s3),
-              child: Text('لا توجد نسخ بعد.', style: t.bodySmall),
+              child: Text(Tr.t('لا توجد نسخ بعد.'), style: t.bodySmall),
             )
           else
             IqraCard(

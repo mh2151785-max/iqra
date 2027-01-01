@@ -894,6 +894,7 @@ class Tr {
     'ما أخطأت فيه': 'What you missed',
     'أعد ما أخطأت فيه': 'Repeat what you missed',
     'تم، سجّل المراجعة': 'Done, record the review',
+
     ' | في وقته': ' | on time',
     ' | متأخر {n} ث': ' | late {n} s',
     ' | مبكر {n} ث': ' | early {n} s',

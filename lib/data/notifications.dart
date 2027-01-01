@@ -721,6 +721,10 @@ Future<void> reschedule({int days = 30}) async {
         final String reference = ayahReference(
           names[ref.surah] ?? '',
           ref.ayah,
+          // The surah's number, so the reference is transliterated when the
+          // chrome is English: without it the notification named the surah in
+          // Arabic inside an English line.
+          surah: ref.surah,
         );
         body = text.isEmpty ? reference : '$text\n$reference';
       }

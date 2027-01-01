@@ -254,11 +254,14 @@ class HelpPage extends StatelessWidget {
           // One lavender card per question, the answer behind a tap - the same
           // shape as the guide, as the owner asked: «نفس المعالجة بالكروت +
           // الضغط للشرح تنطبق على صفحة المساعدة وصفحة الأسئلة الشائعة».
+          // The list holds the Arabic keys and the card asks for the language:
+          // this page was the one screen where choosing English changed
+          // nothing at all.
           for (final _Q item in _items)
             HelpCard(
-              title: item.q,
-              preview: item.a,
-              body: <String>[item.a],
+              title: Tr.t(item.q),
+              preview: Tr.t(item.a),
+              body: <String>[Tr.t(item.a)],
             ),
           const SizedBox(height: IqraSpace.s5),
           FilledButton.icon(

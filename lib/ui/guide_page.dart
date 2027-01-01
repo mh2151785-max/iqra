@@ -93,7 +93,11 @@ class GuidePage extends StatelessWidget {
           // The page used to be plain text on the background, which read as
           // one long article rather than as a list of parts.
           for (final GuideSection s in kGuide)
-            HelpCard(title: s.title, preview: s.body.first, body: s.body),
+            HelpCard(
+              title: Tr.t(s.title),
+              preview: Tr.t(s.body.first),
+              body: <String>[for (final String l in s.body) Tr.t(l)],
+            ),
         ],
       ),
     );
