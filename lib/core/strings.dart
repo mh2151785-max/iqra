@@ -236,6 +236,7 @@ class Tr {
     '{city}، {country}': '{city}, {country}',
     'المصحف {n} صفحة. اختر بعدد الأيام أو بتاريخ الانتهاء، وسنحسب لك ورد كل يوم.':
         'The mushaf is {n} pages. Choose a number of days or an end date, and the daily portion is worked out for you.',
+    '{n}٪': '{n}%',
     '{n} يوم': '{n} days',
     'لا توجد نسخ بعد.': 'No backups yet.',
     'بايت': 'bytes',

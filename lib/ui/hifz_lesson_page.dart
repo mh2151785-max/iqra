@@ -1070,7 +1070,9 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: <Widget>[
               Text(
-                '${Settings.instance.n(g?.percent ?? 0)}٪',
+                Tr.t('{n}٪', <String, String>{
+                  'n': Settings.instance.n(g?.percent ?? 0),
+                }),
                 style: t.displaySmall?.copyWith(color: p.ink),
               ),
               const SizedBox(width: 8),
@@ -1653,12 +1655,23 @@ class _Frame extends StatelessWidget {
                 children: <Widget>[
                   IconButton(
                     onPressed: onBack,
-                    // Back points the way the language reads: right in Arabic,
-                    // left in English. A forward arrow on an English screen
-                    // says «onward», which is the opposite of what it does.
-                    icon: Icon(
-                      Tr.isEnglish ? Icons.arrow_back : Icons.arrow_forward,
-                      size: 20,
+                    // Back points out of the screen, the way the language
+                    // leaves it: right in Arabic, left in English.
+                    //
+                    // The glyph is pinned in an LTR scope, because Flutter
+                    // mirrors arrow icons in a right-to-left direction: the
+                    // Arabic screen asked for a forward arrow and was given a
+                    // left-pointing one, which points into the screen. Picking
+                    // the glyph by language AND letting the framework mirror it
+                    // corrects the same thing twice. Every other screen in the
+                    // app uses the AppBar's own back button, which Material
+                    // mirrors once, so this is the only place that needed it.
+                    icon: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Icon(
+                        Tr.isEnglish ? Icons.arrow_back : Icons.arrow_forward,
+                        size: 20,
+                      ),
                     ),
                     color: p.inkSecondary,
                     visualDensity: VisualDensity.compact,
