@@ -337,8 +337,10 @@ class _ItemCardState extends State<_ItemCard> {
     }
     final HifzLessonResult? result = await openHifzLesson(
       context,
+      surah: widget.item.surah,
+      fromAyah: widget.item.fromAyah,
+      toAyah: widget.item.toAyah,
       title: '${surahNameFor(widget.item.surah)} · ${_range(widget.item, Settings.instance)}',
-      text: ayah.text,
     );
     if (result == null || !context.mounted) return;
     if (result == HifzLessonResult.done) {

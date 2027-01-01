@@ -51,7 +51,9 @@ void main() {
     final int other = l.blanks.last;
 
     expect(l.place(other, slot), isFalse, reason: 'the wrong word in the gap');
-    expect(l.missed, contains(slot));
+    // The word he could not put down is the one that counts, and the gap it
+    // landed on is still open: it has not been recalled yet.
+    expect(l.missed, contains(other));
     expect(l.correct, 0);
     expect(l.openPositions, contains(slot));
 
@@ -59,8 +61,10 @@ void main() {
     expect(l.correct, 1);
     expect(l.placed[slot], slot);
     expect(l.openPositions, isNot(contains(slot)));
-    // The gap is taken: a second word cannot land in it.
+    // The gap is taken: a second word cannot land in it, and trying is still
+    // a miss for the word that was in his hand.
     expect(l.place(other, slot), isFalse);
+    expect(l.missed, contains(other));
   });
 
   test('the repeat covers exactly what he missed', () {

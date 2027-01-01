@@ -37,9 +37,11 @@ Future<void> maybeShowDailyHifz(BuildContext context) async {
     if (!context.mounted) return;
     final HifzLessonResult? result = await openHifzLesson(
       context,
+      surah: first.ref.surah,
+      fromAyah: first.ref.ayah,
+      toAyah: first.ref.ayah,
       title: '${surahNameFor(first.ref.surah)} · '
           '${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(first.ref.ayah)})}',
-      text: first.ayah.text,
     );
     if (result == null) return;
     await hifz.answerFor(
