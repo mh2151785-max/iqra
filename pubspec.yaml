@@ -38,6 +38,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/hijri/
     - assets/licenses/
     - assets/brand/
     - assets/db/

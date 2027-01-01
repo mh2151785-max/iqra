@@ -37,6 +37,7 @@ import 'ui/mushaf_pagination.dart';
 import 'ui/quran_page.dart' show cacheSurahNames;
 import 'core/time_zone.dart';
 import 'data/hijri_date.dart';
+import 'data/hijri_table.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -145,6 +146,7 @@ Future<void> main() async {
   // The four windows became one switch; an install that had any of them on
   // keeps the verse on, and the old key goes away.
   await Settings.instance.migrateDailyMessageWindows();
+    await HijriTable.instance.init();
     await HijriService.instance.init();
     // one request a day, off the main thread, silent on failure
     unawaited(HijriService.instance.refreshIfStale());

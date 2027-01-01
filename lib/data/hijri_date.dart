@@ -24,6 +24,8 @@ import 'package:hijri/hijri_calendar.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'hijri_table.dart';
+
 const String kHijriSource = 'dar-alifta';
 const String kHijriSourceUrl = 'https://di107.dar-alifta.org/api/HijriDate?langID=1';
 const String _prefsKey = 'hijriAnchor';
@@ -105,11 +107,17 @@ class HijriDate {
     required this.month,
     required this.day,
     required this.anchored,
+    this.status = HijriStatus.table,
   });
   final int year;
   final int month;
   final int day;
   final bool anchored;
+
+  /// How well this date is known: announced, calculated, projected, or the
+  /// Umm al-Qura fallback. The calendar draws a projected holiday differently
+  /// from an announced one, which is the only reason the field exists.
+  final HijriStatus status;
 
   String get monthName => _months[month - 1];
 }
@@ -141,6 +149,21 @@ class HijriService extends ChangeNotifier {
 
   /// Set by [refreshIfStale]; read by the home header to choose its sentence.
   HijriOutcome outcome = HijriOutcome.none;
+
+  /// Whether an announcement contradicts the bundled table for the same day.
+  /// The anchor still wins for its month; this only decides whether the app
+  /// records that the two disagree, so it can be inspected.
+  static bool contradicts(HijriDate mine, HijriTableEntry? row) =>
+      row != null &&
+      (row.year != mine.year || row.month != mine.month || row.day != mine.day);
+
+  /// True when the last announcement disagreed with the bundled Egyptian table
+  /// for the day it named. The anchor still wins for its month; this is the
+  /// value to log or inspect to prove the announcement took.
+  bool tableDisagrees = false;
+
+  /// The two dates side by side when they disagree, empty otherwise.
+  String tableNote = '';
   DateTime Function() clock = DateTime.now;
 
   /// Injected by tests.
@@ -203,6 +226,16 @@ class HijriService extends ChangeNotifier {
       outcome = dateOf(now).anchored
           ? HijriOutcome.reached
           : HijriOutcome.reachedNoAnnouncement;
+      // Did the announcement contradict the table the app shipped with? The
+      // anchor wins for its month either way; this records the difference so it
+      // can be inspected rather than trusted.
+      final HijriTableEntry? row = HijriTable.instance.forDay(today);
+      final HijriDate mine = dateOf(today);
+      tableDisagrees = contradicts(mine, row);
+      tableNote = row == null
+          ? ''
+          : 'anchor ${mine.year}-${mine.month}-${mine.day} '
+              'table ${row.year}-${row.month}-${row.day}';
       final SharedPreferences p = await SharedPreferences.getInstance();
       await p.setString(_prefsKey, jsonEncode(parsed.toJson()));
       notifyListeners();
@@ -312,12 +345,36 @@ class HijriService extends ChangeNotifier {
           year += 1;
         }
         if (day <= _anchoredDays) {
-          return HijriDate(year: year, month: month, day: day, anchored: true);
+          return HijriDate(
+            year: year,
+            month: month,
+            day: day,
+            anchored: true,
+            status: HijriStatus.announced,
+          );
         }
       }
     }
+    // The bundled Egyptian table, when it covers this day: one source for the
+    // header, the calendar cells and the holiday marks.
+    final HijriTableEntry? row = HijriTable.instance.forDay(d);
+    if (row != null) {
+      return HijriDate(
+        year: row.year,
+        month: row.month,
+        day: row.day,
+        anchored: false,
+        status: row.status,
+      );
+    }
     final HijriCalendar h = HijriCalendar.fromDate(d);
-    return HijriDate(year: h.hYear, month: h.hMonth, day: h.hDay, anchored: false);
+    return HijriDate(
+      year: h.hYear,
+      month: h.hMonth,
+      day: h.hDay,
+      anchored: false,
+      status: HijriStatus.table,
+    );
   }
 
   HijriDate today() => dateOf(clock());

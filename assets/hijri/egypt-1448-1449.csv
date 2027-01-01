@@ -1,0 +1,519 @@
+date,weekday_en,weekday_ar,hijri_day,hijri_month_num,hijri_month_en,hijri_month_ar,hijri_year,hijri_iso,status,boundary_id
+2026-08-01,Saturday,السبت,18,2,Safar,صفر,1448,1448-02-18,announced,B01
+2026-08-02,Sunday,الأحد,19,2,Safar,صفر,1448,1448-02-19,announced,B01
+2026-08-03,Monday,الإثنين,20,2,Safar,صفر,1448,1448-02-20,announced,B01
+2026-08-04,Tuesday,الثلاثاء,21,2,Safar,صفر,1448,1448-02-21,announced,B01
+2026-08-05,Wednesday,الأربعاء,22,2,Safar,صفر,1448,1448-02-22,announced,B01
+2026-08-06,Thursday,الخميس,23,2,Safar,صفر,1448,1448-02-23,announced,B01
+2026-08-07,Friday,الجمعة,24,2,Safar,صفر,1448,1448-02-24,announced,B01
+2026-08-08,Saturday,السبت,25,2,Safar,صفر,1448,1448-02-25,announced,B01
+2026-08-09,Sunday,الأحد,26,2,Safar,صفر,1448,1448-02-26,announced,B01
+2026-08-10,Monday,الإثنين,27,2,Safar,صفر,1448,1448-02-27,announced,B01
+2026-08-11,Tuesday,الثلاثاء,28,2,Safar,صفر,1448,1448-02-28,announced,B01
+2026-08-12,Wednesday,الأربعاء,29,2,Safar,صفر,1448,1448-02-29,announced,B01
+2026-08-13,Thursday,الخميس,30,2,Safar,صفر,1448,1448-02-30,announced,B01
+2026-08-14,Friday,الجمعة,1,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-01,announced,B02
+2026-08-15,Saturday,السبت,2,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-02,announced,B02
+2026-08-16,Sunday,الأحد,3,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-03,announced,B02
+2026-08-17,Monday,الإثنين,4,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-04,announced,B02
+2026-08-18,Tuesday,الثلاثاء,5,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-05,announced,B02
+2026-08-19,Wednesday,الأربعاء,6,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-06,announced,B02
+2026-08-20,Thursday,الخميس,7,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-07,announced,B02
+2026-08-21,Friday,الجمعة,8,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-08,announced,B02
+2026-08-22,Saturday,السبت,9,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-09,announced,B02
+2026-08-23,Sunday,الأحد,10,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-10,announced,B02
+2026-08-24,Monday,الإثنين,11,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-11,announced,B02
+2026-08-25,Tuesday,الثلاثاء,12,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-12,announced,B02
+2026-08-26,Wednesday,الأربعاء,13,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-13,announced,B02
+2026-08-27,Thursday,الخميس,14,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-14,announced,B02
+2026-08-28,Friday,الجمعة,15,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-15,announced,B02
+2026-08-29,Saturday,السبت,16,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-16,announced,B02
+2026-08-30,Sunday,الأحد,17,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-17,announced,B02
+2026-08-31,Monday,الإثنين,18,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-18,announced,B02
+2026-09-01,Tuesday,الثلاثاء,19,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-19,announced,B02
+2026-09-02,Wednesday,الأربعاء,20,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-20,announced,B02
+2026-09-03,Thursday,الخميس,21,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-21,announced,B02
+2026-09-04,Friday,الجمعة,22,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-22,announced,B02
+2026-09-05,Saturday,السبت,23,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-23,announced,B02
+2026-09-06,Sunday,الأحد,24,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-24,announced,B02
+2026-09-07,Monday,الإثنين,25,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-25,announced,B02
+2026-09-08,Tuesday,الثلاثاء,26,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-26,announced,B02
+2026-09-09,Wednesday,الأربعاء,27,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-27,announced,B02
+2026-09-10,Thursday,الخميس,28,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-28,announced,B02
+2026-09-11,Friday,الجمعة,29,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-29,announced,B02
+2026-09-12,Saturday,السبت,30,3,Rabi al-Awwal,ربيع الأول,1448,1448-03-30,announced,B02
+2026-09-13,Sunday,الأحد,1,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-01,announced,B03
+2026-09-14,Monday,الإثنين,2,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-02,announced,B03
+2026-09-15,Tuesday,الثلاثاء,3,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-03,announced,B03
+2026-09-16,Wednesday,الأربعاء,4,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-04,announced,B03
+2026-09-17,Thursday,الخميس,5,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-05,announced,B03
+2026-09-18,Friday,الجمعة,6,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-06,announced,B03
+2026-09-19,Saturday,السبت,7,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-07,announced,B03
+2026-09-20,Sunday,الأحد,8,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-08,announced,B03
+2026-09-21,Monday,الإثنين,9,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-09,announced,B03
+2026-09-22,Tuesday,الثلاثاء,10,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-10,announced,B03
+2026-09-23,Wednesday,الأربعاء,11,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-11,announced,B03
+2026-09-24,Thursday,الخميس,12,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-12,announced,B03
+2026-09-25,Friday,الجمعة,13,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-13,announced,B03
+2026-09-26,Saturday,السبت,14,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-14,announced,B03
+2026-09-27,Sunday,الأحد,15,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-15,announced,B03
+2026-09-28,Monday,الإثنين,16,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-16,announced,B03
+2026-09-29,Tuesday,الثلاثاء,17,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-17,announced,B03
+2026-09-30,Wednesday,الأربعاء,18,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-18,announced,B03
+2026-10-01,Thursday,الخميس,19,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-19,announced,B03
+2026-10-02,Friday,الجمعة,20,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-20,announced,B03
+2026-10-03,Saturday,السبت,21,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-21,announced,B03
+2026-10-04,Sunday,الأحد,22,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-22,announced,B03
+2026-10-05,Monday,الإثنين,23,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-23,announced,B03
+2026-10-06,Tuesday,الثلاثاء,24,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-24,announced,B03
+2026-10-07,Wednesday,الأربعاء,25,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-25,announced,B03
+2026-10-08,Thursday,الخميس,26,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-26,announced,B03
+2026-10-09,Friday,الجمعة,27,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-27,announced,B03
+2026-10-10,Saturday,السبت,28,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-28,announced,B03
+2026-10-11,Sunday,الأحد,29,4,Rabi al-Thani,ربيع الآخر,1448,1448-04-29,announced,B03
+2026-10-12,Monday,الإثنين,1,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-01,announced,B04
+2026-10-13,Tuesday,الثلاثاء,2,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-02,announced,B04
+2026-10-14,Wednesday,الأربعاء,3,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-03,announced,B04
+2026-10-15,Thursday,الخميس,4,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-04,announced,B04
+2026-10-16,Friday,الجمعة,5,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-05,announced,B04
+2026-10-17,Saturday,السبت,6,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-06,announced,B04
+2026-10-18,Sunday,الأحد,7,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-07,announced,B04
+2026-10-19,Monday,الإثنين,8,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-08,announced,B04
+2026-10-20,Tuesday,الثلاثاء,9,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-09,announced,B04
+2026-10-21,Wednesday,الأربعاء,10,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-10,announced,B04
+2026-10-22,Thursday,الخميس,11,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-11,announced,B04
+2026-10-23,Friday,الجمعة,12,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-12,announced,B04
+2026-10-24,Saturday,السبت,13,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-13,announced,B04
+2026-10-25,Sunday,الأحد,14,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-14,announced,B04
+2026-10-26,Monday,الإثنين,15,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-15,announced,B04
+2026-10-27,Tuesday,الثلاثاء,16,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-16,announced,B04
+2026-10-28,Wednesday,الأربعاء,17,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-17,announced,B04
+2026-10-29,Thursday,الخميس,18,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-18,announced,B04
+2026-10-30,Friday,الجمعة,19,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-19,announced,B04
+2026-10-31,Saturday,السبت,20,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-20,announced,B04
+2026-11-01,Sunday,الأحد,21,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-21,announced,B04
+2026-11-02,Monday,الإثنين,22,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-22,announced,B04
+2026-11-03,Tuesday,الثلاثاء,23,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-23,announced,B04
+2026-11-04,Wednesday,الأربعاء,24,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-24,announced,B04
+2026-11-05,Thursday,الخميس,25,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-25,announced,B04
+2026-11-06,Friday,الجمعة,26,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-26,announced,B04
+2026-11-07,Saturday,السبت,27,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-27,announced,B04
+2026-11-08,Sunday,الأحد,28,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-28,announced,B04
+2026-11-09,Monday,الإثنين,29,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-29,announced,B04
+2026-11-10,Tuesday,الثلاثاء,30,5,Jumada al-Ula,جمادى الأولى,1448,1448-05-30,announced,B04
+2026-11-11,Wednesday,الأربعاء,1,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-01,announced,B05
+2026-11-12,Thursday,الخميس,2,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-02,announced,B05
+2026-11-13,Friday,الجمعة,3,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-03,announced,B05
+2026-11-14,Saturday,السبت,4,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-04,announced,B05
+2026-11-15,Sunday,الأحد,5,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-05,announced,B05
+2026-11-16,Monday,الإثنين,6,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-06,announced,B05
+2026-11-17,Tuesday,الثلاثاء,7,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-07,announced,B05
+2026-11-18,Wednesday,الأربعاء,8,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-08,announced,B05
+2026-11-19,Thursday,الخميس,9,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-09,announced,B05
+2026-11-20,Friday,الجمعة,10,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-10,announced,B05
+2026-11-21,Saturday,السبت,11,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-11,announced,B05
+2026-11-22,Sunday,الأحد,12,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-12,announced,B05
+2026-11-23,Monday,الإثنين,13,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-13,announced,B05
+2026-11-24,Tuesday,الثلاثاء,14,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-14,announced,B05
+2026-11-25,Wednesday,الأربعاء,15,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-15,announced,B05
+2026-11-26,Thursday,الخميس,16,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-16,announced,B05
+2026-11-27,Friday,الجمعة,17,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-17,announced,B05
+2026-11-28,Saturday,السبت,18,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-18,announced,B05
+2026-11-29,Sunday,الأحد,19,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-19,announced,B05
+2026-11-30,Monday,الإثنين,20,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-20,announced,B05
+2026-12-01,Tuesday,الثلاثاء,21,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-21,announced,B05
+2026-12-02,Wednesday,الأربعاء,22,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-22,announced,B05
+2026-12-03,Thursday,الخميس,23,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-23,announced,B05
+2026-12-04,Friday,الجمعة,24,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-24,announced,B05
+2026-12-05,Saturday,السبت,25,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-25,announced,B05
+2026-12-06,Sunday,الأحد,26,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-26,announced,B05
+2026-12-07,Monday,الإثنين,27,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-27,announced,B05
+2026-12-08,Tuesday,الثلاثاء,28,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-28,announced,B05
+2026-12-09,Wednesday,الأربعاء,29,6,Jumada al-Akhirah,جمادى الآخرة,1448,1448-06-29,announced,B05
+2026-12-10,Thursday,الخميس,1,7,Rajab,رجب,1448,1448-07-01,announced,B06
+2026-12-11,Friday,الجمعة,2,7,Rajab,رجب,1448,1448-07-02,announced,B06
+2026-12-12,Saturday,السبت,3,7,Rajab,رجب,1448,1448-07-03,announced,B06
+2026-12-13,Sunday,الأحد,4,7,Rajab,رجب,1448,1448-07-04,announced,B06
+2026-12-14,Monday,الإثنين,5,7,Rajab,رجب,1448,1448-07-05,announced,B06
+2026-12-15,Tuesday,الثلاثاء,6,7,Rajab,رجب,1448,1448-07-06,announced,B06
+2026-12-16,Wednesday,الأربعاء,7,7,Rajab,رجب,1448,1448-07-07,announced,B06
+2026-12-17,Thursday,الخميس,8,7,Rajab,رجب,1448,1448-07-08,announced,B06
+2026-12-18,Friday,الجمعة,9,7,Rajab,رجب,1448,1448-07-09,announced,B06
+2026-12-19,Saturday,السبت,10,7,Rajab,رجب,1448,1448-07-10,announced,B06
+2026-12-20,Sunday,الأحد,11,7,Rajab,رجب,1448,1448-07-11,announced,B06
+2026-12-21,Monday,الإثنين,12,7,Rajab,رجب,1448,1448-07-12,announced,B06
+2026-12-22,Tuesday,الثلاثاء,13,7,Rajab,رجب,1448,1448-07-13,announced,B06
+2026-12-23,Wednesday,الأربعاء,14,7,Rajab,رجب,1448,1448-07-14,announced,B06
+2026-12-24,Thursday,الخميس,15,7,Rajab,رجب,1448,1448-07-15,announced,B06
+2026-12-25,Friday,الجمعة,16,7,Rajab,رجب,1448,1448-07-16,announced,B06
+2026-12-26,Saturday,السبت,17,7,Rajab,رجب,1448,1448-07-17,announced,B06
+2026-12-27,Sunday,الأحد,18,7,Rajab,رجب,1448,1448-07-18,announced,B06
+2026-12-28,Monday,الإثنين,19,7,Rajab,رجب,1448,1448-07-19,announced,B06
+2026-12-29,Tuesday,الثلاثاء,20,7,Rajab,رجب,1448,1448-07-20,announced,B06
+2026-12-30,Wednesday,الأربعاء,21,7,Rajab,رجب,1448,1448-07-21,announced,B06
+2026-12-31,Thursday,الخميس,22,7,Rajab,رجب,1448,1448-07-22,announced,B06
+2027-01-01,Friday,الجمعة,23,7,Rajab,رجب,1448,1448-07-23,announced,B06
+2027-01-02,Saturday,السبت,24,7,Rajab,رجب,1448,1448-07-24,announced,B06
+2027-01-03,Sunday,الأحد,25,7,Rajab,رجب,1448,1448-07-25,announced,B06
+2027-01-04,Monday,الإثنين,26,7,Rajab,رجب,1448,1448-07-26,announced,B06
+2027-01-05,Tuesday,الثلاثاء,27,7,Rajab,رجب,1448,1448-07-27,announced,B06
+2027-01-06,Wednesday,الأربعاء,28,7,Rajab,رجب,1448,1448-07-28,announced,B06
+2027-01-07,Thursday,الخميس,29,7,Rajab,رجب,1448,1448-07-29,announced,B06
+2027-01-08,Friday,الجمعة,30,7,Rajab,رجب,1448,1448-07-30,pending_sighting,B06
+2027-01-09,Saturday,السبت,1,8,Sha'ban,شعبان,1448,1448-08-01,calculated,B07
+2027-01-10,Sunday,الأحد,2,8,Sha'ban,شعبان,1448,1448-08-02,calculated,B07
+2027-01-11,Monday,الإثنين,3,8,Sha'ban,شعبان,1448,1448-08-03,calculated,B07
+2027-01-12,Tuesday,الثلاثاء,4,8,Sha'ban,شعبان,1448,1448-08-04,calculated,B07
+2027-01-13,Wednesday,الأربعاء,5,8,Sha'ban,شعبان,1448,1448-08-05,calculated,B07
+2027-01-14,Thursday,الخميس,6,8,Sha'ban,شعبان,1448,1448-08-06,calculated,B07
+2027-01-15,Friday,الجمعة,7,8,Sha'ban,شعبان,1448,1448-08-07,calculated,B07
+2027-01-16,Saturday,السبت,8,8,Sha'ban,شعبان,1448,1448-08-08,calculated,B07
+2027-01-17,Sunday,الأحد,9,8,Sha'ban,شعبان,1448,1448-08-09,calculated,B07
+2027-01-18,Monday,الإثنين,10,8,Sha'ban,شعبان,1448,1448-08-10,calculated,B07
+2027-01-19,Tuesday,الثلاثاء,11,8,Sha'ban,شعبان,1448,1448-08-11,calculated,B07
+2027-01-20,Wednesday,الأربعاء,12,8,Sha'ban,شعبان,1448,1448-08-12,calculated,B07
+2027-01-21,Thursday,الخميس,13,8,Sha'ban,شعبان,1448,1448-08-13,calculated,B07
+2027-01-22,Friday,الجمعة,14,8,Sha'ban,شعبان,1448,1448-08-14,calculated,B07
+2027-01-23,Saturday,السبت,15,8,Sha'ban,شعبان,1448,1448-08-15,calculated,B07
+2027-01-24,Sunday,الأحد,16,8,Sha'ban,شعبان,1448,1448-08-16,calculated,B07
+2027-01-25,Monday,الإثنين,17,8,Sha'ban,شعبان,1448,1448-08-17,calculated,B07
+2027-01-26,Tuesday,الثلاثاء,18,8,Sha'ban,شعبان,1448,1448-08-18,calculated,B07
+2027-01-27,Wednesday,الأربعاء,19,8,Sha'ban,شعبان,1448,1448-08-19,calculated,B07
+2027-01-28,Thursday,الخميس,20,8,Sha'ban,شعبان,1448,1448-08-20,calculated,B07
+2027-01-29,Friday,الجمعة,21,8,Sha'ban,شعبان,1448,1448-08-21,calculated,B07
+2027-01-30,Saturday,السبت,22,8,Sha'ban,شعبان,1448,1448-08-22,calculated,B07
+2027-01-31,Sunday,الأحد,23,8,Sha'ban,شعبان,1448,1448-08-23,calculated,B07
+2027-02-01,Monday,الإثنين,24,8,Sha'ban,شعبان,1448,1448-08-24,calculated,B07
+2027-02-02,Tuesday,الثلاثاء,25,8,Sha'ban,شعبان,1448,1448-08-25,calculated,B07
+2027-02-03,Wednesday,الأربعاء,26,8,Sha'ban,شعبان,1448,1448-08-26,calculated,B07
+2027-02-04,Thursday,الخميس,27,8,Sha'ban,شعبان,1448,1448-08-27,calculated,B07
+2027-02-05,Friday,الجمعة,28,8,Sha'ban,شعبان,1448,1448-08-28,calculated,B07
+2027-02-06,Saturday,السبت,29,8,Sha'ban,شعبان,1448,1448-08-29,calculated,B07
+2027-02-07,Sunday,الأحد,30,8,Sha'ban,شعبان,1448,1448-08-30,calculated,B07
+2027-02-08,Monday,الإثنين,1,9,Ramadan,رمضان,1448,1448-09-01,calculated,B08
+2027-02-09,Tuesday,الثلاثاء,2,9,Ramadan,رمضان,1448,1448-09-02,calculated,B08
+2027-02-10,Wednesday,الأربعاء,3,9,Ramadan,رمضان,1448,1448-09-03,calculated,B08
+2027-02-11,Thursday,الخميس,4,9,Ramadan,رمضان,1448,1448-09-04,calculated,B08
+2027-02-12,Friday,الجمعة,5,9,Ramadan,رمضان,1448,1448-09-05,calculated,B08
+2027-02-13,Saturday,السبت,6,9,Ramadan,رمضان,1448,1448-09-06,calculated,B08
+2027-02-14,Sunday,الأحد,7,9,Ramadan,رمضان,1448,1448-09-07,calculated,B08
+2027-02-15,Monday,الإثنين,8,9,Ramadan,رمضان,1448,1448-09-08,calculated,B08
+2027-02-16,Tuesday,الثلاثاء,9,9,Ramadan,رمضان,1448,1448-09-09,calculated,B08
+2027-02-17,Wednesday,الأربعاء,10,9,Ramadan,رمضان,1448,1448-09-10,calculated,B08
+2027-02-18,Thursday,الخميس,11,9,Ramadan,رمضان,1448,1448-09-11,calculated,B08
+2027-02-19,Friday,الجمعة,12,9,Ramadan,رمضان,1448,1448-09-12,calculated,B08
+2027-02-20,Saturday,السبت,13,9,Ramadan,رمضان,1448,1448-09-13,calculated,B08
+2027-02-21,Sunday,الأحد,14,9,Ramadan,رمضان,1448,1448-09-14,calculated,B08
+2027-02-22,Monday,الإثنين,15,9,Ramadan,رمضان,1448,1448-09-15,calculated,B08
+2027-02-23,Tuesday,الثلاثاء,16,9,Ramadan,رمضان,1448,1448-09-16,calculated,B08
+2027-02-24,Wednesday,الأربعاء,17,9,Ramadan,رمضان,1448,1448-09-17,calculated,B08
+2027-02-25,Thursday,الخميس,18,9,Ramadan,رمضان,1448,1448-09-18,calculated,B08
+2027-02-26,Friday,الجمعة,19,9,Ramadan,رمضان,1448,1448-09-19,calculated,B08
+2027-02-27,Saturday,السبت,20,9,Ramadan,رمضان,1448,1448-09-20,calculated,B08
+2027-02-28,Sunday,الأحد,21,9,Ramadan,رمضان,1448,1448-09-21,calculated,B08
+2027-03-01,Monday,الإثنين,22,9,Ramadan,رمضان,1448,1448-09-22,calculated,B08
+2027-03-02,Tuesday,الثلاثاء,23,9,Ramadan,رمضان,1448,1448-09-23,calculated,B08
+2027-03-03,Wednesday,الأربعاء,24,9,Ramadan,رمضان,1448,1448-09-24,calculated,B08
+2027-03-04,Thursday,الخميس,25,9,Ramadan,رمضان,1448,1448-09-25,calculated,B08
+2027-03-05,Friday,الجمعة,26,9,Ramadan,رمضان,1448,1448-09-26,calculated,B08
+2027-03-06,Saturday,السبت,27,9,Ramadan,رمضان,1448,1448-09-27,calculated,B08
+2027-03-07,Sunday,الأحد,28,9,Ramadan,رمضان,1448,1448-09-28,calculated,B08
+2027-03-08,Monday,الإثنين,29,9,Ramadan,رمضان,1448,1448-09-29,calculated,B08
+2027-03-09,Tuesday,الثلاثاء,1,10,Shawwal,شوال,1448,1448-10-01,calculated,B09
+2027-03-10,Wednesday,الأربعاء,2,10,Shawwal,شوال,1448,1448-10-02,calculated,B09
+2027-03-11,Thursday,الخميس,3,10,Shawwal,شوال,1448,1448-10-03,calculated,B09
+2027-03-12,Friday,الجمعة,4,10,Shawwal,شوال,1448,1448-10-04,calculated,B09
+2027-03-13,Saturday,السبت,5,10,Shawwal,شوال,1448,1448-10-05,calculated,B09
+2027-03-14,Sunday,الأحد,6,10,Shawwal,شوال,1448,1448-10-06,calculated,B09
+2027-03-15,Monday,الإثنين,7,10,Shawwal,شوال,1448,1448-10-07,calculated,B09
+2027-03-16,Tuesday,الثلاثاء,8,10,Shawwal,شوال,1448,1448-10-08,calculated,B09
+2027-03-17,Wednesday,الأربعاء,9,10,Shawwal,شوال,1448,1448-10-09,calculated,B09
+2027-03-18,Thursday,الخميس,10,10,Shawwal,شوال,1448,1448-10-10,calculated,B09
+2027-03-19,Friday,الجمعة,11,10,Shawwal,شوال,1448,1448-10-11,calculated,B09
+2027-03-20,Saturday,السبت,12,10,Shawwal,شوال,1448,1448-10-12,calculated,B09
+2027-03-21,Sunday,الأحد,13,10,Shawwal,شوال,1448,1448-10-13,calculated,B09
+2027-03-22,Monday,الإثنين,14,10,Shawwal,شوال,1448,1448-10-14,calculated,B09
+2027-03-23,Tuesday,الثلاثاء,15,10,Shawwal,شوال,1448,1448-10-15,calculated,B09
+2027-03-24,Wednesday,الأربعاء,16,10,Shawwal,شوال,1448,1448-10-16,calculated,B09
+2027-03-25,Thursday,الخميس,17,10,Shawwal,شوال,1448,1448-10-17,calculated,B09
+2027-03-26,Friday,الجمعة,18,10,Shawwal,شوال,1448,1448-10-18,calculated,B09
+2027-03-27,Saturday,السبت,19,10,Shawwal,شوال,1448,1448-10-19,calculated,B09
+2027-03-28,Sunday,الأحد,20,10,Shawwal,شوال,1448,1448-10-20,calculated,B09
+2027-03-29,Monday,الإثنين,21,10,Shawwal,شوال,1448,1448-10-21,calculated,B09
+2027-03-30,Tuesday,الثلاثاء,22,10,Shawwal,شوال,1448,1448-10-22,calculated,B09
+2027-03-31,Wednesday,الأربعاء,23,10,Shawwal,شوال,1448,1448-10-23,calculated,B09
+2027-04-01,Thursday,الخميس,24,10,Shawwal,شوال,1448,1448-10-24,calculated,B09
+2027-04-02,Friday,الجمعة,25,10,Shawwal,شوال,1448,1448-10-25,calculated,B09
+2027-04-03,Saturday,السبت,26,10,Shawwal,شوال,1448,1448-10-26,calculated,B09
+2027-04-04,Sunday,الأحد,27,10,Shawwal,شوال,1448,1448-10-27,calculated,B09
+2027-04-05,Monday,الإثنين,28,10,Shawwal,شوال,1448,1448-10-28,calculated,B09
+2027-04-06,Tuesday,الثلاثاء,29,10,Shawwal,شوال,1448,1448-10-29,calculated,B09
+2027-04-07,Wednesday,الأربعاء,30,10,Shawwal,شوال,1448,1448-10-30,calculated,B09
+2027-04-08,Thursday,الخميس,1,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-01,calculated,B10
+2027-04-09,Friday,الجمعة,2,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-02,calculated,B10
+2027-04-10,Saturday,السبت,3,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-03,calculated,B10
+2027-04-11,Sunday,الأحد,4,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-04,calculated,B10
+2027-04-12,Monday,الإثنين,5,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-05,calculated,B10
+2027-04-13,Tuesday,الثلاثاء,6,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-06,calculated,B10
+2027-04-14,Wednesday,الأربعاء,7,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-07,calculated,B10
+2027-04-15,Thursday,الخميس,8,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-08,calculated,B10
+2027-04-16,Friday,الجمعة,9,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-09,calculated,B10
+2027-04-17,Saturday,السبت,10,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-10,calculated,B10
+2027-04-18,Sunday,الأحد,11,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-11,calculated,B10
+2027-04-19,Monday,الإثنين,12,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-12,calculated,B10
+2027-04-20,Tuesday,الثلاثاء,13,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-13,calculated,B10
+2027-04-21,Wednesday,الأربعاء,14,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-14,calculated,B10
+2027-04-22,Thursday,الخميس,15,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-15,calculated,B10
+2027-04-23,Friday,الجمعة,16,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-16,calculated,B10
+2027-04-24,Saturday,السبت,17,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-17,calculated,B10
+2027-04-25,Sunday,الأحد,18,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-18,calculated,B10
+2027-04-26,Monday,الإثنين,19,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-19,calculated,B10
+2027-04-27,Tuesday,الثلاثاء,20,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-20,calculated,B10
+2027-04-28,Wednesday,الأربعاء,21,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-21,calculated,B10
+2027-04-29,Thursday,الخميس,22,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-22,calculated,B10
+2027-04-30,Friday,الجمعة,23,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-23,calculated,B10
+2027-05-01,Saturday,السبت,24,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-24,calculated,B10
+2027-05-02,Sunday,الأحد,25,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-25,calculated,B10
+2027-05-03,Monday,الإثنين,26,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-26,calculated,B10
+2027-05-04,Tuesday,الثلاثاء,27,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-27,calculated,B10
+2027-05-05,Wednesday,الأربعاء,28,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-28,calculated,B10
+2027-05-06,Thursday,الخميس,29,11,Dhu al-Qa'dah,ذو القعدة,1448,1448-11-29,calculated,B10
+2027-05-07,Friday,الجمعة,1,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-01,calculated,B11
+2027-05-08,Saturday,السبت,2,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-02,calculated,B11
+2027-05-09,Sunday,الأحد,3,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-03,calculated,B11
+2027-05-10,Monday,الإثنين,4,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-04,calculated,B11
+2027-05-11,Tuesday,الثلاثاء,5,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-05,calculated,B11
+2027-05-12,Wednesday,الأربعاء,6,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-06,calculated,B11
+2027-05-13,Thursday,الخميس,7,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-07,calculated,B11
+2027-05-14,Friday,الجمعة,8,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-08,calculated,B11
+2027-05-15,Saturday,السبت,9,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-09,calculated,B11
+2027-05-16,Sunday,الأحد,10,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-10,calculated,B11
+2027-05-17,Monday,الإثنين,11,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-11,calculated,B11
+2027-05-18,Tuesday,الثلاثاء,12,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-12,calculated,B11
+2027-05-19,Wednesday,الأربعاء,13,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-13,calculated,B11
+2027-05-20,Thursday,الخميس,14,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-14,calculated,B11
+2027-05-21,Friday,الجمعة,15,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-15,calculated,B11
+2027-05-22,Saturday,السبت,16,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-16,calculated,B11
+2027-05-23,Sunday,الأحد,17,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-17,calculated,B11
+2027-05-24,Monday,الإثنين,18,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-18,calculated,B11
+2027-05-25,Tuesday,الثلاثاء,19,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-19,calculated,B11
+2027-05-26,Wednesday,الأربعاء,20,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-20,calculated,B11
+2027-05-27,Thursday,الخميس,21,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-21,calculated,B11
+2027-05-28,Friday,الجمعة,22,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-22,calculated,B11
+2027-05-29,Saturday,السبت,23,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-23,calculated,B11
+2027-05-30,Sunday,الأحد,24,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-24,calculated,B11
+2027-05-31,Monday,الإثنين,25,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-25,calculated,B11
+2027-06-01,Tuesday,الثلاثاء,26,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-26,calculated,B11
+2027-06-02,Wednesday,الأربعاء,27,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-27,calculated,B11
+2027-06-03,Thursday,الخميس,28,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-28,calculated,B11
+2027-06-04,Friday,الجمعة,29,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-29,calculated,B11
+2027-06-05,Saturday,السبت,30,12,Dhu al-Hijjah,ذو الحجة,1448,1448-12-30,calculated,B11
+2027-06-06,Sunday,الأحد,1,1,Muharram,محرم,1449,1449-01-01,calculated,B12
+2027-06-07,Monday,الإثنين,2,1,Muharram,محرم,1449,1449-01-02,calculated,B12
+2027-06-08,Tuesday,الثلاثاء,3,1,Muharram,محرم,1449,1449-01-03,calculated,B12
+2027-06-09,Wednesday,الأربعاء,4,1,Muharram,محرم,1449,1449-01-04,calculated,B12
+2027-06-10,Thursday,الخميس,5,1,Muharram,محرم,1449,1449-01-05,calculated,B12
+2027-06-11,Friday,الجمعة,6,1,Muharram,محرم,1449,1449-01-06,calculated,B12
+2027-06-12,Saturday,السبت,7,1,Muharram,محرم,1449,1449-01-07,calculated,B12
+2027-06-13,Sunday,الأحد,8,1,Muharram,محرم,1449,1449-01-08,calculated,B12
+2027-06-14,Monday,الإثنين,9,1,Muharram,محرم,1449,1449-01-09,calculated,B12
+2027-06-15,Tuesday,الثلاثاء,10,1,Muharram,محرم,1449,1449-01-10,calculated,B12
+2027-06-16,Wednesday,الأربعاء,11,1,Muharram,محرم,1449,1449-01-11,calculated,B12
+2027-06-17,Thursday,الخميس,12,1,Muharram,محرم,1449,1449-01-12,calculated,B12
+2027-06-18,Friday,الجمعة,13,1,Muharram,محرم,1449,1449-01-13,calculated,B12
+2027-06-19,Saturday,السبت,14,1,Muharram,محرم,1449,1449-01-14,calculated,B12
+2027-06-20,Sunday,الأحد,15,1,Muharram,محرم,1449,1449-01-15,calculated,B12
+2027-06-21,Monday,الإثنين,16,1,Muharram,محرم,1449,1449-01-16,calculated,B12
+2027-06-22,Tuesday,الثلاثاء,17,1,Muharram,محرم,1449,1449-01-17,calculated,B12
+2027-06-23,Wednesday,الأربعاء,18,1,Muharram,محرم,1449,1449-01-18,calculated,B12
+2027-06-24,Thursday,الخميس,19,1,Muharram,محرم,1449,1449-01-19,calculated,B12
+2027-06-25,Friday,الجمعة,20,1,Muharram,محرم,1449,1449-01-20,calculated,B12
+2027-06-26,Saturday,السبت,21,1,Muharram,محرم,1449,1449-01-21,calculated,B12
+2027-06-27,Sunday,الأحد,22,1,Muharram,محرم,1449,1449-01-22,calculated,B12
+2027-06-28,Monday,الإثنين,23,1,Muharram,محرم,1449,1449-01-23,calculated,B12
+2027-06-29,Tuesday,الثلاثاء,24,1,Muharram,محرم,1449,1449-01-24,calculated,B12
+2027-06-30,Wednesday,الأربعاء,25,1,Muharram,محرم,1449,1449-01-25,calculated,B12
+2027-07-01,Thursday,الخميس,26,1,Muharram,محرم,1449,1449-01-26,calculated,B12
+2027-07-02,Friday,الجمعة,27,1,Muharram,محرم,1449,1449-01-27,calculated,B12
+2027-07-03,Saturday,السبت,28,1,Muharram,محرم,1449,1449-01-28,calculated,B12
+2027-07-04,Sunday,الأحد,29,1,Muharram,محرم,1449,1449-01-29,calculated,B12
+2027-07-05,Monday,الإثنين,1,2,Safar,صفر,1449,1449-02-01,projection,B13
+2027-07-06,Tuesday,الثلاثاء,2,2,Safar,صفر,1449,1449-02-02,projection,B13
+2027-07-07,Wednesday,الأربعاء,3,2,Safar,صفر,1449,1449-02-03,projection,B13
+2027-07-08,Thursday,الخميس,4,2,Safar,صفر,1449,1449-02-04,projection,B13
+2027-07-09,Friday,الجمعة,5,2,Safar,صفر,1449,1449-02-05,projection,B13
+2027-07-10,Saturday,السبت,6,2,Safar,صفر,1449,1449-02-06,projection,B13
+2027-07-11,Sunday,الأحد,7,2,Safar,صفر,1449,1449-02-07,projection,B13
+2027-07-12,Monday,الإثنين,8,2,Safar,صفر,1449,1449-02-08,projection,B13
+2027-07-13,Tuesday,الثلاثاء,9,2,Safar,صفر,1449,1449-02-09,projection,B13
+2027-07-14,Wednesday,الأربعاء,10,2,Safar,صفر,1449,1449-02-10,projection,B13
+2027-07-15,Thursday,الخميس,11,2,Safar,صفر,1449,1449-02-11,projection,B13
+2027-07-16,Friday,الجمعة,12,2,Safar,صفر,1449,1449-02-12,projection,B13
+2027-07-17,Saturday,السبت,13,2,Safar,صفر,1449,1449-02-13,projection,B13
+2027-07-18,Sunday,الأحد,14,2,Safar,صفر,1449,1449-02-14,projection,B13
+2027-07-19,Monday,الإثنين,15,2,Safar,صفر,1449,1449-02-15,projection,B13
+2027-07-20,Tuesday,الثلاثاء,16,2,Safar,صفر,1449,1449-02-16,projection,B13
+2027-07-21,Wednesday,الأربعاء,17,2,Safar,صفر,1449,1449-02-17,projection,B13
+2027-07-22,Thursday,الخميس,18,2,Safar,صفر,1449,1449-02-18,projection,B13
+2027-07-23,Friday,الجمعة,19,2,Safar,صفر,1449,1449-02-19,projection,B13
+2027-07-24,Saturday,السبت,20,2,Safar,صفر,1449,1449-02-20,projection,B13
+2027-07-25,Sunday,الأحد,21,2,Safar,صفر,1449,1449-02-21,projection,B13
+2027-07-26,Monday,الإثنين,22,2,Safar,صفر,1449,1449-02-22,projection,B13
+2027-07-27,Tuesday,الثلاثاء,23,2,Safar,صفر,1449,1449-02-23,projection,B13
+2027-07-28,Wednesday,الأربعاء,24,2,Safar,صفر,1449,1449-02-24,projection,B13
+2027-07-29,Thursday,الخميس,25,2,Safar,صفر,1449,1449-02-25,projection,B13
+2027-07-30,Friday,الجمعة,26,2,Safar,صفر,1449,1449-02-26,projection,B13
+2027-07-31,Saturday,السبت,27,2,Safar,صفر,1449,1449-02-27,projection,B13
+2027-08-01,Sunday,الأحد,28,2,Safar,صفر,1449,1449-02-28,projection,B13
+2027-08-02,Monday,الإثنين,29,2,Safar,صفر,1449,1449-02-29,projection,B13
+2027-08-03,Tuesday,الثلاثاء,1,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-01,projection,B14
+2027-08-04,Wednesday,الأربعاء,2,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-02,projection,B14
+2027-08-05,Thursday,الخميس,3,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-03,projection,B14
+2027-08-06,Friday,الجمعة,4,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-04,projection,B14
+2027-08-07,Saturday,السبت,5,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-05,projection,B14
+2027-08-08,Sunday,الأحد,6,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-06,projection,B14
+2027-08-09,Monday,الإثنين,7,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-07,projection,B14
+2027-08-10,Tuesday,الثلاثاء,8,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-08,projection,B14
+2027-08-11,Wednesday,الأربعاء,9,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-09,projection,B14
+2027-08-12,Thursday,الخميس,10,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-10,projection,B14
+2027-08-13,Friday,الجمعة,11,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-11,projection,B14
+2027-08-14,Saturday,السبت,12,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-12,projection,B14
+2027-08-15,Sunday,الأحد,13,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-13,projection,B14
+2027-08-16,Monday,الإثنين,14,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-14,projection,B14
+2027-08-17,Tuesday,الثلاثاء,15,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-15,projection,B14
+2027-08-18,Wednesday,الأربعاء,16,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-16,projection,B14
+2027-08-19,Thursday,الخميس,17,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-17,projection,B14
+2027-08-20,Friday,الجمعة,18,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-18,projection,B14
+2027-08-21,Saturday,السبت,19,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-19,projection,B14
+2027-08-22,Sunday,الأحد,20,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-20,projection,B14
+2027-08-23,Monday,الإثنين,21,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-21,projection,B14
+2027-08-24,Tuesday,الثلاثاء,22,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-22,projection,B14
+2027-08-25,Wednesday,الأربعاء,23,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-23,projection,B14
+2027-08-26,Thursday,الخميس,24,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-24,projection,B14
+2027-08-27,Friday,الجمعة,25,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-25,projection,B14
+2027-08-28,Saturday,السبت,26,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-26,projection,B14
+2027-08-29,Sunday,الأحد,27,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-27,projection,B14
+2027-08-30,Monday,الإثنين,28,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-28,projection,B14
+2027-08-31,Tuesday,الثلاثاء,29,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-29,projection,B14
+2027-09-01,Wednesday,الأربعاء,30,3,Rabi al-Awwal,ربيع الأول,1449,1449-03-30,projection,B14
+2027-09-02,Thursday,الخميس,1,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-01,projection,B15
+2027-09-03,Friday,الجمعة,2,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-02,projection,B15
+2027-09-04,Saturday,السبت,3,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-03,projection,B15
+2027-09-05,Sunday,الأحد,4,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-04,projection,B15
+2027-09-06,Monday,الإثنين,5,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-05,projection,B15
+2027-09-07,Tuesday,الثلاثاء,6,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-06,projection,B15
+2027-09-08,Wednesday,الأربعاء,7,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-07,projection,B15
+2027-09-09,Thursday,الخميس,8,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-08,projection,B15
+2027-09-10,Friday,الجمعة,9,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-09,projection,B15
+2027-09-11,Saturday,السبت,10,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-10,projection,B15
+2027-09-12,Sunday,الأحد,11,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-11,projection,B15
+2027-09-13,Monday,الإثنين,12,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-12,projection,B15
+2027-09-14,Tuesday,الثلاثاء,13,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-13,projection,B15
+2027-09-15,Wednesday,الأربعاء,14,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-14,projection,B15
+2027-09-16,Thursday,الخميس,15,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-15,projection,B15
+2027-09-17,Friday,الجمعة,16,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-16,projection,B15
+2027-09-18,Saturday,السبت,17,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-17,projection,B15
+2027-09-19,Sunday,الأحد,18,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-18,projection,B15
+2027-09-20,Monday,الإثنين,19,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-19,projection,B15
+2027-09-21,Tuesday,الثلاثاء,20,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-20,projection,B15
+2027-09-22,Wednesday,الأربعاء,21,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-21,projection,B15
+2027-09-23,Thursday,الخميس,22,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-22,projection,B15
+2027-09-24,Friday,الجمعة,23,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-23,projection,B15
+2027-09-25,Saturday,السبت,24,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-24,projection,B15
+2027-09-26,Sunday,الأحد,25,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-25,projection,B15
+2027-09-27,Monday,الإثنين,26,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-26,projection,B15
+2027-09-28,Tuesday,الثلاثاء,27,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-27,projection,B15
+2027-09-29,Wednesday,الأربعاء,28,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-28,projection,B15
+2027-09-30,Thursday,الخميس,29,4,Rabi al-Thani,ربيع الآخر,1449,1449-04-29,projection,B15
+2027-10-01,Friday,الجمعة,1,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-01,projection,B16
+2027-10-02,Saturday,السبت,2,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-02,projection,B16
+2027-10-03,Sunday,الأحد,3,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-03,projection,B16
+2027-10-04,Monday,الإثنين,4,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-04,projection,B16
+2027-10-05,Tuesday,الثلاثاء,5,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-05,projection,B16
+2027-10-06,Wednesday,الأربعاء,6,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-06,projection,B16
+2027-10-07,Thursday,الخميس,7,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-07,projection,B16
+2027-10-08,Friday,الجمعة,8,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-08,projection,B16
+2027-10-09,Saturday,السبت,9,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-09,projection,B16
+2027-10-10,Sunday,الأحد,10,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-10,projection,B16
+2027-10-11,Monday,الإثنين,11,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-11,projection,B16
+2027-10-12,Tuesday,الثلاثاء,12,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-12,projection,B16
+2027-10-13,Wednesday,الأربعاء,13,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-13,projection,B16
+2027-10-14,Thursday,الخميس,14,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-14,projection,B16
+2027-10-15,Friday,الجمعة,15,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-15,projection,B16
+2027-10-16,Saturday,السبت,16,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-16,projection,B16
+2027-10-17,Sunday,الأحد,17,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-17,projection,B16
+2027-10-18,Monday,الإثنين,18,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-18,projection,B16
+2027-10-19,Tuesday,الثلاثاء,19,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-19,projection,B16
+2027-10-20,Wednesday,الأربعاء,20,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-20,projection,B16
+2027-10-21,Thursday,الخميس,21,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-21,projection,B16
+2027-10-22,Friday,الجمعة,22,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-22,projection,B16
+2027-10-23,Saturday,السبت,23,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-23,projection,B16
+2027-10-24,Sunday,الأحد,24,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-24,projection,B16
+2027-10-25,Monday,الإثنين,25,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-25,projection,B16
+2027-10-26,Tuesday,الثلاثاء,26,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-26,projection,B16
+2027-10-27,Wednesday,الأربعاء,27,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-27,projection,B16
+2027-10-28,Thursday,الخميس,28,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-28,projection,B16
+2027-10-29,Friday,الجمعة,29,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-29,projection,B16
+2027-10-30,Saturday,السبت,30,5,Jumada al-Ula,جمادى الأولى,1449,1449-05-30,projection,B16
+2027-10-31,Sunday,الأحد,1,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-01,projection,B17
+2027-11-01,Monday,الإثنين,2,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-02,projection,B17
+2027-11-02,Tuesday,الثلاثاء,3,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-03,projection,B17
+2027-11-03,Wednesday,الأربعاء,4,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-04,projection,B17
+2027-11-04,Thursday,الخميس,5,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-05,projection,B17
+2027-11-05,Friday,الجمعة,6,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-06,projection,B17
+2027-11-06,Saturday,السبت,7,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-07,projection,B17
+2027-11-07,Sunday,الأحد,8,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-08,projection,B17
+2027-11-08,Monday,الإثنين,9,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-09,projection,B17
+2027-11-09,Tuesday,الثلاثاء,10,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-10,projection,B17
+2027-11-10,Wednesday,الأربعاء,11,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-11,projection,B17
+2027-11-11,Thursday,الخميس,12,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-12,projection,B17
+2027-11-12,Friday,الجمعة,13,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-13,projection,B17
+2027-11-13,Saturday,السبت,14,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-14,projection,B17
+2027-11-14,Sunday,الأحد,15,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-15,projection,B17
+2027-11-15,Monday,الإثنين,16,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-16,projection,B17
+2027-11-16,Tuesday,الثلاثاء,17,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-17,projection,B17
+2027-11-17,Wednesday,الأربعاء,18,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-18,projection,B17
+2027-11-18,Thursday,الخميس,19,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-19,projection,B17
+2027-11-19,Friday,الجمعة,20,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-20,projection,B17
+2027-11-20,Saturday,السبت,21,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-21,projection,B17
+2027-11-21,Sunday,الأحد,22,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-22,projection,B17
+2027-11-22,Monday,الإثنين,23,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-23,projection,B17
+2027-11-23,Tuesday,الثلاثاء,24,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-24,projection,B17
+2027-11-24,Wednesday,الأربعاء,25,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-25,projection,B17
+2027-11-25,Thursday,الخميس,26,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-26,projection,B17
+2027-11-26,Friday,الجمعة,27,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-27,projection,B17
+2027-11-27,Saturday,السبت,28,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-28,projection,B17
+2027-11-28,Sunday,الأحد,29,6,Jumada al-Akhirah,جمادى الآخرة,1449,1449-06-29,projection,B17
+2027-11-29,Monday,الإثنين,1,7,Rajab,رجب,1449,1449-07-01,projection,B18
+2027-11-30,Tuesday,الثلاثاء,2,7,Rajab,رجب,1449,1449-07-02,projection,B18
+2027-12-01,Wednesday,الأربعاء,3,7,Rajab,رجب,1449,1449-07-03,projection,B18
+2027-12-02,Thursday,الخميس,4,7,Rajab,رجب,1449,1449-07-04,projection,B18
+2027-12-03,Friday,الجمعة,5,7,Rajab,رجب,1449,1449-07-05,projection,B18
+2027-12-04,Saturday,السبت,6,7,Rajab,رجب,1449,1449-07-06,projection,B18
+2027-12-05,Sunday,الأحد,7,7,Rajab,رجب,1449,1449-07-07,projection,B18
+2027-12-06,Monday,الإثنين,8,7,Rajab,رجب,1449,1449-07-08,projection,B18
+2027-12-07,Tuesday,الثلاثاء,9,7,Rajab,رجب,1449,1449-07-09,projection,B18
+2027-12-08,Wednesday,الأربعاء,10,7,Rajab,رجب,1449,1449-07-10,projection,B18
+2027-12-09,Thursday,الخميس,11,7,Rajab,رجب,1449,1449-07-11,projection,B18
+2027-12-10,Friday,الجمعة,12,7,Rajab,رجب,1449,1449-07-12,projection,B18
+2027-12-11,Saturday,السبت,13,7,Rajab,رجب,1449,1449-07-13,projection,B18
+2027-12-12,Sunday,الأحد,14,7,Rajab,رجب,1449,1449-07-14,projection,B18
+2027-12-13,Monday,الإثنين,15,7,Rajab,رجب,1449,1449-07-15,projection,B18
+2027-12-14,Tuesday,الثلاثاء,16,7,Rajab,رجب,1449,1449-07-16,projection,B18
+2027-12-15,Wednesday,الأربعاء,17,7,Rajab,رجب,1449,1449-07-17,projection,B18
+2027-12-16,Thursday,الخميس,18,7,Rajab,رجب,1449,1449-07-18,projection,B18
+2027-12-17,Friday,الجمعة,19,7,Rajab,رجب,1449,1449-07-19,projection,B18
+2027-12-18,Saturday,السبت,20,7,Rajab,رجب,1449,1449-07-20,projection,B18
+2027-12-19,Sunday,الأحد,21,7,Rajab,رجب,1449,1449-07-21,projection,B18
+2027-12-20,Monday,الإثنين,22,7,Rajab,رجب,1449,1449-07-22,projection,B18
+2027-12-21,Tuesday,الثلاثاء,23,7,Rajab,رجب,1449,1449-07-23,projection,B18
+2027-12-22,Wednesday,الأربعاء,24,7,Rajab,رجب,1449,1449-07-24,projection,B18
+2027-12-23,Thursday,الخميس,25,7,Rajab,رجب,1449,1449-07-25,projection,B18
+2027-12-24,Friday,الجمعة,26,7,Rajab,رجب,1449,1449-07-26,projection,B18
+2027-12-25,Saturday,السبت,27,7,Rajab,رجب,1449,1449-07-27,projection,B18
+2027-12-26,Sunday,الأحد,28,7,Rajab,رجب,1449,1449-07-28,projection,B18
+2027-12-27,Monday,الإثنين,29,7,Rajab,رجب,1449,1449-07-29,projection,B18
+2027-12-28,Tuesday,الثلاثاء,30,7,Rajab,رجب,1449,1449-07-30,projection,B18
+2027-12-29,Wednesday,الأربعاء,1,8,Sha'ban,شعبان,1449,1449-08-01,projection,B19
+2027-12-30,Thursday,الخميس,2,8,Sha'ban,شعبان,1449,1449-08-02,projection,B19
+2027-12-31,Friday,الجمعة,3,8,Sha'ban,شعبان,1449,1449-08-03,projection,B19
