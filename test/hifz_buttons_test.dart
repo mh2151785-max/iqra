@@ -63,6 +63,14 @@ void main() {
     }
     await h.add(surah: 2, fromAyah: 4, toAyah: 9, surahAyahCount: 286);
 
+    // The sheet is the fallback now: the sitting opens the lesson for any range
+    // he is memorising, and the yes/no sheet is what is left for yesterday's
+    // home ayah. The two answers are still one pair, so the sheet is built
+    // directly and held to the same rule.
+    final HifzSession? session =
+        await DailyHifz.instance.session(DateTime(2026, 12, 27, 8));
+    expect(session, isNotNull);
+
     tester.view.physicalSize = const Size(390 * 2, 844 * 2);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.reset);
@@ -76,22 +84,14 @@ void main() {
         ),
       ),
       home: Scaffold(
-        body: Builder(
-          builder: (BuildContext c) {
-            WidgetsBinding.instance.addPostFrameCallback((_) async {
-              await maybeShowDailyHifz(c);
-            });
-            return const SizedBox.shrink();
-          },
+        body: dailyHifzSheetForTest(
+          session: session!,
+          now: DateTime(2026, 12, 27, 8),
         ),
       ),
     ));
     await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 500)),
-    );
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      () => Future<void>.delayed(const Duration(milliseconds: 400)),
     );
     await tester.pump(const Duration(milliseconds: 300));
   }

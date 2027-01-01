@@ -8,8 +8,10 @@ import '../data/content.dart';
 import '../data/daily_hifz.dart';
 import '../data/daily_message.dart';
 import '../data/home_ayah.dart';
+import 'hifz_lesson_page.dart';
 import 'quran_page.dart' show openReader, surahNameFor;
 import '../core/clock.dart';
+import '../core/settings.dart';
 
 /// Shows the day's question, once. Returns when the sheet is closed, however it
 /// was closed: dismissing it is an answer too, and it does not come back today.
@@ -24,6 +26,29 @@ Future<void> maybeShowDailyHifz(BuildContext context) async {
   if (!hifz.shouldAsk(now)) return;
   final HifzSession? session = await hifz.session(now);
   if (session == null || !context.mounted) return;
+  // The sitting is the lesson now. A question about a range he is memorising
+  // opens the teacher - listen, repeat, hide, quiz, correct - and the answer it
+  // records is the same answer the yes/no sheet recorded, so the spacing clock
+  // is untouched. The sheet stays for the one question that has no range behind
+  // it: yesterday's home ayah.
+  final HifzQuestion first = session.questions.first;
+  if (first.itemId != null) {
+    await hifz.markShown(now);
+    if (!context.mounted) return;
+    final HifzLessonResult? result = await openHifzLesson(
+      context,
+      title: '${surahNameFor(first.ref.surah)} · '
+          '${Tr.t('الآية {n}', <String, String>{'n': Settings.instance.n(first.ref.ayah)})}',
+      text: first.ayah.text,
+    );
+    if (result == null) return;
+    await hifz.answerFor(
+      result == HifzLessonResult.done ? HifzAnswer.yes : HifzAnswer.no,
+      now,
+      itemId: first.itemId,
+    );
+    return;
+  }
   await showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

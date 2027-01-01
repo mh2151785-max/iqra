@@ -14,6 +14,7 @@ import '../core/format.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
 import '../data/hifz.dart';
+import 'hifz_lesson_page.dart';
 import 'quran_page.dart' show openReader, surahNameFor;
 import 'widgets.dart';
 import '../core/strings.dart';
@@ -264,6 +265,13 @@ class _ItemCardState extends State<_ItemCard> {
           Wrap(
             spacing: 8,
             children: <Widget>[
+              // The lesson, on every range: this is how memorisation happens
+              // now, and it is the one action that belongs to the card itself
+              // rather than to the clock.
+              FilledButton(
+                onPressed: () => _startLesson(context),
+                child: Text(Tr.t('درس')),
+              ),
               // A range still being learnt shows the two ways out of the card -
               // open it in the mushaf, or drop it - and nothing else: the
               // review buttons belong to the question, which is asked when the
@@ -313,6 +321,36 @@ class _ItemCardState extends State<_ItemCard> {
             'a': s.n(item.fromAyah),
             'b': s.n(item.toAyah),
           });
+
+  /// Opens the teacher over this range and records what came of it: the same
+  /// two calls the review buttons make, so the lesson feeds the one spacing
+  /// clock instead of keeping a second one.
+  Future<void> _startLesson(BuildContext context) async {
+    final Ayah? ayah = await Content.instance.ayahAt(widget.item.surah,
+        widget.item.fromAyah);
+    if (!context.mounted) return;
+    if (ayah == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Tr.t('تعذّر قراءة الآية الآن.'))),
+      );
+      return;
+    }
+    final HifzLessonResult? result = await openHifzLesson(
+      context,
+      title: '${surahNameFor(widget.item.surah)} · ${_range(widget.item, Settings.instance)}',
+      text: ayah.text,
+    );
+    if (result == null || !context.mounted) return;
+    if (result == HifzLessonResult.done) {
+      if (widget.item.state == HifzState.learning) {
+        await Hifz.instance.markMemorised(widget.item.id);
+      } else {
+        await Hifz.instance.reviewed(widget.item.id);
+      }
+    } else {
+      await Hifz.instance.markNeedsReview(widget.item.id);
+    }
+  }
 
   Future<void> _confirmDelete(BuildContext context) async {
     final bool? ok = await showDialog<bool>(
