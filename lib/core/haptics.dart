@@ -61,3 +61,26 @@ Future<bool> hapticsBlocked() async {
     return false;
   }
 }
+
+/// How the qibla feels as the phone turns.
+///
+/// The owner's reason for making this mandatory is an accessibility one: «لو
+/// لقدر الله في حد اعمي يعرف القبله». One tick at the line is not enough for
+/// that - it makes a blind reader sweep, stop, wait and sweep again with no way
+/// to tell whether they are getting warmer. So the phone ticks on a period that
+/// encodes the distance: the closer the bearing, the faster the tick. On the
+/// line the tick changes shape instead of speeding up - a single long pulse on a
+/// slow beat, which cannot be confused with "nearly there".
+///
+/// The bands are wide where a person sweeps fast and narrow near the line, so a
+/// hand can converge without hunting: 900 ms at more than fifty degrees, then
+/// 550, 320, 180, and the long pulse on the line. Monotonic by construction, and
+/// [qiblaFeel] is pure so the test can prove the ordering rather than trust it.
+({int periodMs, int tickMs, bool onLine}) qiblaFeel(double offBy) {
+  final double d = offBy.abs();
+  if (d <= 2.0) return (periodMs: 1200, tickMs: 90, onLine: true);
+  if (d <= 10.0) return (periodMs: 180, tickMs: 22, onLine: false);
+  if (d <= 25.0) return (periodMs: 320, tickMs: 22, onLine: false);
+  if (d <= 50.0) return (periodMs: 550, tickMs: 22, onLine: false);
+  return (periodMs: 900, tickMs: 22, onLine: false);
+}

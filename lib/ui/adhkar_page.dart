@@ -844,11 +844,19 @@ class _TasbihPageState extends State<TasbihPage> {
   /// one thing that silences the vibrator, and the app says so rather than
   /// letting a man conclude the counter is broken.
   bool _hapticsBlocked = false;
+  /// False only when the platform says the device has no vibrator at all. A
+  /// counter set to «اهتزاز» on such a phone would otherwise do nothing and say
+  /// nothing, which is the exact absurdity he named.
+  bool _hasVibrator = true;
 
   Future<void> _readHaptics() async {
+    final ({bool has, bool silent}) state = await hapticsState();
     final bool blocked = await hapticsBlocked();
-    if (mounted && blocked != _hapticsBlocked) {
-      setState(() => _hapticsBlocked = blocked);
+    if (mounted && (blocked != _hapticsBlocked || state.has != _hasVibrator)) {
+      setState(() {
+        _hapticsBlocked = blocked;
+        _hasVibrator = state.has;
+      });
     }
   }
 
@@ -1342,9 +1350,10 @@ class _TasbihPageState extends State<TasbihPage> {
                           children: <Widget>[
                             Expanded(
                               child: IqraPill(stretch: true,
-                                // «هزاز», the word the prayer rows use: the same
-                                // function carried two names in one build.
-                                label: Tr.t('هزاز'),
+                                // «اهتزاز», the word the prayer rows use: the
+                                // same function carried two names in one build,
+                                // and «هزاز» was the wrong word for it.
+                                label: Tr.t('اهتزاز'),
                                 selected: s.tasbihHaptic,
                                 onTap: () => s.tasbihHaptic = true,
                               ),
@@ -1359,7 +1368,19 @@ class _TasbihPageState extends State<TasbihPage> {
                             ),
                           ],
                         ),
-                        if (s.tasbihHaptic && _hapticsBlocked) ...<Widget>[
+                        // Choosing «اهتزاز» and feeling nothing is the absurd
+                        // case he named, so the counter says which of the three
+                        // reasons it is instead of staying quiet: a phone with
+                        // no vibrator at all, a phone whose system is silencing
+                        // it, or our own call refused.
+                        if (s.tasbihHaptic && !_hasVibrator) ...<Widget>[
+                          const SizedBox(height: IqraSpace.s2),
+                          Text(
+                            Tr.t('هذا الجهاز لا يهتز، فلن تشعر بالعدّ'),
+                            textAlign: TextAlign.center,
+                            style: t.labelSmall?.copyWith(color: p.warning),
+                          ),
+                        ] else if (s.tasbihHaptic && _hapticsBlocked) ...<Widget>[
                           const SizedBox(height: IqraSpace.s2),
                           Text(
                             Tr.t('الاهتزاز مغلق من إعدادات النظام'),

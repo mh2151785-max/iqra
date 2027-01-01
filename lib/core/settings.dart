@@ -774,12 +774,23 @@ class Settings extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether a tap on the counter answers with a haptic tick or with nothing.
-  /// Some people count in a quiet room and a buzz is the thing they came to
-  /// avoid; others count in their pocket and the tick is the only feedback.
+  /// Whether a tap on the counter answers with a tick or with nothing.
+  ///
+  /// The counter keeps its two choices - «اهتزاز / صامت» - and the owner's
+  /// point is not that the choice should go but that choosing «اهتزاز» and
+  /// feeling nothing is absurd: «فا مش الطبيعي انه يكون اهتزاز وميهزش». So the
+  /// choice stays, and the screen says why nothing was felt when the phone is
+  /// the reason (see the counter's own line). The qibla is the one that is
+  /// unconditional: there the tick is not a preference but the way a blind
+  /// reader finds the direction.
   bool get tasbihHaptic => _p.getBool('tasbihHaptic') ?? true;
   set tasbihHaptic(bool v) {
     _p.setBool('tasbihHaptic', v);
+    // The counter listens to its own tick, not to the whole store, so a change
+    // that belongs to the counter is announced on that tick. Without this the
+    // pill did not move and the "your phone cannot vibrate" line stayed after
+    // he chose صامت - found by the test that taps صامت and looks again.
+    tasbihTick.value++;
     notifyListeners();
   }
 

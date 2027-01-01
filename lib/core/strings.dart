@@ -161,11 +161,11 @@ class Tr {
         'The arrow points to the qibla from true north, corrected by the magnetic declination for your location and date, which is why it moves a little as you move or as the date changes. If the device cannot supply the declination, the arrow says it is on magnetic north and claims nothing else.',
     'كيف أضبط نمط التنبيه لكل صلاة؟':
         'How do I set the alert mode for each prayer?',
-    'لكل صلاة ثلاثة أنماط في صفها على صفحة الصلاة: أذان، وهزاز، وصامت. يُحفظ النمط لكل صلاة على حدة، ويُضبط معه تنبيه الوقت، فلكل صلاة ما يناسبها.':
+    'لكل صلاة ثلاثة أنماط في صفها على صفحة الصلاة: أذان، واهتزاز، وصامت. يُحفظ النمط لكل صلاة على حدة، ويُضبط معه تنبيه الوقت، فلكل صلاة ما يناسبها.':
         'Each prayer has three modes in its row on the prayer page: adhan, vibrate and silent. The mode is saved per prayer, and the alert for the time is set with it, so each prayer has what suits it.',
     'لماذا لا يُشغَّل الأذان عند دخول الوقت؟':
         'Why does the adhan not play when the time arrives?',
-    'غالبًا لأن الإشعارات غير مسموح بها للتطبيق، أو لأن نمط الصلاة مضبوط على «صامت» أو «هزاز». بطاقة التنبيهات في صفحة الصلاة تقول أي الحالتين هي، وزرها يفتح الصفحة التي يُسمح منها بالإشعارات.':
+    'غالبًا لأن الإشعارات غير مسموح بها للتطبيق، أو لأن نمط الصلاة مضبوط على «صامت» أو «اهتزاز». بطاقة التنبيهات في صفحة الصلاة تقول أي الحالتين هي، وزرها يفتح الصفحة التي يُسمح منها بالإشعارات.':
         'Usually because notifications are not allowed for the app, or because that prayer\'s mode is set to «Silent» or «Vibrate». The alerts card on the prayer page says which of the two it is, and its button opens the page where notifications are allowed.',
     'لماذا يصل التنبيه متأخرًا أو لا يصل؟':
         'Why does the alert arrive late, or not at all?',
@@ -303,7 +303,7 @@ class Tr {
         'Exact alarms are allowed. The alert arrives on time',
     'الإشعارات مغلقة، ولذلك لا شيء مجدول. اسمح بها من الزر أدناه وسيُجدول التنبيه فورًا.':
         'Notifications are off, so nothing is scheduled. Allow them from the button below and the alert is scheduled at once.',
-    'صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. أذان: يُسمع الأذان عند دخول الوقت.':
+    'صامت: إشعار بلا صوت ولا اهتزاز. اهتزاز: اهتزاز بلا صوت. أذان: يُسمع الأذان عند دخول الوقت.':
         'Silent: a notification with no sound and no vibration. Vibrate: vibration without sound. Adhan: the call is heard when the time arrives.',
     'الإشعارات مغلقة: ما تختاره هنا يُحفظ، ولا يصل شيء حتى تسمح بها من البطاقة أعلاه.':
         'Notifications are off: what you choose here is saved, and nothing arrives until you allow them from the card above.',
@@ -341,7 +341,7 @@ class Tr {
         'The compass showed an unreliable-direction line in an ordinary room. That line is now for the genuinely bad reading alone; medium is the normal state and is not mentioned.',
     'البوصلة: لم تعد تطلب منك معايرة. الاتجاه يتحسّن من نفسه، وإن كان ضعيفًا تقول الشاشة ذلك بهدوء.':
         'The compass no longer asks you to calibrate. The direction improves by itself, and when it is weak the screen says so quietly.',
-    'الهزاز: صار يهتز فعلًا على المسبحة والذكر والقبلة، وإن كان الجهاز لا يهتز يعرض السبب بدل أن يسكت.':
+    'الاهتزاز: صار يعمل فعلًا على المسبحة والذكر والقبلة، وإن كان الجهاز لا يهتز يعرض السبب بدل أن يسكت.':
         'The vibrator now actually ticks on the tasbih, the dhikr and the qibla, and a device that cannot vibrate says why instead of staying silent.',
     'الفاصل بين اسم السورة والآية صار خطًا واضحًا بدل النقطة الصغيرة.':
         'The separator between the surah name and the ayah is a clear bar instead of a small dot.',
@@ -414,7 +414,7 @@ class Tr {
     'الصلاة على النبي': 'Salawat on the Prophet',
     'اللهم صل على محمد وعلى آل محمد':
         'O Allah, send blessings upon Muhammad and the family of Muhammad.',
-    'من «المزيد» ثم «التنبيهات والأذان» تختار لكل صلاة نمط تنبيهها: أذان، أو هزاز، أو صامت.':
+    'من «المزيد» ثم «التنبيهات والأذان» تختار لكل صلاة نمط تنبيهها: أذان، أو اهتزاز، أو صامت.':
         'From «More», then «Notifications and adhan», you choose each prayer’s alert mode: adhan, vibrate, or silent.',
     'وفي الصفحة نفسها مفتاح «إظهار آية الصلاة في الإشعارات»، وقسم «الصلاة على النبي».':
         'The same page carries the switch «Show the prayer ayah in notifications» and the «Salawat on the Prophet» section.',
@@ -708,7 +708,6 @@ class Tr {
     'هذا العمل صدقةٌ لوجه الله تعالى.': 'This work is given for the sake of Allah.',
     'هذا الفصل فارغ في البيانات المثبّتة.': 'This section is empty in the installed data.',
     'هذا بيان ملكية التطبيق، وليس ترخيصًا للمحتوى.': 'This is a statement of who owns the app, not a licence for the content.',
-    'هزاز': 'Vibrate',
     'هل حفظت آية أمس؟': 'Did you memorise yesterday\'s verse?',
     'وإن وجدتَ فيه خطأً فسدِّده لي، وإن وجدتَ فيه خيرًا فانشره.': 'If you find a mistake in it, correct it for me; if you find good in it, pass it on.',
     'ورق': 'Paper',
@@ -722,7 +721,7 @@ class Tr {
     'الصفحة صفحة مصحف مطبوعة: لا تُمرَّر إلا إذا كبّرت الخط فوق حجم الصفحة. المس الشاشة مرة ليظهر شريط الصفحة، ومسّة أخرى ليختفي.': 'The page is a printed mushaf page: it does not scroll unless you enlarge the text beyond the page size. Tap the screen once and the page bar appears, tap again and it hides.',
     'المس آية مسًّا مطوّلًا لتفتح لوحة الآية: التفسير، والنسخ، والمشاركة، والملاحظة، والانتقال إلى الصفحة.': 'Long-press a verse to open the verse panel: tafsir, copy, share, note, and jump to the page.',
     'الصلاة والمواقيت والقبلة': 'Prayer, times and qibla',
-    'تبويب «الصلاة» يعرض المواقيت الخمسة والوقت الباقي للصلاة القادمة، ولكل صلاة نمط تنبيه: أذان، أو هزاز، أو صامت.': 'The «Prayer» tab shows the five times and the time left to the next prayer, and every prayer has an alert mode: adhan, vibrate, or silent.',
+    'تبويب «الصلاة» يعرض المواقيت الخمسة والوقت الباقي للصلاة القادمة، ولكل صلاة نمط تنبيه: أذان، أو اهتزاز، أو صامت.': 'The «Prayer» tab shows the five times and the time left to the next prayer, and every prayer has an alert mode: adhan, vibrate, or silent.',
     'من زرّ الترس تضبط المدينة أو موقع الجهاز، وطريقة الحساب، والمنطقة الزمنية. ولا يوجد تعديل يدوي بالدقائق لأي صلاة.': 'From the gear button you set the city or the device location, the calculation method, and the time zone. There is no manual minute adjustment for any prayer.',
     'القبلة بوصلة تعمل بحسّاس الجهاز؛ وإن كان الحسّاس غير دقيق يقول التطبيق ذلك ولا يدّعي دقة لا يملكها.': 'The qibla is a compass that uses the device sensor; if the sensor is not accurate the app says so and does not claim an accuracy it does not have.',
     'التلاوة والتظليل': 'Recitation and highlighting',
@@ -871,7 +870,16 @@ class Tr {
     'البوصلة غير موثوقة الآن. كيف أضبطها؟': 'The compass is not reliable right now. How do I settle it?',
     'دقة البوصلة منخفضة الآن، والاتجاه يتحسّن من نفسه.': 'The compass accuracy is low right now, and the direction improves on its own.',
     'اتجاه البوصلة مستقر الآن.': 'The compass direction is steady now.',
-    'هذا الجهاز لا يهتز، فلن تشعر بتنبيه عند الوصول إلى القبلة.': 'This device has no vibrator, so you will not feel a tick on reaching the qibla.',
+    'هذا الجهاز لا يهتز، فلن تشعر بالقبلة عند الدوران.': 'This device has no vibrator, so you will not feel the direction as you turn.',
+    'هذا الجهاز لا يهتز، فلن تشعر بالعدّ': 'This device has no vibrator, so you will not feel the count.',
+    'القبلة صارت تُهديك بالاهتزاز: كلما اقتربت من الاتجاه تسرّع الاهتزاز، وعلى الاتجاه نفسه يصير نبضة طويلة هادئة. من لا يستطيع النظر إلى الشاشة يقدر يجد القبلة باللمس وحده.':
+        'The qibla now guides you by touch: the tick speeds up as you approach the direction, and on the direction itself it becomes a long calm pulse. Someone who cannot look at the screen can find the qibla by feel alone.',
+    'اهتزاز القبلة لم يعد له مفتاح: هو الطريقة، لا خيار.':
+        'The qibla\'s vibration is no longer a switch: it is the method, not an option.',
+    'المسبحة تحتفظ باختياريها: اهتزاز أو صامت. وإن اخترت اهتزاز والجهاز لا يهتز أو النظام كاتم الصوت، السطر يقول لك أي الحالتين هي بدل أن يسكت.':
+        'The counter keeps its two choices, vibrate or silent. If you choose vibrate and the phone cannot vibrate, or the system is silencing it, the line says which of the two it is instead of staying quiet.',
+    'تسمية الزر صارت «اهتزاز» بدل «هزاز» في كل التطبيق: صف الصلاة، والإعدادات، والمساعدة.':
+        'The control is named «اهتزاز» instead of «هزاز» everywhere: the prayer row, the settings and the help.',
     'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. الاتجاه من الشمال هو {d}. استخدمه بوصلةً ثابتة.': 'This device has no direction sensor, or it was not allowed. The bearing from north is {d}. Use it as a fixed compass.',
     'اضبط البطارية ثم اضغط «أعِد الجدولة».': 'Fix the battery setting, then press «Reschedule».',
     'الصلاة على النبي {n}': 'Salawat {n}',

@@ -1193,7 +1193,7 @@ class _AlertsPageState extends State<AlertsPage> with WidgetsBindingObserver {
                   Text(Tr.t('تنبيه كل صلاة'), style: t.titleLarge),
                   const SizedBox(height: 4),
                   Text(
-                    Tr.t('صامت: إشعار بلا صوت ولا اهتزاز. هزاز: اهتزاز بلا صوت. '
+                    Tr.t('صامت: إشعار بلا صوت ولا اهتزاز. اهتزاز: اهتزاز بلا صوت. '
                         'أذان: يُسمع الأذان عند دخول الوقت.'),
                     style: t.bodySmall?.copyWith(height: 1.6),
                   ),
@@ -1320,7 +1320,7 @@ class _PrayerAyahCard extends StatelessWidget {
 
 String adhanModeLabel(AdhanMode m) => switch (m) {
   AdhanMode.silent => Tr.t('صامت'),
-  AdhanMode.vibrate => Tr.t('هزاز'),
+  AdhanMode.vibrate => Tr.t('اهتزاز'),
   AdhanMode.adhan => Tr.t('أذان'),
 };
 
@@ -1823,6 +1823,12 @@ class _QiblaPageState extends State<QiblaPage>
   // by tens of degrees. See compassAzimuth.
   Timer? _poll;
   Timer? _sensorCheck;
+  /// The feel: a tick whose period encodes how close the bearing is. It runs on
+  /// its own slow clock and reads the newest heading, so the sensor's seventeen
+  /// samples a second do not each ask the vibrator for something.
+  Timer? _feel;
+  DateTime _lastFeelAt = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime? _lastSampleAt;
   int _accuracy = -1; // SensorManager's own verdict: 0 unreliable .. 3 high
   // Medium is not high. The platform's own scale says so, and the six degrees
   // between his phone's reading and the qibla is exactly what medium means:
@@ -1897,6 +1903,10 @@ class _QiblaPageState extends State<QiblaPage>
     // a second of pure latency before a reading was even looked at - and only
     // while the screen is visible.
     _syncSensors();
+    // Nine ticks a second of the clock, not of the vibrator: [_feelTick] decides
+    // from the bearing and the clock whether this pass is a tick. The sensor
+    // runs faster; this is only how often that decision is looked at.
+    _feel = Timer.periodic(const Duration(milliseconds: 90), _feelTick);
     // The screen is meaningless without a place, so it asks for one: the owner's
     // decision (31 December) is that the qibla asks for the location when it
     // opens, and says which place the bearing belongs to if he says no.
@@ -2010,6 +2020,7 @@ class _QiblaPageState extends State<QiblaPage>
       return;
     }
     lastCompassAccuracy = r.accuracy;
+    _lastSampleAt = DateTime.now();
     if (_accuracy != r.accuracy) {
       final bool was = _accuracy >= 2;
       final bool now = r.accuracy >= 2;
@@ -2092,8 +2103,33 @@ class _QiblaPageState extends State<QiblaPage>
     });
   }
 
+  /// The tick he feels while turning the phone.
+  ///
+  /// The period comes from [qiblaFeel] and shrinks as the bearing approaches, so
+  /// a hand can converge without watching the screen - which is the whole point
+  /// for a blind reader. Nothing fires without a fresh sample: a stopped sensor
+  /// must not leave a phone ticking at a direction it stopped measuring.
+  void _feelTick(Timer _) {
+    final DateTime now = DateTime.now();
+    final DateTime? sample = _lastSampleAt;
+    if (sample == null || now.difference(sample) > const Duration(milliseconds: 1200)) {
+      return;
+    }
+    final double? raw = _heading;
+    if (raw == null) return;
+    final Settings s = Settings.instance;
+    final double heading = trueHeadingFrom(raw, _declination);
+    final double bearing = qiblaBearing(s.lat, s.lng);
+    final double offBy = _signedAngle(bearing - heading).abs();
+    final ({int periodMs, int tickMs, bool onLine}) feel = qiblaFeel(offBy);
+    if (now.difference(_lastFeelAt).inMilliseconds < feel.periodMs) return;
+    _lastFeelAt = now;
+    unawaited(hapticTick(ms: feel.tickMs));
+  }
+
   @override
   void dispose() {
+    _feel?.cancel();
     _poll?.cancel();
     _headingN.dispose();
     _calibratedTimer?.cancel();
@@ -2137,23 +2173,12 @@ class _QiblaPageState extends State<QiblaPage>
         ? 180
         : _signedAngle(bearing - heading).abs();
     final aligned = reliable && heading != null && offBy < 4;
-    if (aligned != _wasAligned) {
-      _wasAligned = aligned;
-      if (aligned && _arrivalArmed) {
-        // One short tick on arrival, through the same vibrator route the
-        // counter uses - the view's own haptic is dropped when touch vibration
-        // is off, so a device would feel nothing and the arrival would be
-        // silent. 40 ms is a single discernible tap and no longer; a man
-        // standing there does not want a phone that hums while he prays.
-        _arrivalArmed = false;
-        hapticTick(ms: 40);
-      }
-    }
-    // Re-armed only after he is well away from the line, not the moment he
-    // crosses it: with the threshold at four degrees, standing on the boundary
-    // would tick him again every time the needle wobbled, which reads as a
-    // fault rather than as confirmation.
-    if (!aligned && offBy > 10) _arrivalArmed = true;
+    // Arriving is no longer a single tick. A man with his eyes shut cannot find
+    // the direction from one tap at the line: he has to sweep, stop, wait and
+    // sweep again with no way to tell whether he is getting warmer. The phone
+    // now ticks on a period that shortens as the bearing approaches and settles
+    // into a long slow pulse on the line itself - see [_feelTick] and
+    // [qiblaFeel]. The owner's words: «لو لقدر الله في حد اعمي يعرف القبله».
     return Scaffold(
       appBar: AppBar(title: Text(Tr.t('القبلة'))),
       body: LayoutBuilder(
@@ -2353,7 +2378,7 @@ class _QiblaPageState extends State<QiblaPage>
                     const SizedBox(height: IqraSpace.s2),
                     Center(
                       child: Text(
-                        Tr.t('هذا الجهاز لا يهتز، فلن تشعر بتنبيه عند الوصول إلى القبلة.'),
+                        Tr.t('هذا الجهاز لا يهتز، فلن تشعر بالقبلة عند الدوران.'),
                         style: t.bodySmall?.copyWith(color: p.inkSecondary),
                         textAlign: TextAlign.center,
                       ),
