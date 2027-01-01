@@ -535,6 +535,11 @@ class _PlayerPageState extends State<PlayerPage> {
       body: AnimatedBuilder(
         animation: _shape,
         builder: (BuildContext context, Widget? _) {
+          // The name over the player is a label, and a label follows the
+          // language: an English reader gets «Al-Baqarah», set in the app's own
+          // face because the mushaf face draws Arabic only. The mushaf's own
+          // header is the one place the Arabic stays.
+          final String englishName = Tr.isEnglish ? surahNameEn(a.surah ?? 0) : '';
           return ListView(
             padding: const EdgeInsets.all(IqraSpace.s5),
             children: <Widget>[
@@ -547,9 +552,11 @@ class _PlayerPageState extends State<PlayerPage> {
                 ),
                 alignment: Alignment.center,
                 child: Text(
-                  a.surahName.isEmpty ? Tr.t('اختر سورة') : a.surahName,
+                  a.surahName.isEmpty
+                      ? Tr.t('اختر سورة')
+                      : (englishName.isNotEmpty ? englishName : a.surahName),
                   style: TextStyle(
-                    fontFamily: IqraFonts.mushaf,
+                    fontFamily: englishName.isNotEmpty ? null : IqraFonts.mushaf,
                     fontSize: IqraType.display.size,
                     color: context.midad.ink,
                   ),

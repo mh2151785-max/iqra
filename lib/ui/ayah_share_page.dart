@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/strings.dart';
+import '../core/surah_names_en.dart';
 import '../data/content.dart';
 import 'ayah_share_card.dart';
 
@@ -48,7 +49,7 @@ class _AyahSharePageState extends State<AyahSharePage> {
       await channel.invokeMethod<bool>('share', <String, String>{
         'path': f.path,
         'text': Tr.t('{s} | الآية {a}', <String, String>{
-          's': widget.surahName,
+          's': shareSurahName(widget.ayah.surah),
           'a': '${widget.ayah.ayah}',
         }),
       });
@@ -75,7 +76,7 @@ class _AyahSharePageState extends State<AyahSharePage> {
                     key: _boundary,
                     child: AyahShareCard(
                       text: widget.ayah.text,
-                      surahName: widget.surahName,
+                      surahName: shareSurahName(widget.ayah.surah),
                       ayah: widget.ayah.ayah,
                     ),
                   ),
@@ -106,4 +107,14 @@ class _AyahSharePageState extends State<AyahSharePage> {
 }
 
 /// The surah's name as the app prints it, for the share card.
-String shareSurahName(int surah) => Content.instance.surahNameOf(surah);
+///
+/// The verse in the picture stays Arabic - that is the page, not the interface.
+/// The name under it is a label, so it follows the language: «Al-Baqarah» for
+/// the reader who chose English, the mushaf's Arabic otherwise.
+String shareSurahName(int surah) {
+  if (Tr.isEnglish) {
+    final String en = surahNameEn(surah);
+    if (en.isNotEmpty) return en;
+  }
+  return Content.instance.surahNameOf(surah);
+}

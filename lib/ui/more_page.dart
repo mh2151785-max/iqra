@@ -8,6 +8,7 @@ import '../core/format.dart';
 import '../core/links.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
+import '../core/surah_names_en.dart';
 import '../data/update_check.dart';
 import '../core/version.dart';
 import '../data/audio.dart';
@@ -1675,7 +1676,12 @@ String _timingTitle() {
   final Recitation? r = AudioService.instance.recitation;
   if (r == null) return Tr.t('لا تلاوة قيد التشغيل الآن');
   final int? surah = AudioService.instance.surah;
-  final String name = AudioService.instance.surahName;
+  // The name here is chrome in a settings row, so it follows the language: the
+  // service holds the mushaf's Arabic and the number is what looks the English
+  // one up.
+  final String name = Tr.isEnglish && surah != null && surahNameEn(surah).isNotEmpty
+      ? surahNameEn(surah)
+      : AudioService.instance.surahName;
   return surah == null ? r.label : '$name | ${r.label}';
 }
 

@@ -126,7 +126,11 @@ class _DailyMessagePageState extends State<DailyMessagePage> {
                     const SizedBox(width: IqraSpace.s2),
                     Text(
                       widget.ayah != null
-                          ? ayahReference(widget.surahName, widget.ayah!.ayah)
+                          ? ayahReference(
+                              widget.surahName,
+                              widget.ayah!.ayah,
+                              surah: widget.ayah!.surah,
+                            )
                           : widget.reference,
                       style: t.labelSmall?.copyWith(color: p.inkTertiary),
                     ),
