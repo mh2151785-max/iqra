@@ -63,6 +63,12 @@ class Tr {
   /// never as a place to keep copy out of the map above.
   static String either(String en, String ar) => isEnglish ? en : ar;
 
+  /// A list of numbers or names, joined the way the language joins them:
+  /// «٣ و٧ و١٤» in Arabic, «3, 7, 14» in English. The join is a word, so it
+  /// follows the language even when the items are digits.
+  static String listJoin(List<String> parts) =>
+      isEnglish ? parts.join(', ') : parts.join(' و');
+
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
@@ -379,6 +385,11 @@ class Tr {
     'الهيئة المصرية العامة للمساحة': 'Egyptian General Authority of Survey',
     'متابعة القراءة': 'Continue reading',
     'متابعة': 'Continue',
+    'عند أول تشغيل يسألك التطبيق بأي لغة تقرأ، قبل الشرح: العربية أو الإنجليزية. ومن اختار الإنجليزية لا يقرأ صفحات عربية ليجد المفتاح، وزر المتابعة يجيبه باللغة التي اختارها قبل أن يضغطه.': 'On the first launch the app asks which language you read in, before the walkthrough: Arabic or English. A person who chooses English does not read four Arabic pages to find the switch, and the button under the choice already answers in the language that was chosen.',
+    'والشرح والمساعدة والنسخ الاحتياطي صارت تتكلم اللغة المختارة، وكل رقم في كل شاشة يتبعها، وأسماء السور تُكتب Al-Baqarah في الواجهة الإنجليزية. والمصحف ونصه يبقيان عربيًا في اللغتين، وكذلك كل مدينة وكل دولة في القائمة لها اسمها بالإنجليزية.': 'The help, the guide and the backup speak the chosen language, every number on every screen follows it, and surah names read Al-Baqarah in the English chrome. The mushaf and its text stay Arabic in both languages, and every city and country in the list has its English name.',
+    'أسماء الشهور الهجرية في صفحة التقويم تتبع لغة التطبيق: كانت الصفحة تعرض «رجب» داخل واجهة إنجليزية، وصارت تقول Rajab كما تقولها بطاقة الرئيسية، من جدول واحد بلغتين.': 'The hijri month names on the calendar page follow the app\'s language: the page used to say «رجب» inside an English interface, and now says Rajab the way the home card does, from one table in two languages.',
+    'ودرس الحفظ صار معلمًا: عمل اليوم في ثلاث مسارات، ثم حلقة تسمع فيها الآية كلمة كلمة وتعيدها ثلاث مرات بسرعة ٠٫٧٥، ثم تقولها من حفظك ويأتيك التلميح كلمة ثم كلمتين ثم الآية، ثم اختبار بأول الكلام والباقي من حفظك، ثم نتيجتك وفيها ما أخطأت فيه ولكل كلمة «ليست غلطة»، ثم تعيد ما أخطأت فيه وحده. والمراجعة تجيء غدًا ثم بعد ٣ و٧ و١٤ و٣٠ يومًا.': 'The memorisation lesson is now a teacher: today\'s work in three tracks, a loop that recites the ayah a word at a time three times at 0.75x, then saying it from memory with a hint that climbs from one word to two to the whole ayah, then a test that gives you the opening and takes the rest from memory, then your result with what you missed and «not a mistake» on any word, then a repeat of only what you missed. The review comes tomorrow, then after 3, 7, 14 and 30 days.',
+
     '{h}، و{n} كلمة تحتاج إعادة': '{h}, and {n} words need repeating',
     '{h}، والآية تامة': '{h}, and the ayah is whole',
     '{n} تلميح': '{n} hints',

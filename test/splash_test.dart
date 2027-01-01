@@ -17,6 +17,7 @@ import 'package:iqra/data/content.dart';
 
 import 'package:iqra/core/launch_state.dart';
 import 'package:iqra/core/settings.dart';
+import 'package:iqra/ui/language_page.dart';
 import 'package:iqra/ui/splash_page.dart';
 import 'package:iqra/ui/welcome_page.dart';
 
@@ -154,17 +155,27 @@ void main() {
         reason: 'the launch window and the launch screen must not differ');
   });
 
-  testWidgets('the gate shows the launch screen, then the walkthrough',
+  testWidgets('the gate shows the launch screen, then the language, then the walkthrough',
       (WidgetTester tester) async {
     await tester.pumpWidget(const MaterialApp(home: LaunchGate()));
     await tester.pump();
     expect(find.byType(SplashPage), findsOneWidget);
     expect(find.byType(WelcomePage), findsNothing,
         reason: 'the launch screen comes first, not on top');
-    // Past the hold, a fresh install lands on the walkthrough.
+    // Past the hold, a fresh install is asked its language: the walkthrough has
+    // words in it, so the question comes before it.
     await tester.pump(SplashStyle.total + const Duration(milliseconds: 50));
     await tester.pump();
     expect(find.byType(SplashPage), findsNothing);
+    expect(find.byType(LanguagePage), findsOneWidget);
+    expect(find.byType(WelcomePage), findsNothing,
+        reason: 'the walkthrough waits for the answer');
+    // Answered, the walkthrough follows.
+    await tester.tap(find.text('العربية'));
+    await tester.pump();
+    await tester.tap(find.text('متابعة'));
+    await tester.pump();
+    expect(find.byType(LanguagePage), findsNothing);
     expect(find.byType(WelcomePage), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 1400));
   });

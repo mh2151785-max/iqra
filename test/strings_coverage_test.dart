@@ -50,6 +50,8 @@ const Map<String, String> kAllowed = <String, String>{
   '،؛؟,.!?': 'the punctuation a search strips, both languages at once',
   'تصميم': 'a design-preview screen that never ships',
   'اللهم صل على محمد وعلى آل محمد': 'the salawat itself, content in both languages',
+  'الواجهة والشرح بالعربية':
+      'the language chooser writes each row in its own language, never translated',
 };
 
 /// The source with its line comments removed, so an apostrophe in a comment

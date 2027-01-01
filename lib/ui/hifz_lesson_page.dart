@@ -27,6 +27,7 @@ import 'package:flutter/material.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
 import '../core/haptics.dart';
+import '../core/format.dart';
 import '../core/settings.dart';
 import '../core/strings.dart';
 import '../data/content.dart';
@@ -272,7 +273,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   String get _scheduleLine {
     final List<int> after = kReviewLadderDays.skip(1).toList();
     return Tr.t('المراجعة غدًا، ثم بعد {list} يومًا', <String, String>{
-      'list': <int>[...after].map(Settings.instance.n).join(' و'),
+      'list': Tr.listJoin(<int>[...after].map(Settings.instance.n).toList()),
     });
   }
 
@@ -1042,13 +1043,11 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
   }
 }
 
-/// The speed as the control writes it: «٠٫٧٥×» in Arabic digits, «0.75×» in
-/// Latin - one formatter, and the language decides the glyphs.
-String _speedLabel(Settings s, double v) {
-  final String whole = s.n(v.floor());
-  final int frac = ((v - v.floor()) * 100).round();
-  return frac == 0 ? '$whole×' : '$whole٫${s.n(frac)}×';
-}
+/// The speed as the control writes it: «٠٫٧٥×» in Arabic, «0.75×» in English -
+/// the app's own decimal formatter, so the separator follows the language the
+/// way it does on every other number.
+String _speedLabel(Settings s, double v) =>
+    '${fmtDecimal(v, latin: s.latinDigits, decimals: 2)}×';
 
 // ---------------------------------------------------------------- the frame
 
