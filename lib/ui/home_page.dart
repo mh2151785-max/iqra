@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:iqra_theme/iqra_theme.dart';
 
-import '../core/format.dart';
-import '../data/hijri_date.dart';
 import '../core/haptics.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
@@ -25,6 +23,7 @@ import 'home_ayah_card.dart';
 import 'quran_page.dart' show openReader;
 import 'widgets.dart';
 import 'direction.dart';
+import '../core/format.dart';
 import '../core/strings.dart';
 
 class HomePage extends StatefulWidget {
@@ -124,54 +123,14 @@ class _HomePageState extends State<HomePage> with RouteAware {
             ),
             children: <Widget>[
               const _UpdateLine(),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        // No greeting here. Muslims greet with السلام عليكم
-                        // ورحمة الله وبركاته, which does not fit this header,
-                        // and a shortened one is worse than none: the header
-                        // starts with the date and the next prayer.
-                        Builder(
-                          builder: (BuildContext context) {
-                            final HijriDate hd = HijriService.instance.dateOf(
-                              now,
-                            );
-                            return Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                // No «محسوب»: the word is the app talking about
-                                // its own arithmetic, and he read it as noise in
-                                // a header that is only meant to say the day
-                                // («يجب إزالة كلمة محسوب أيضًا، ليس لها معنى
-                                // للمستخدم», 29 December). The distinction still
-                                // lives on the date screen, where it can be read
-                                // in full.
-                                Padding(
-                                  // The date line became the month. He does not
-                                  // want a closed card he taps open: the
-                                  // calendar sits here, on the home screen,
-                                  // with today in it and any day a tap away.
-                                  // The line it replaces is still on the card's
-                                  // own header, and every date on it comes from
-                                  // HijriService.dateOf like the line did.
-                                  padding: const EdgeInsets.only(top: 8),
-                                  child: HomeMonthCard(now: () => now),
-                                ),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                  // The moon was decoration with no behaviour. It now does
-                  // what it looks like: switches the app between light and
-                  // dark, and remembers the choice.
-                  Semantics(
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: HomeMonthCard(
+                  now: () => now,
+                  // The moon lives in the card's title row. Beside the card it
+                  // pushed the grid off the page's own edge and left a circle
+                  // belonging to nothing.
+                  trailing: Semantics(
                     button: true,
                     label: Theme.of(context).brightness == Brightness.dark
                         ? Tr.t('التبديل إلى المظهر الفاتح')
@@ -187,8 +146,8 @@ class _HomePageState extends State<HomePage> with RouteAware {
                         hapticTick();
                       },
                       child: Container(
-                        width: 40,
-                        height: 40,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
                           color: Theme.of(context).colorScheme.primaryContainer,
                           shape: BoxShape.circle,
@@ -197,7 +156,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                           Theme.of(context).brightness == Brightness.dark
                               ? Icons.light_mode_outlined
                               : Icons.dark_mode_outlined,
-                          size: 22,
+                          size: 20,
                           color: Theme.of(context)
                               .colorScheme
                               .onPrimaryContainer,
@@ -205,7 +164,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                       ),
                     ),
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: IqraSpace.s4),
               if (_loading)

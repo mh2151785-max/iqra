@@ -163,6 +163,7 @@ class HomeMonthCard extends StatefulWidget {
     this.now,
     this.showFoot = true,
     this.weekOnly = false,
+    this.trailing,
   });
 
   /// Injectable clock, so a frame can stand on a day it chose.
@@ -173,6 +174,11 @@ class HomeMonthCard extends StatefulWidget {
 
   /// True draws the week instead of the month: the fallback for the home screen.
   final bool weekOnly;
+
+  /// A control that belongs to the screen but sits in the card's title row, so
+  /// it cannot float outside the card's edge and squeeze the grid. The home
+  /// screen puts the light/dark moon here.
+  final Widget? trailing;
 
   @override
   State<HomeMonthCard> createState() => _HomeMonthCardState();
@@ -239,8 +245,15 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
     final CalendarDay firstDay = days.first;
     final String hijriTitle = '${_hijriMonthName(firstDay.hMonth)} '
         '${_n(firstDay.hYear)} ${Tr.t('هـ')}';
-    final String gregTitle =
-        '${gregorianMonthName(first.month)} ${_n(first.year)}';
+    // A hijri month does not line up with a Gregorian one, so a single
+    // Gregorian month under it reads as a mistake: Rajab 1448 is 10 December
+    // to 8 January, and «ديسمبر ٢٠٢٦» alone under it looks like the card thinks
+    // it is still December. Name both ends when it crosses.
+    final String gregTitle = first.month == days.last.greg.month
+        ? '${gregorianMonthName(first.month)} ${_n(first.year)}'
+        : '${gregorianMonthName(first.month)} ${_n(first.year)} '
+            '– ${gregorianMonthName(days.last.greg.month)} '
+            '${_n(days.last.greg.year)}';
     final String title = widget.weekOnly
         ? '${_n(days.first.greg.day)} ${Tr.t('إلى')} '
             '${_n(days.last.greg.day)} '
@@ -299,6 +312,10 @@ class _HomeMonthCardState extends State<HomeMonthCard> {
                   ),
                 ),
                 _chevron(context, previous: false, onTap: () => _move(1)),
+                if (widget.trailing != null) ...<Widget>[
+                  const SizedBox(width: IqraSpace.s1),
+                  widget.trailing!,
+                ],
               ],
             ),
             const SizedBox(height: IqraSpace.s3),
