@@ -13,7 +13,9 @@ import 'package:iqra_theme/iqra_theme.dart';
 import '../core/format.dart';
 import '../core/settings.dart';
 import '../data/content.dart';
+import '../data/daily_message.dart';
 import '../data/hifz.dart';
+import '../data/hifz_lesson.dart';
 import 'hifz_lesson_page.dart';
 import 'quran_page.dart' show openReader, surahNameFor;
 import 'widgets.dart';
@@ -54,34 +56,18 @@ class HifzPage extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(
                 IqraSpace.s5, IqraSpace.s4, IqraSpace.s5, IqraSpace.s4),
             children: <Widget>[
-              // The one-time explanation, in the shipped screen's own words,
-              // and «فهمت» is what dismisses it for good.
-              if (!s.hifzIntroSeen) ...<Widget>[
-                IqraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(Tr.t('كيف يعمل الحفظ؟'), style: t.headlineMedium),
-                      const SizedBox(height: 8),
-                      Text(
-                        Tr.t('تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. '
-                            'يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. '
-                            '«حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.'),
-                        style: t.bodySmall?.copyWith(height: 1.7),
-                      ),
-                      const SizedBox(height: IqraSpace.s3),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: OutlinedButton(
-                          onPressed: () => s.setHifzIntroSeen(true),
-                          child: Text(Tr.t('فهمت')),
-                        ),
-                      ),
-                    ],
-                  ),
+              // The explanation is a link, not a block: it is the first thing
+              // he would need once, and every day after that it was the
+              // largest thing on the screen, above his own work.
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: () => _showIntro(context),
+                  icon: const Icon(Icons.help_outline, size: 16),
+                  label: Text(Tr.t('كيف يعمل الحفظ؟'),
+                      style: t.bodySmall?.copyWith(color: p.inkSecondary)),
                 ),
-                const SizedBox(height: IqraSpace.s3),
-              ],
+              ),
               if (h.items.isEmpty)
                 IqraCard(
                   child: Column(
@@ -98,24 +84,42 @@ class HifzPage extends StatelessWidget {
                   ),
                 )
               else ...<Widget>[
-                IqraCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(Tr.t('المستحق اليوم'), style: t.headlineMedium),
-                      const SizedBox(height: 4),
-                      Text(
-                        due.isEmpty
-                            ? Tr.t('لا شيء مستحق اليوم.')
-                            : Tr.t('{n} للمراجعة.', <String, String>{
-            'n': rangeCountPhrase(due.length, latin: s.latinDigits),
-          }),
-                        style: t.bodySmall,
-                      ),
-                    ],
+                // Nothing due is a line, not a card: a third of the screen
+                // spent saying there is nothing to do teaches him to scroll
+                // past the section that matters when there is.
+                if (due.isEmpty)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(
+                        start: IqraSpace.s1, bottom: IqraSpace.s2),
+                    child: Row(
+                      children: <Widget>[
+                        Icon(Icons.check_circle_outline,
+                            size: 16, color: p.inkTertiary),
+                        const SizedBox(width: 8),
+                        Text(Tr.t('لا شيء مستحق اليوم.'),
+                            style: t.bodySmall?.copyWith(color: p.inkTertiary)),
+                      ],
+                    ),
+                  )
+                else ...<Widget>[
+                  IqraCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(Tr.t('المستحق اليوم'), style: t.headlineMedium),
+                        const SizedBox(height: 4),
+                        Text(
+                          Tr.t('{n} للمراجعة.', <String, String>{
+                            'n': rangeCountPhrase(due.length,
+                                latin: s.latinDigits),
+                          }),
+                          style: t.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: IqraSpace.s3),
+                  const SizedBox(height: IqraSpace.s3),
+                ],
                 for (final item in due)
                   Padding(
                     padding: const EdgeInsets.only(bottom: IqraSpace.s2),
@@ -211,32 +215,24 @@ class _ItemCardState extends State<_ItemCard> {
           Row(
             children: <Widget>[
               Expanded(
-                child: Text('$name | ${_range(item, s)}', style: t.bodyLarge),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text('$name | ${_range(item, s)}', style: t.bodyLarge),
+                    const SizedBox(height: 3),
+                    Text(_progressLine(item, s),
+                        style: t.bodySmall?.copyWith(color: p.inkSecondary)),
+                  ],
+                ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                    horizontal: IqraSpace.s3, vertical: IqraSpace.s1),
-                decoration: BoxDecoration(
-                  // «قيد الحفظ» is the shipped screen's pale gold pill; the
-                  // other states keep the quiet ground.
-                  color: gold
-                      ? IqraPageColors.goldNight.withAlpha(38)
-                      : p.surfaceSunken,
-                  borderRadius: BorderRadius.circular(999),
-                  border: gold
-                      ? Border.all(
-                          color: IqraPageColors.goldNight.withAlpha(120))
-                      : null,
-                ),
-                // The chip says what is true now: an overdue range is due, not
-                // "memorised", even though that is what it was when it was last
-                // reviewed. Two statements that disagree on one card are worse
-                // than one that is merely old.
-                child: Text(
-                  late > 0 ? Tr.t('مستحق للمراجعة') : Tr.t(item.state.label),
-                  style: t.bodySmall?.copyWith(
-                      color: gold ? IqraPageColors.goldNight : null),
-                ),
+              // The chip is gone: under a section headed «قيد الحفظ» it said
+              // «قيد الحفظ» again, and it was the only thing on the line that
+              // was not about this range. What the range itself is doing is in
+              // the line under the name now.
+              Icon(
+                _open ? Icons.expand_less : Icons.expand_more,
+                size: 20,
+                color: p.inkTertiary,
               ),
             ],
           ),
@@ -315,6 +311,49 @@ class _ItemCardState extends State<_ItemCard> {
     );
   }
 
+  /// Where this range stands, in one line, on the closed card: the ayah he is
+  /// on, when it comes back, and what the last sitting came to. It is the
+  /// number he opens the screen for, so it cannot be behind a tap.
+  String _progressLine(HifzItem item, Settings s) {
+    final HifzDayPlan plan = HifzDayPlan.forRange(
+      surah: item.surah,
+      from: item.fromAyah,
+      to: item.toAyah,
+      sittings: HifzSittings.instance,
+      today: Hifz.instance.today,
+    );
+    final int late = item.daysOverdue(Hifz.instance.today);
+    final String where = plan.newAyah == null
+        ? Tr.t('النطاق كامل')
+        : Tr.t('التالي: الآية {n}', <String, String>{'n': s.n(plan.newAyah!)});
+    final String when = late > 0
+        ? Tr.t('متأخر {d}', <String, String>{
+            'd': dayCountPhrase(late, latin: s.latinDigits),
+          })
+        : item.nextReviewAt == null
+            ? Tr.t('لم تبدأ مراجعته بعد')
+            : Tr.t('تعود {d}', <String, String>{
+                'd': fmtGregorian(item.nextReviewAt!, latin: s.latinDigits),
+              });
+    // The last sitting, from the record the lesson writes.
+    int? lastWeak;
+    int lastHints = 0;
+    for (int a = item.fromAyah; a <= item.toAyah; a++) {
+      final HifzSitting? sitting = HifzSittings.instance.at(item.surah, a);
+      if (sitting == null) continue;
+      lastWeak = (lastWeak ?? 0) + sitting.weak.length;
+      lastHints = lastHints + sitting.hints;
+    }
+    final String last = lastWeak == null
+        ? ''
+        : lastWeak == 0
+            ? Tr.t(' · آخر مرة: بلا أخطاء')
+            : Tr.t(' · آخر مرة: {n} كلمة تحتاج إعادة', <String, String>{
+                'n': s.n(lastWeak),
+              });
+    return '$where · $when$last${lastHints > 0 ? '' : ''}';
+  }
+
   static String _range(HifzItem item, Settings s) => item.fromAyah == item.toAyah
       ? Tr.t('الآية {n}', <String, String>{'n': s.n(item.fromAyah)})
       : Tr.t('الآيات {a}–{b}', <String, String>{
@@ -372,6 +411,49 @@ class _ItemCardState extends State<_ItemCard> {
     );
     if (ok == true) await Hifz.instance.remove(widget.item.id);
   }
+}
+
+/// The explanation, on request: the same words the card carried, in a sheet
+/// that closes.
+Future<void> _showIntro(BuildContext context) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (BuildContext c) {
+      final TextTheme t = Theme.of(c).textTheme;
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              IqraSpace.s6, 0, IqraSpace.s6, IqraSpace.s6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(Tr.t('كيف يعمل الحفظ؟'), style: t.titleLarge),
+              const SizedBox(height: IqraSpace.s4),
+              Text(
+                Tr.t('تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. '
+                    '«حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.'),
+                style: t.bodyMedium?.copyWith(height: 1.8),
+              ),
+              const SizedBox(height: IqraSpace.s5),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    Settings.instance.setHifzIntroSeen(true);
+                    Navigator.of(c).pop();
+                  },
+                  child: Text(Tr.t('فهمت')),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 /// Add a range: the surah, the first and last ayah, and whether it is already
@@ -436,6 +518,26 @@ class _HifzEditorState extends State<HifzEditorDialog> {
     _from.dispose();
     _to.dispose();
     super.dispose();
+  }
+
+  /// What is wrong with the range as it stands, in the words the fields answer
+  /// with. It is read while he types, not only when he presses «أضف», so the
+  /// sentence appears under the field the moment it is true.
+  String? _rangeProblem(Settings s) {
+    final int? from = _fromValue;
+    final int? to = _toValue;
+    final int max = _surah.ayahCount;
+    if (from == null || to == null) {
+      return Tr.t('اكتب رقمين بين ١ و{n}', <String, String>{'n': s.n(max)});
+    }
+    if (from < 1 || from > max) {
+      return Tr.t('«من» من ١ إلى {n}', <String, String>{'n': s.n(max)});
+    }
+    if (to < 1 || to > max) {
+      return Tr.t('«إلى» من ١ إلى {n}', <String, String>{'n': s.n(max)});
+    }
+    if (to < from) return Tr.t('«إلى» لا تسبق «من»');
+    return null;
   }
 
   int? get _fromValue => parseEitherDigits(_from.text.trim());
@@ -551,8 +653,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                       DropdownMenuItem<Surah>(
                         value: su,
                         child: Text(
-                            '${s.n(su.number)} | '
-                            '${Tr.isEnglish ? surahNameFor(su.number) : su.displayName}',
+                            '${s.n(su.number)} | ${Tr.isEnglish ? surahNameFor(su.number) : plainArabic(su.displayName)}',
                             overflow: TextOverflow.ellipsis),
                       ),
                   ],
@@ -600,7 +701,7 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                         <String, String>{
                           's': Tr.isEnglish
                               ? surahNameFor(_surah.number)
-                              : _surah.displayName,
+                              : plainArabic(_surah.displayName),
                           'r': '${st.n(from)}\u200E–\u200E${st.n(to)}',
                           'n': st.n(n),
                           'w': _ayahWord(n),
@@ -612,13 +713,18 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                 );
               }),
               const SizedBox(height: IqraSpace.s2h),
-              // How many ayahs the surah has in all, which is what bounds the
-              // two fields above.
+              // The surah's length is not a line of its own: it is the range
+              // the two fields accept, written under them, and the sentence
+              // they answer with when what he typed is outside it.
+              const SizedBox(height: IqraSpace.s2),
               Text(
-                Tr.t('عدد آيات السورة {n}', <String, String>{
-                  'n': s.n(_surah.ayahCount),
-                }),
-                style: t.bodySmall?.copyWith(color: p.inkSecondary),
+                _rangeProblem(s) ??
+                    Tr.t('من ١ إلى {n}', <String, String>{
+                      'n': s.n(_surah.ayahCount),
+                    }),
+                style: t.bodySmall?.copyWith(
+                  color: _rangeProblem(s) == null ? p.inkTertiary : p.error,
+                ),
               ),
               const SizedBox(height: IqraSpace.s3),
               // The switch row: the caption and its explanation on one axis, the
@@ -636,9 +742,13 @@ class _HifzEditorState extends State<HifzEditorDialog> {
                           children: <Widget>[
                             Text(Tr.t('أحفظه بالفعل'), style: t.bodyMedium),
                             const SizedBox(height: 2),
-                            Text(Tr.t('يبدأ في جدول المراجعة من اليوم'),
-                                style: t.bodySmall
-                                    ?.copyWith(color: p.inkSecondary)),
+                            Text(
+                              _memorised
+                                  ? Tr.t('يبدأ في جدول المراجعة من اليوم')
+                                  : Tr.t('يبقى «قيد الحفظ» حتى تحفظه، ولا يُسأل عنه'),
+                              style: t.bodySmall
+                                  ?.copyWith(color: p.inkSecondary),
+                            ),
                           ],
                         ),
                       ),

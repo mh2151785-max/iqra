@@ -318,6 +318,11 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
         padding: EdgeInsets.zero,
         children: <Widget>[
           Text(Tr.t('عمل اليوم'), style: t.bodyMedium?.copyWith(color: p.inkSecondary)),
+          const SizedBox(height: 6),
+          Text(
+            Tr.t('الدرس ست خطوات: عمل اليوم، ثم اسمع وأعد، ثم قلها من حفظك، ثم اختبر نفسك، ثم نتيجتك، ثم إعادة ما أخطأت فيه.'),
+            style: t.bodySmall?.copyWith(color: p.inkTertiary, height: 1.6),
+          ),
           const SizedBox(height: 10),
           if (plan?.newAyah != null)
             IqraCard(
@@ -563,6 +568,8 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
           const SizedBox(height: 10),
           Row(
             children: <Widget>[
+              // The bars are the rounds: one fills as each round is reached, so
+              // the three marks and «الدورة ١ من ٣» always say the same thing.
               for (int i = 0; i < kRounds; i++)
                 Padding(
                   padding: const EdgeInsets.only(left: 8),
@@ -601,23 +608,38 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
       title: Tr.t('قلها من حفظك'),
       step: 2,
       onBack: () => _go(1),
+      // One button that counts what it has given, and one that shows the ayah.
+      // The hint button used to rename itself «كلمة واحدة» then «كلمتان» then
+      // «أظهر الآية», which made one control read as three.
       action: done
           ? _Primary(Tr.t('اختبر نفسك'), icon: Icons.mic_none_rounded,
               onTap: () => _go(3))
-          : _Primary(_hintLabel(context, l), icon: Icons.lightbulb_outline,
+          : _Primary(
+              l.hints == 0
+                  ? Tr.t('تلميح')
+                  : Tr.t('تلميح آخر ({n})', <String, String>{
+                      'n': Settings.instance.n(l.hints),
+                    }),
+              icon: Icons.lightbulb_outline,
+              onTap: l.revealed
+                  ? null
+                  : () {
+                      _pulse(LessonTap.touch);
+                      setState(l.takeHint);
+                    },
+            ),
+      secondary: l.revealed
+          ? null
+          : _quiet(context, Tr.t('أظهر الآية'),
+              icon: Icons.visibility_outlined,
               onTap: () {
                 _pulse(LessonTap.touch);
-                setState(l.takeHint);
+                setState(() {
+                  while (!l.revealed) {
+                    l.takeHint();
+                  }
+                });
               }),
-      secondary: _quiet(context, Tr.t('أظهر الآية'), icon: Icons.visibility_outlined,
-          onTap: () {
-            _pulse(LessonTap.touch);
-            setState(() {
-              while (!l.revealed) {
-                l.takeHint();
-              }
-            });
-          }),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -698,12 +720,6 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     );
   }
 
-  String _hintLabel(BuildContext context, HifzLesson l) => switch (l.hintLevel) {
-        0 => Tr.t('كلمة واحدة'),
-        1 => Tr.t('كلمتان'),
-        _ => Tr.t('أظهر الآية'),
-      };
-
   // ------------------------------------------------------------------- 4. test
 
   Widget _test(BuildContext context) {
@@ -736,7 +752,7 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
         children: <Widget>[
           Text(
               _comparing
-                  ? Tr.t('المس الكلمة التي أخطأت فيها')
+                  ? Tr.t('المس الكلمة التي أخطأت فيها، أو تجاوز إن لم تخطئ. التعليم اختياري، وما لم تعلّمه لا يُحسب عليك.')
                   : Tr.t('قلها بصوتك من أولها، والباقي من حفظك'),
               style: t.bodyMedium?.copyWith(color: p.inkSecondary)),
           const SizedBox(height: 14),
@@ -833,14 +849,22 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                   _step = 5;
                 });
               }),
-      secondary: weak.isEmpty
-          ? null
-          : _quiet(context, Tr.t('تم، سجّل المراجعة'), onTap: _finish),
+      // Three ways out, and each says what it does: the repeat, recording the
+      // sitting, or leaving to the list with nothing written.
+      secondary: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (weak.isNotEmpty)
+            _quiet(context, Tr.t('تم، سجّل المراجعة'), onTap: _finish),
+          _quiet(context, Tr.t('إلى القائمة بلا تسجيل'),
+              onTap: () => Navigator.of(context).pop()),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           const Spacer(),
-          Text(Tr.t('ما أخطأت فيه'),
+          Text(Tr.t('ما أخطأت فيه - بحسب ما علّمته أنت، لا بحسب سماع'),
               style: t.bodySmall?.copyWith(color: p.inkTertiary)),
           const SizedBox(height: 10),
           IqraCard(
@@ -935,32 +959,56 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     if (l == null) return const SizedBox.shrink();
     final List<int> gaps = l.blanks;
     final bool ready = l.isDone;
+    final bool right = _checked && l.missed.isEmpty;
     return _Frame(
       title: Tr.t('أعد ما أخطأت فيه'),
       step: 5,
       onBack: () => _go(4),
       action: _Primary(
-        _checked ? Tr.t('تم') : Tr.t('تحقق'),
+        _checked
+            ? (right ? Tr.t('تم، سجّل الإعادة') : Tr.t('حاول مرة أخرى'))
+            : Tr.t('تحقق'),
         icon: Icons.check_rounded,
         on: _checked || ready,
-        onTap: _checked
-            ? _finish
-            : () {
-                _pulse(LessonTap.touch);
-                setState(() => _checked = true);
-              },
+        onTap: () {
+          if (!_checked) {
+            _pulse(LessonTap.touch);
+            setState(() => _checked = true);
+            return;
+          }
+          if (right) {
+            _finish();
+            return;
+          }
+          // A second attempt at the same gaps, cleanly: the words go back to
+          // the row and the marks come off.
+          setState(() {
+            _checked = false;
+            _picked = null;
+            l.placed.clear();
+            l.missed.clear();
+          });
+        },
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Text(Tr.t('ضع الكلمة التي أخطأت فيها في مكانها'),
-              style: t.bodyMedium?.copyWith(color: p.inkSecondary)),
+          Text(
+              _checked
+                  ? (right
+                      ? Tr.t('كل الكلمات في مواضعها. سيُسجَّل أن الإعادة تامة.')
+                      : Tr.t('الكلمات المعلَّمة بالأحمر ليست في مواضعها. لك محاولة أخرى، ولا يُسجَّل شيء حتى تُتمها.'))
+                  : Tr.t('ضع الكلمة التي أخطأت فيها في مكانها، ثم اضغط تحقق. تحقق يريد كل الفراغات مملوءة.'),
+              style: t.bodyMedium?.copyWith(
+                color: _checked && !right ? p.error : p.inkSecondary,
+              )),
           const SizedBox(height: 14),
           IqraCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
             child: _ClozeText(
               lesson: l,
               gaps: gaps,
+              checked: _checked,
               onTapGap: (int pos) {
                 final int? picked = _picked;
                 if (picked == null || _checked) return;
@@ -979,37 +1027,48 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
                 Text(_checked ? Tr.t('ما وقع') : Tr.t('الكلمة الناقصة'),
                     style: t.bodySmall?.copyWith(color: p.inkTertiary)),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: <Widget>[
-                    for (final int w in l.bankPositions)
-                      if (!l.placed.containsValue(w))
-                        GestureDetector(
-                          onTap: _checked
-                              ? null
-                              : () {
-                                  _pulse(LessonTap.touch);
-                                  setState(() => _picked = w);
-                                },
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 18, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: _picked == w
-                                  ? p.accentContainer
-                                  : p.surfaceRaised,
-                              borderRadius: BorderRadius.circular(12),
+                if (l.bankPositions.every(l.placed.containsValue))
+                  Text(Tr.t('كل الكلمات في الآية الآن.'),
+                      style: t.bodySmall?.copyWith(color: p.inkTertiary))
+                else
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: <Widget>[
+                      for (final int w in l.bankPositions)
+                        if (!l.placed.containsValue(w))
+                          GestureDetector(
+                            onTap: _checked
+                                ? null
+                                : () {
+                                    _pulse(LessonTap.touch);
+                                    setState(() => _picked = w);
+                                  },
+                            // A word is a raised chip with an edge; a gap is a
+                            // sunken slot. They were the same shape before, so
+                            // the screen did not say which was which.
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 18, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: _picked == w
+                                    ? p.accentContainer
+                                    : p.surface,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: _picked == w ? p.accent : p.hairline,
+                                  width: _picked == w ? 1.4 : 1,
+                                ),
+                              ),
+                              child: Text(l.words[w],
+                                  style: TextStyle(
+                                      fontFamily: IqraFonts.mushaf,
+                                      fontSize: 21,
+                                      color: p.ink)),
                             ),
-                            child: Text(l.words[w],
-                                style: TextStyle(
-                                    fontFamily: IqraFonts.mushaf,
-                                    fontSize: 21,
-                                    color: p.ink)),
                           ),
-                        ),
-                  ],
-                ),
+                    ],
+                  ),
               ],
             ),
           ),
@@ -1254,11 +1313,16 @@ class _ClozeText extends StatelessWidget {
     required this.lesson,
     required this.gaps,
     required this.onTapGap,
+    this.checked = false,
   });
 
   final HifzLesson lesson;
   final List<int> gaps;
   final void Function(int position) onTapGap;
+
+  /// After «تحقق»: a gap he got wrong is marked, and a gap he got right keeps
+  /// its word.
+  final bool checked;
 
   @override
   Widget build(BuildContext context) {
@@ -1293,6 +1357,12 @@ class _ClozeText extends StatelessWidget {
                           ? p.accentContainer
                           : p.surfaceSunken,
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: checked
+                            ? (lesson.missed.contains(i) ? p.error : p.success)
+                            : p.hairline,
+                        width: checked ? 1.4 : 1,
+                      ),
                     ),
                     child: lesson.placed.containsKey(i)
                         ? Text(lesson.words[i],
