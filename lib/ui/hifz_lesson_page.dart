@@ -874,9 +874,12 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
 
   String _summaryLine(HifzLesson l, Set<int> weak) {
     final Settings s = Settings.instance;
-    final String hints = l.hints == 0
-        ? Tr.t('بلا تلميح')
-        : Tr.t('{n} تلميح', <String, String>{'n': s.n(l.hints)});
+    final String hints = switch (l.hints) {
+      0 => Tr.t('بلا تلميح'),
+      1 => Tr.t('تلميح واحد'),
+      2 => Tr.t('تلميحان'),
+      _ => Tr.t('{n} تلميحات', <String, String>{'n': s.n(l.hints)}),
+    };
     if (weak.isEmpty) return Tr.t('{h}، والآية تامة', <String, String>{'h': hints});
     return Tr.t('{h}، و{n} كلمة تحتاج إعادة', <String, String>{
       'h': hints,
