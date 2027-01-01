@@ -38,8 +38,16 @@ class HomeDatePill extends StatelessWidget {
     final List<Color> sheen = dark
         ? <Color>[const Color(0x1FFFFFFF), const Color(0x0AFFFFFF)]
         : <Color>[const Color(0xB8FFFFFF), const Color(0x59FFFFFF)];
-    final Color edge =
-        dark ? const Color(0x33FFFFFF) : const Color(0xE6FFFFFF);
+    // Two edges, in the app's own two colours: the indigo of the prayer card
+    // for the rim, and the print's gold for the line inset from it. On dark the
+    // indigo is the light one, so the rim catches light instead of drawing a
+    // grey line; the gold is the night gold there.
+    final Color gold =
+        dark ? IqraPageColors.goldNight : IqraPageColors.goldLight;
+    final Color indigo = Theme.of(context).colorScheme.primary;
+    final Color outerRim = indigo.withValues(alpha: dark ? 0.62 : 0.55);
+    final Color innerRim = gold.withValues(alpha: dark ? 0.70 : 0.55);
+    final Color topLit = gold.withValues(alpha: dark ? 0.26 : 0.20);
     final Color shade =
         dark ? const Color(0x66000000) : const Color(0x14000000);
     return Semantics(
@@ -56,42 +64,88 @@ class HomeDatePill extends StatelessWidget {
           borderRadius: BorderRadius.circular(999),
           child: BackdropFilter(
             filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(999),
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: sheen,
-                ),
-                border: Border.all(color: edge, width: 0.8),
-              ),
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: onTap,
-                  customBorder: const StadiumBorder(),
-                  child: Padding(
-                    // Hugs the text: no fixed width, and the vertical padding
-                    // keeps the row's own height so nothing under it moves.
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-                    child: Text(
-                      '${fmtHijriDate(hd, d, latin: latin)} | '
-                      '${fmtGregorian(d, latin: latin)}',
-                      key: const Key('home-date-pill'),
-                      maxLines: 1,
-                      style: (t.bodySmall ?? const TextStyle()).copyWith(
-                        // A small step up, not a jump: he asked for slightly
-                        // bigger, and his father reads this line.
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: p.ink,
+            child: Stack(
+              children: <Widget>[
+                // The glass itself: the sheen falls off downwards.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: sheen,
                       ),
                     ),
                   ),
                 ),
-              ),
+                // A lit top edge, inside the rim.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.center,
+                          colors: <Color>[topLit, const Color(0x00FFFFFF)],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // The inner line: inset from the rim, all the way round.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: Padding(
+                      padding: const EdgeInsets.all(2.4),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(color: innerRim, width: 0.7),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                // The rim, drawn last so nothing softens it.
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(color: outerRim, width: 1.1),
+                      ),
+                    ),
+                  ),
+                ),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: onTap,
+                    customBorder: const StadiumBorder(),
+                    child: Padding(
+                      // Hugs the text: no fixed width, and the vertical padding
+                      // keeps the row's own height so nothing under it moves.
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 3),
+                      child: Text(
+                        '${fmtHijriDate(hd, d, latin: latin)} | '
+                        '${fmtGregorian(d, latin: latin)}',
+                        key: const Key('home-date-pill'),
+                        maxLines: 1,
+                        style: (t.bodySmall ?? const TextStyle()).copyWith(
+                          // A small step up, not a jump: he asked for slightly
+                          // bigger, and his father reads this line.
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: p.ink,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
