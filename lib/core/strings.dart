@@ -124,7 +124,7 @@ class Tr {
     'أصغر حجم هو الذي تُعرض به الصفحة كاملة بلا تمرير. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر نُمرّر الصفحة عموديًا ولا نُصغّر.':
         'The smallest size is the one at which the page is shown whole without scrolling. If the text does not fit the page frame at a larger size, the page scrolls vertically and is not shrunk.',
     'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٧ و١٤ و٣٠ يومًا كلما ثبت حفظك. «راجعته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.':
-        'You add a surah and the verses you are memorising, and they appear in the list with their date. It asks you about them after a day, then after 3, 7, 14 and 30 days as your memorisation settles. «I reviewed it» counts the question, and «Needs review» brings it back tomorrow.',
+        'You add a surah and the verses you are memorising, and they appear in the list with their date. It asks you about them after a day, then after 3, 7, 14 and 30 days as your memorisation settles. "I reviewed it" counts the question, and "Needs review" brings it back tomorrow.',
     'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.':
         'Choose a surah and the range of verses you are memorising. The range appears here with its date.',
     'لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.':
@@ -148,11 +148,11 @@ class Tr {
     'كيف أشارك آية؟':
         'How do I share a verse?',
     'من لوحة الآية: اضغط مطوّلًا على الآية ثم «مشاركة». يخرج منها نص الآية واسم السورة ورقم الآية، ومعها سطر التطبيق ورابط صفحته، ثم يختار نظام الجهاز إلى أين تُرسل. وإن تعذّرت المشاركة يُنسخ النص إلى الحافظة.':
-        'From the verse panel: long-press the verse, then «Share». The verse text, the surah name and the verse number go out with it, together with the app\'s line and a link to its page, and then the device\'s own sheet chooses where it goes. If sharing is not possible, the text is copied to the clipboard.',
+        'From the verse panel: long-press the verse, then "Share". The verse text, the surah name and the verse number go out with it, together with the app\'s line and a link to its page, and then the device\'s own sheet chooses where it goes. If sharing is not possible, the text is copied to the clipboard.',
     'على أي شيء أضع علامة؟ وكيف أكتب ملاحظة؟':
         'What can I bookmark, and how do I write a note?',
     'العلامة من أيقونة العلامة في شريط الصفحة، فتُحفظ الصفحة التي تقرأها وتجدها في تبويب القرآن، في صف العلامات والملاحظات. والملاحظة تُكتب على آية بعينها: اضغط مطوّلًا على الآية، ثم «ملاحظة»، وتُحفظ مع الآية وتظهر في الملاحظات.':
-        'The bookmark is the bookmark icon in the page bar: it saves the page you are reading, and you find it in the Quran tab, on the row with Notes. A note is written on one particular verse: long-press the verse, then «Note», and it is saved with the verse and listed under Notes.',
+        'The bookmark is the bookmark icon in the page bar: it saves the page you are reading, and you find it in the Quran tab, on the row with Notes. A note is written on one particular verse: long-press the verse, then "Note", and it is saved with the verse and listed under Notes.',
     'كيف أغيّر القارئ أو السورة أثناء الاستماع؟':
         'How do I change the reciter or the surah while listening?',
     'من المشغّل: قائمة القرّاء تغيّر القارئ، واختيار سورة يبدأ من أولها. واختيار سورة ينقلك إلى صفحتها الأولى ويبدأ من آيتها الأولى، ثم يتبع القارئ الصفحة آية بآية.':
@@ -180,11 +180,11 @@ class Tr {
     'لماذا لا يُشغَّل الأذان عند دخول الوقت؟':
         'Why does the adhan not play when the time arrives?',
     'غالبًا لأن الإشعارات غير مسموح بها للتطبيق، أو لأن نمط الصلاة مضبوط على «صامت» أو «اهتزاز». بطاقة التنبيهات في صفحة الصلاة تقول أي الحالتين هي، وزرها يفتح الصفحة التي يُسمح منها بالإشعارات.':
-        'Usually because notifications are not allowed for the app, or because that prayer\'s mode is set to «Silent» or «Vibrate». The alerts card on the prayer page says which of the two it is, and its button opens the page where notifications are allowed.',
+        'Usually because notifications are not allowed for the app, or because that prayer\'s mode is set to "Silent" or "Vibrate". The alerts card on the prayer page says which of the two it is, and its button opens the page where notifications are allowed.',
     'لماذا يصل التنبيه متأخرًا أو لا يصل؟':
         'Why does the alert arrive late, or not at all?',
     'بعض الأنظمة تقيّد التطبيقات في الخلفية فتؤخّر الإشعار أو تمنعه، وهذا خارج ما يتحكم فيه التطبيق. صفحة الصلاة تعرض حالة الاستثناء من تحسين البطارية وحالة القيد في الخلفية كما هي على جهازك، وتفتح الشاشة التي يُضبط منها ذلك؛ وبعد ضبطها اضغط «أعِد الجدولة» ليُعاد ضبط التنبيهات.':
-        'Some systems restrict apps in the background, so they delay the notification or block it, and that is outside what the app controls. The prayer page shows the battery-optimisation exemption and the background restriction exactly as they are on your device, and opens the screen where each is set; after setting them, press «Reschedule» so the alerts are armed again.',
+        'Some systems restrict apps in the background, so they delay the notification or block it, and that is outside what the app controls. The prayer page shows the battery-optimisation exemption and the background restriction exactly as they are on your device, and opens the screen where each is set; after setting them, press "Reschedule" so the alerts are armed again.',
     'لماذا قد يختلف التاريخ الهجري يومًا؟':
         'Why can the Hijri date differ by a day?',
     'التاريخ المعروض يأتي من إعلان دار الإفتاء المصرية: يُطلب مرة واحدة في اليوم ويُحفظ مع اليوم الميلادي الذي ورد فيه، ثم يُعدّ منه بقية الشهر. وإن تعذّر الطلب عُرض التاريخ المحسوب على تقويم أم القرى مع بيان أنه محسوب. ولهذا قد يختلف يومًا عن تقويم آخر أو عن بلد آخر، وكذلك عند دخول رمضان والعيدين.':
@@ -196,11 +196,11 @@ class Tr {
     'كيف أتابع الحفظ والمراجعة؟':
         'How do I follow the memorisation and the review?',
     'تختار سورة ونطاق آيات، فيضع التطبيق موعد مراجعة لكل نطاق ويعرض ما استحقّ منها. تضغط «راجعته» بعد المراجعة، ويُحدَّد لك الموعد التالي.':
-        'You choose a surah and a range of verses, and the app sets a review date for each range and shows what has come due. You press «I reviewed it» after the review, and the next date is set for you.',
+        'You choose a surah and a range of verses, and the app sets a review date for each range and shows what has come due. You press "I reviewed it" after the review, and the next date is set for you.',
     'كيف أنشئ نسخة احتياطية وأنقلها إلى هاتف جديد؟':
         'How do I make a backup and move it to a new phone?',
     'النسخ الاحتياطي والاستعادة: «إنشاء نسخة الآن» يجمع الختمة والعلامات والملاحظات ونطاقات الحفظ والمسبحة والإعدادات في ملف، ثم تشاركه إلى مكان تحفظه فيه. وعلى الهاتف الجديد تفتح الاستعادة وتختار الملف، فيحلّ ما فيه محلّ ما على الجهاز.':
-        'Backup and restore: «Create a backup now» gathers the khatma, the bookmarks, the notes, the memorisation ranges, the tasbih and the settings into one file, and then you share it somewhere you keep it. On the new phone you open Restore and choose the file, and what is in it replaces what is on the device.',
+        'Backup and restore: "Create a backup now" gathers the khatma, the bookmarks, the notes, the memorisation ranges, the tasbih and the settings into one file, and then you share it somewhere you keep it. On the new phone you open Restore and choose the file, and what is in it replaces what is on the device.',
     'ماذا يحدث إذا حذفت التطبيق؟':
         'What happens if I delete the app?',
     'حذفه يمحو ما على الجهاز: العلامات والملاحظات والختمة ونطاقات الحفظ والمسبحة والإعدادات. أنشئ نسخة احتياطية قبل الحذف واستعدها بعد التثبيت من جديد، فهي الطريقة الوحيدة لاسترجاعها.':
@@ -220,7 +220,7 @@ class Tr {
     'كيف أبلّغ عن مشكلة؟ وماذا يحمل البلاغ؟':
         'How do I report a problem, and what does the report carry?',
     'من هذه الصفحة: تكتب ما حدث وتضغط «إرسال»، فيُرسل البلاغ مرة واحدة إلى عنوان واحد. ويحمل مع كلامك الإصدار والجهاز وطريقة الحساب والمدينة وحجم الشاشة والمظهر. لا يُرسل شيء قبل أن تضغط إرسال، وإن تعذّر الإرسال يُنسخ النص إلى الحافظة كي لا يضيع.':
-        'From this page: you write what happened and press «Send», and the report goes once, to one address. Along with your words it carries the version, the device, the calculation method, the city, the screen size and the theme. Nothing is sent before you press send, and if sending fails the text is copied to the clipboard so it is not lost.',
+        'From this page: you write what happened and press "Send", and the report goes once, to one address. Along with your words it carries the version, the device, the calculation method, the city, the screen size and the theme. Nothing is sent before you press send, and if sending fails the text is copied to the clipboard so it is not lost.',
     'الإبلاغ عن مشكلة':
         'Report a problem',
     'ما الذي حدث؟ وماذا كنت تفعل قبله؟':
@@ -264,15 +264,15 @@ class Tr {
     'النسخة تحفظ ما لا يمكن استرجاعه بعد حذف التطبيق: الختمة، والعلامات، والملاحظات، ونطاقات الحفظ، والمسبحة، والإعدادات. التلاوة تُبثّ ولا تُحفظ على الجهاز، فليس منها شيء في النسخة.':
         'A backup keeps what cannot be recovered after the app is deleted: the khatma, the bookmarks, the notes, the memorisation ranges, the tasbih and the settings. The recitation is streamed and never stored on the device, so none of it is in the backup.',
     'تبقى النسخة داخل مجلد التطبيق حتى تُشاركها إلى مكان آخر. أندرويد لا يسمح لمدير الملفات بالوصول إلى هذا المجلد، فزر المشاركة هو الطريق الوحيد لإخراجها، وهو أيضًا الطريق لإرجاعها عبر «استعادة من ملف».':
-        'The backup stays inside the app’s own folder until you share it somewhere else. Android does not let a file manager reach that folder, so the share button is the only way out, and the same route brings it back through «Restore from a file».',
+        'The backup stays inside the app’s own folder until you share it somewhere else. Android does not let a file manager reach that folder, so the share button is the only way out, and the same route brings it back through "Restore from a file".',
     'صفحة المصحف بمقاس الورق الأصلي: نفس عدد السطور ونفس مواضع الآيات.':
         'The mushaf page at the paper’s own size: the same number of lines and the same verse positions.',
     'شاشة تعريف بخمس صفحات عند أول تشغيل.':
         'A five-page introduction on first launch.',
     'شيت «آية الأمس» وشيت «أحسنت بارك الله فيك».':
-        'The «Yesterday’s verse» sheet and the «Well done» sheet.',
+        'The "Yesterday’s verse" sheet and the "Well done" sheet.',
     '«المزيد» أقسام أوضح، وصفحة «تراخيص البرمجيات المفتوحة».':
-        '«More» in clearer groups, and an «Open-source licences» page.',
+        '"More" in clearer groups, and an "Open-source licences" page.',
     'وضع الحفظ: تتبّع الورد اليومي وتذكير بالمراجعة.':
         'Memorisation mode: track the daily portion and be reminded to review.',
     'إشعارات الصلاة والأذان بمصدر صوتي محلي.':
@@ -405,14 +405,14 @@ class Tr {
     'وسطر مدى الآيات في نطاق الحفظ يقول ما هو: «أرقام الآيات في هذه السورة من ١ إلى ٧» بدل أن يكرر ما في الحقلين.': 'The range line in the new-range dialog says what it is - the surah\'s verse numbers - instead of repeating the two fields.',
 
     'شاشة الحفظ صارت تقول أين أنت: كل نطاق في القائمة يحمل تحته الآية التي وصلت إليها، وموعد عودته، وما جاءت به آخر مرة - بلا أن تفتحه. وسهم على البطاقة يقول إنها تُفتح.': 'The memorisation screen now says where you are: every range in the list carries the ayah you reached, when it comes back, and how the last sitting went - without opening it. A chevron on the card says it opens.',
-    'و«المستحق اليوم» إن لم يكن شيء مستحقًا صار سطرًا لا بطاقة، وشرح الحفظ صار رابطًا يُفتح عند الطلب بدل أن يجلس فوق عملك، واسم السورة واحد في القائمة وفي الاختيار (بلا حركات)، وعدد آيات السورة صار مدى الحقلين وخطأهما بدل سطر منفصل، وأي إدخال يُراجع أثناء الكتابة، وحالة المفتاح مشروحة في الحالين.': '«Due today» with nothing due is a line, not a card; the explanation is a link you open on request instead of a block above your work; a surah has one spelling in the list and in the picker; the surah\'s length is the fields\' own range and error instead of a separate line; the fields answer while you type; and the switch explains both of its states.',
+    'و«المستحق اليوم» إن لم يكن شيء مستحقًا صار سطرًا لا بطاقة، وشرح الحفظ صار رابطًا يُفتح عند الطلب بدل أن يجلس فوق عملك، واسم السورة واحد في القائمة وفي الاختيار (بلا حركات)، وعدد آيات السورة صار مدى الحقلين وخطأهما بدل سطر منفصل، وأي إدخال يُراجع أثناء الكتابة، وحالة المفتاح مشروحة في الحالين.': '"Due today" with nothing due is a line, not a card; the explanation is a link you open on request instead of a block above your work; a surah has one spelling in the list and in the picker; the surah\'s length is the fields\' own range and error instead of a separate line; the fields answer while you type; and the switch explains both of its states.',
     'وفي الدرس: سطر يقول إنه ست خطوات، وزر تلميح واحد يعدّ ما أعطاه، وتعليم الأخطاء صار اختياريًا والنتيجة تقول إنها من تعليمك أنت، وطريق إلى القائمة بلا تسجيل، وإعادة تقول ما تريده وتصحّح نفسها وتتيح محاولة أخرى قبل أن تسجّل.': 'In the lesson: a line that says it is six steps, one hint button that counts what it has given, marking made plainly optional with the result saying it comes from your marking, a way back to the list without recording, and a repeat that says what it wants, marks what it saw, and offers another attempt before recording.',
 
     ' · آخر مرة: {n} كلمة تحتاج إعادة': ' · last time: {n} words needed repeating',
     ' · آخر مرة: بلا أخطاء': ' · last time: no mistakes',
-    '«إلى» لا تسبق «من»': '«To» cannot come before «From»',
-    '«إلى» من ١ إلى {n}': '«To» runs from 1 to {n}',
-    '«من» من ١ إلى {n}': '«From» runs from 1 to {n}',
+    '«إلى» لا تسبق «من»': '"To" cannot come before "From"',
+    '«إلى» من ١ إلى {n}': '"To" runs from 1 to {n}',
+    '«من» من ١ إلى {n}': '"From" runs from 1 to {n}',
     'إلى القائمة بلا تسجيل': 'To the list without recording',
     'اكتب رقمين بين ١ و{n}': 'Type two numbers between 1 and {n}',
     'التالي: الآية {n}': 'Next: ayah {n}',
@@ -432,7 +432,7 @@ class Tr {
     'ما أخطأت فيه - بحسب ما علّمته أنت، لا بحسب سماع': 'What you missed - by your own marking, not by listening',
     'من ١ إلى {n}': 'From 1 to {n}',
     'أرقام الآيات في هذه السورة من ١ إلى {n}': 'This surah\'s verse numbers run from 1 to {n}',
-    'يبقى «قيد الحفظ» حتى تحفظه، ولا يُسأل عنه': 'Stays «being memorised» until you hold it, and is not asked about',
+    'يبقى «قيد الحفظ» حتى تحفظه، ولا يُسأل عنه': 'Stays "being memorised" until you hold it, and is not asked about',
 
     'الواجهة الإنجليزية صارت إنجليزية فعلًا. كان التطبيق يبدّل الكلمات ويترك لغة النظام كما هي على الهاتف، فكان الحقل الرقمي يعيد كتابة ما تكتبه بالأرقام العربية، وكانت شاشة الحفظ تقول «قيد الحفظ» و«محفوظ» بالعربية. صار للتطبيق لغة خاصة به تُعلن للنظام، والأرقام والقوائم والاختيارات كلها تتبعها.': 'The English interface is actually English now. The app was swapping its words and leaving the phone\'s language in place, so a number field rewrote what you typed in Arabic-Indic digits and the memorisation screen printed its section headers and its state chip in Arabic. The app now declares its own language to the system, and every number, list and picker follows it.',
     'وأسماء السور في قائمة اختيار السورة وفي سطر الملخّص صارت Al-Baqarah في الواجهة الإنجليزية، والأرقام التي تكتبها في الحقول تبقى كما كتبتها: 8 تبقى 8، وفي العربية تبقى ٨.': 'Surah names in the surah picker and in the summary line read Al-Baqarah in the English interface, and the digits you type into a field stay as you typed them: 8 stays 8 on an English screen, and the Arabic screen keeps its own digits.',
@@ -441,7 +441,7 @@ class Tr {
     'عند أول تشغيل يسألك التطبيق بأي لغة تقرأ، قبل الشرح: العربية أو الإنجليزية. ومن اختار الإنجليزية لا يقرأ صفحات عربية ليجد المفتاح، وزر المتابعة يجيبه باللغة التي اختارها قبل أن يضغطه.': 'On the first launch the app asks which language you read in, before the walkthrough: Arabic or English. A person who chooses English does not read four Arabic pages to find the switch, and the button under the choice already answers in the language that was chosen.',
     'والشرح والمساعدة والنسخ الاحتياطي صارت تتكلم اللغة المختارة، وكل رقم في كل شاشة يتبعها، وأسماء السور تُكتب Al-Baqarah في الواجهة الإنجليزية. والمصحف ونصه يبقيان عربيًا في اللغتين، وكذلك كل مدينة وكل دولة في القائمة لها اسمها بالإنجليزية.': 'The help, the guide and the backup speak the chosen language, every number on every screen follows it, and surah names read Al-Baqarah in the English chrome. The mushaf and its text stay Arabic in both languages, and every city and country in the list has its English name.',
     'أسماء الشهور الهجرية في صفحة التقويم تتبع لغة التطبيق: كانت الصفحة تعرض «رجب» داخل واجهة إنجليزية، وصارت تقول Rajab كما تقولها بطاقة الرئيسية، من جدول واحد بلغتين.': 'The hijri month names on the calendar page follow the app\'s language: the page used to print the Arabic name inside an English interface, and now says Rajab the way the home card does, from one table in two languages.',
-    'ودرس الحفظ صار معلمًا: عمل اليوم في ثلاث مسارات، ثم حلقة تسمع فيها الآية كلمة كلمة وتعيدها ثلاث مرات بسرعة ٠٫٧٥، ثم تقولها من حفظك ويأتيك التلميح كلمة ثم كلمتين ثم الآية، ثم اختبار بأول الكلام والباقي من حفظك، ثم نتيجتك وفيها ما أخطأت فيه ولكل كلمة «ليست غلطة»، ثم تعيد ما أخطأت فيه وحده. والمراجعة تجيء غدًا ثم بعد ٣ و٧ و١٤ و٣٠ يومًا.': 'The memorisation lesson is now a teacher: today\'s work in three tracks, a loop that recites the ayah a word at a time three times at 0.75x, then saying it from memory with a hint that climbs from one word to two to the whole ayah, then a test that gives you the opening and takes the rest from memory, then your result with what you missed and «not a mistake» on any word, then a repeat of only what you missed. The review comes tomorrow, then after 3, 7, 14 and 30 days.',
+    'ودرس الحفظ صار معلمًا: عمل اليوم في ثلاث مسارات، ثم حلقة تسمع فيها الآية كلمة كلمة وتعيدها ثلاث مرات بسرعة ٠٫٧٥، ثم تقولها من حفظك ويأتيك التلميح كلمة ثم كلمتين ثم الآية، ثم اختبار بأول الكلام والباقي من حفظك، ثم نتيجتك وفيها ما أخطأت فيه ولكل كلمة «ليست غلطة»، ثم تعيد ما أخطأت فيه وحده. والمراجعة تجيء غدًا ثم بعد ٣ و٧ و١٤ و٣٠ يومًا.': 'The memorisation lesson is now a teacher: today\'s work in three tracks, a loop that recites the ayah a word at a time three times at 0.75x, then saying it from memory with a hint that climbs from one word to two to the whole ayah, then a test that gives you the opening and takes the rest from memory, then your result with what you missed and "not a mistake" on any word, then a repeat of only what you missed. The review comes tomorrow, then after 3, 7, 14 and 30 days.',
 
     '{h}، و{n} كلمة تحتاج إعادة': '{h}, and {n} words need repeating',
     'الآية تامة': 'The ayah is whole',
@@ -490,9 +490,9 @@ class Tr {
         'What was judged here is the words and their order. A keyboard cannot measure the vowels or tajweed, and recitation stays on the listening screen.',
     'بعد كل مرة وقفة بقدرها': 'with a pause as long as the ayah after each round',
     'تلميحان': 'two hints',
-    'وكلمة واحدة تحتاج إعادة': 'and one word needs repeating',
-    'وكلمتان تحتاجان إعادة': 'and two words need repeating',
-    'و{n} كلمات تحتاج إعادة': 'and {n} words need repeating',
+    'وكلمة واحدة تحتاج إعادة': 'One word needs repeating',
+    'وكلمتان تحتاجان إعادة': 'Two words need repeating',
+    'و{n} كلمات تحتاج إعادة': '{n} words need repeating',
     '{h}، {w}': '{h}, {w}',
     'بلا تلميح حتى الآن': 'No hint taken yet',
     'تبدأ بـ': 'It starts with',
@@ -523,7 +523,7 @@ class Tr {
     'تضيف ما تحفظه، ويسألك عنه بعد يوم، ثم يبعد.': 'You add what you are memorising; the app asks you about it a day later, then less often.',
     'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها.': 'You add a surah and the ayat you are memorising, and it appears in the list with its date.',
     'يسألك عنها بعد يوم، ثم يبعد السؤال كلما ثبت حفظك.': 'The app asks you about it a day later, then asks less often as your memorisation holds.',
-    '«حفظتُه» يبعد السؤال، و«يحتاج مراجعة» يجعله غدًا.': '«I have memorised it» pushes the question further out; «needs review» brings it back tomorrow.',
+    '«حفظتُه» يبعد السؤال، و«يحتاج مراجعة» يجعله غدًا.': '"I have memorised it" pushes the question further out; "needs review" brings it back tomorrow.',
     'مستحق اليوم': 'Due today',
     'بعد ذلك': 'After that',
     'متأخر {d}': '{d} late',
@@ -544,7 +544,7 @@ class Tr {
     '{n} مراجعات اليوم.': '{n} reviews today.',
     '{i} من {n}': '{i} of {n}',
     'سؤال الحفظ اليومي صار عن النطاق الذي تحفظه فعلًا: «نعم» تدخله جدول المراجعة، و«لا» ترجعه إلى الغد حتى تحفظه.':
-        'The daily memorisation question is now about the range you are actually memorising: «yes» puts it into the review schedule, and «no» brings it back tomorrow until you have it.',
+        'The daily memorisation question is now about the range you are actually memorising: "yes" puts it into the review schedule, and "no" brings it back tomorrow until you have it.',
     'الحفظ': 'Memorisation',
     'مراجعة الحفظ': 'Memorisation review',
     'هل حفظت هذه الآية؟': 'Have you memorised this ayah?',
@@ -552,13 +552,13 @@ class Tr {
     'اللهم صل على محمد وعلى آل محمد':
         'O Allah, send blessings upon Muhammad and the family of Muhammad.',
     'من «المزيد» ثم «التنبيهات والأذان» تختار لكل صلاة نمط تنبيهها: أذان، أو اهتزاز، أو صامت.':
-        'From «More», then «Notifications and adhan», you choose each prayer’s alert mode: adhan, vibrate, or silent.',
+        'From "More", then "Notifications and adhan", you choose each prayer’s alert mode: adhan, vibrate, or silent.',
     'وفي الصفحة نفسها مفتاح «إظهار آية الصلاة في الإشعارات»، وقسم «الصلاة على النبي».':
-        'The same page carries the switch «Show the prayer ayah in notifications» and the «Salawat on the Prophet» section.',
+        'The same page carries the switch "Show the prayer ayah in notifications" and the "Salawat on the Prophet" section.',
     'إن لم يصل تنبيه، فالبطاقة أعلى الصفحة تقول السبب: الإشعارات غير مسموح بها، أو القناة موقوفة في إعدادات أندرويد، وزرّها يفتح الصفحة التي تُضبط منها.':
         'If an alert does not arrive, the card at the top of the page says why: notifications are not allowed, or the channel is muted in Android settings, and its button opens the page where it is set.',
     'صفحة لكل جزء من التطبيق. افتح الصفحة التي تريدها، وإن كان لديك سؤال فصفحة «المساعدة والأسئلة الشائعة» في «المزيد» تجيب عن المتكرر منها.':
-        'One page for each part of the app. Open the one you want, and if you have a question, «Help and FAQ» in «More» answers the common ones.',
+        'One page for each part of the app. Open the one you want, and if you have a question, "Help and FAQ" in "More" answers the common ones.',
     // The shell's tabs.
     'الرئيسية': 'Home',
     'القرآن': 'Quran',
@@ -609,7 +609,7 @@ class Tr {
     'إصدار جديد متاح: {v}': 'New version available: {v}',
     'أنت على أحدث إصدار': 'You are on the newest version',
     'تعذّر الفحص الآن. تحقق من اتصالك': 'Could not check just now. Check your connection',
-    // «محدّث» is a fact, so it is only said after a comparison. Before that,
+    // "محدّث" is a fact, so it is only said after a comparison. Before that,
     // and after a failure, the row says what it knows (owner, 30 December).
     'تعذّر الفحص': 'Could not check',
     'جارٍ الفحص…': 'Checking…',
@@ -832,12 +832,12 @@ class Tr {
     'لا أذكار في هذا القسم': 'No adhkar in this section',
     'لا أذكار هنا': 'No adhkar here',
     'لا تفسير متاح لهذه الآية على هذا الجهاز.': 'No tafsir is available for this verse on this device.',
-    'لا نتائج لـ «{q}»': 'No results for «{q}»',
+    'لا نتائج لـ «{q}»': 'No results for "{q}"',
     'لم تبدأ بعد': 'Not started yet',
     'لم تختر قارئًا بعد': 'You have not chosen a reciter yet',
     'لم تُثبَّت بيانات هذا القسم.': 'This section is not installed.',
     'لم تُثبَّت قاعدة الأذكار على هذا الجهاز.': 'The adhkar database is not installed on this device.',
-    'لم تُثبَّت كل التنبيهات عند النظام، ناقص {list}. اضغط «أعِد الجدولة».': 'Not every notification was registered with the system, missing {list}. Tap «Reschedule».',
+    'لم تُثبَّت كل التنبيهات عند النظام، ناقص {list}. اضغط «أعِد الجدولة».': 'Not every notification was registered with the system, missing {list}. Tap "Reschedule".',
     'لم تُحدَّد المواعيد بعد': 'The times are not set yet',
     'لم يصل أي تنبيه بعد': 'No notification has arrived yet',
     'لم يُحدَّد الموقع': 'No location set',
@@ -868,36 +868,36 @@ class Tr {
     'ولا تنسَني من دعوةٍ صادقة؛ فربَّ دعوةٍ بظهر الغيب تُغيّر كل شيء.': 'And do not forget me in a sincere prayer; a prayer made in my absence can change everything.',
     'آية الصلاة': 'The prayer verse',
     'آية الصلاة: آية لكل صلاة من الصلوات الخمس، تتغيّر بعد الأذان بعشر دقائق، وتحملها البطاقة في الرئيسية والإشعار معًا.': 'The prayer verse: one verse for each of the five prayers, changing ten minutes after the adhan, carried by the card on Home and by the notification together.',
-    'الإشعار وحده يُشغَّل ويُوقَف من «التنبيهات والأذان» بمفتاح «إظهار آية الصلاة في الإشعارات»، وهو إشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification alone is switched on and off from «Alerts and Adhan» with the «Show the prayer verse in notifications» switch, and it is a silent notification; the card on Home shows the verse at all times.',
-    'قسم «الصلاة على النبي» في صفحة التنبيهات يُفعّل تذكيرًا بها: عدد المرات في اليوم من واحدة إلى خمس، والمواعيد التي تضيفها أنت؛ ولا مواعيد افتراضية.': 'The «Salawat on the Prophet» section on the Alerts page turns on a reminder for it: the number of times a day from one to five, and the times you add yourself; there are no default times.',
+    'الإشعار وحده يُشغَّل ويُوقَف من «التنبيهات والأذان» بمفتاح «إظهار آية الصلاة في الإشعارات»، وهو إشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification alone is switched on and off from "Alerts and Adhan" with the "Show the prayer verse in notifications" switch, and it is a silent notification; the card on Home shows the verse at all times.',
+    'قسم «الصلاة على النبي» في صفحة التنبيهات يُفعّل تذكيرًا بها: عدد المرات في اليوم من واحدة إلى خمس، والمواعيد التي تضيفها أنت؛ ولا مواعيد افتراضية.': 'The "Salawat on the Prophet" section on the Alerts page turns on a reminder for it: the number of times a day from one to five, and the times you add yourself; there are no default times.',
     'كيف تقرأ المصحف': 'How to read the mushaf',
-    'من تبويب «القرآن» افتح بطاقة «المصحف» لتبدأ من الصفحة التي وقفت عندها، أو من الفهرس لتختار سورة.': 'From the «Quran» tab open the «Mushaf» card to start from the page you stopped at, or use the index to choose a surah.',
+    'من تبويب «القرآن» افتح بطاقة «المصحف» لتبدأ من الصفحة التي وقفت عندها، أو من الفهرس لتختار سورة.': 'From the "Quran" tab open the "Mushaf" card to start from the page you stopped at, or use the index to choose a surah.',
     'الصفحة صفحة مصحف مطبوعة: لا تُمرَّر إلا إذا كبّرت الخط فوق حجم الصفحة. المس الشاشة مرة ليظهر شريط الصفحة، ومسّة أخرى ليختفي.': 'The page is a printed mushaf page: it does not scroll unless you enlarge the text beyond the page size. Tap the screen once and the page bar appears, tap again and it hides.',
     'المس آية مسًّا مطوّلًا لتفتح لوحة الآية: التفسير، والنسخ، والمشاركة، والملاحظة، والانتقال إلى الصفحة.': 'Long-press a verse to open the verse panel: tafsir, copy, share, note, and jump to the page.',
     'الصلاة والمواقيت والقبلة': 'Prayer, times and qibla',
-    'تبويب «الصلاة» يعرض المواقيت الخمسة والوقت الباقي للصلاة القادمة، ولكل صلاة نمط تنبيه: أذان، أو اهتزاز، أو صامت.': 'The «Prayer» tab shows the five times and the time left to the next prayer, and every prayer has an alert mode: adhan, vibrate, or silent.',
+    'تبويب «الصلاة» يعرض المواقيت الخمسة والوقت الباقي للصلاة القادمة، ولكل صلاة نمط تنبيه: أذان، أو اهتزاز، أو صامت.': 'The "Prayer" tab shows the five times and the time left to the next prayer, and every prayer has an alert mode: adhan, vibrate, or silent.',
     'من زرّ الترس تضبط المدينة أو موقع الجهاز، وطريقة الحساب، والمنطقة الزمنية. ولا يوجد تعديل يدوي بالدقائق لأي صلاة.': 'From the gear button you set the city or the device location, the calculation method, and the time zone. There is no manual minute adjustment for any prayer.',
     'القبلة بوصلة تعمل بحسّاس الجهاز؛ وإن كان الحسّاس غير دقيق يقول التطبيق ذلك ولا يدّعي دقة لا يملكها.': 'The qibla is a compass that uses the device sensor; if the sensor is not accurate the app says so and does not claim an accuracy it does not have.',
     'التلاوة والتظليل': 'Recitation and highlighting',
-    'من بطاقة «القراء» في تبويب «القرآن» تختار القارئ، ثم السورة، فيُفتح المصحف على أولها ويبدأ التشغيل.': 'From the «Reciters» card in the «Quran» tab you choose the reciter, then the surah, and the mushaf opens at its beginning and playback starts.',
+    'من بطاقة «القراء» في تبويب «القرآن» تختار القارئ، ثم السورة، فيُفتح المصحف على أولها ويبدأ التشغيل.': 'From the "Reciters" card in the "Quran" tab you choose the reciter, then the surah, and the mushaf opens at its beginning and playback starts.',
     'أثناء التلاوة تُظلَّل الآية التي تُقرأ، ويظهر شريط التشغيل أسفل الصفحة. المسّة الواحدة تُظهر الشريط، والمسّ المطوّل يفتح لوحة الآية.': 'While reciting, the verse being read is highlighted and the player bar appears at the bottom of the page. A single tap shows the bar, and a long press opens the verse panel.',
     'التلاوة تُبثّ من الشبكة ولا تُحمَّل مع التطبيق، فتحتاج اتصالًا. أما النص والتفسير والأذكار فتعمل دون اتصال.': 'Recitation is streamed from the network and is not bundled with the app, so it needs a connection. The text, tafsir and adhkar work offline.',
     'الأذكار والمسبحة': 'Adhkar and the tasbih',
-    'تبويب «الأذكار» يجمع أذكار الصباح والمساء والنوم وغيرها، ولكل ذكر عدّاده.': 'The «Adhkar» tab gathers the morning, evening, sleep and other adhkar, and each dhikr has its own counter.',
-    'المسبحة في تبويب «الرئيسية» تعدّ ما تُسبّح به، وتُصفَّر بضغطة واحدة بلا سؤال.': 'The tasbih in the «Home» tab counts what you say, and is reset with one tap without asking.',
+    'تبويب «الأذكار» يجمع أذكار الصباح والمساء والنوم وغيرها، ولكل ذكر عدّاده.': 'The "Adhkar" tab gathers the morning, evening, sleep and other adhkar, and each dhikr has its own counter.',
+    'المسبحة في تبويب «الرئيسية» تعدّ ما تُسبّح به، وتُصفَّر بضغطة واحدة بلا سؤال.': 'The tasbih in the "Home" tab counts what you say, and is reset with one tap without asking.',
     'الختمة والحفظ': 'Khatma and memorisation',
     'الختمة خطة تقسم المصحف على أيام، وتُظهر في الرئيسية ما عليك اليوم وما فاتك.': 'The khatma is a plan that divides the mushaf over days, and shows on Home what is due today and what you missed.',
     'الحفظ والمراجعة: تحدّد المقدار الذي تحفظه، ويراجعك التطبيق عليه، ويسألك سؤال اليوم مرة واحدة.': 'Memorisation and review: you set the amount you memorise, the app reviews you on it, and asks you the daily question once.',
     'العلامات والملاحظات': 'Bookmarks and notes',
-    'العلامة تُحفظ من أيقونة العلامة في شريط الصفحة، وتجدها في تبويب «القرآن» ثم «العلامات».': 'A bookmark is saved from the bookmark icon in the page bar, and you find it in the «Quran» tab, then «Bookmarks».',
-    'الملاحظة تُكتب على آية بعينها: مسّ مطوّل على الآية ثم «ملاحظة»، وتظهر في «الملاحظات».': 'A note is written on a particular verse: long-press the verse, then «Note», and it appears in «Notes».',
-    'من «المزيد» ثم «التنبيهات والأذان» تختار لكل صلاة نمطها، وتضبط نافذة الرسالة اليومية.': 'From «More», then «Alerts and adhan», you choose each prayer\'s mode and set the daily message window.',
+    'العلامة تُحفظ من أيقونة العلامة في شريط الصفحة، وتجدها في تبويب «القرآن» ثم «العلامات».': 'A bookmark is saved from the bookmark icon in the page bar, and you find it in the "Quran" tab, then "Bookmarks".',
+    'الملاحظة تُكتب على آية بعينها: مسّ مطوّل على الآية ثم «ملاحظة»، وتظهر في «الملاحظات».': 'A note is written on a particular verse: long-press the verse, then "Note", and it appears in "Notes".',
+    'من «المزيد» ثم «التنبيهات والأذان» تختار لكل صلاة نمطها، وتضبط نافذة الرسالة اليومية.': 'From "More", then "Alerts and adhan", you choose each prayer\'s mode and set the daily message window.',
     'إن لم يصل تنبيه، فالبطاقة في صفحة الصلاة تقول السبب: الإشعارات غير مسموح بها، أو القناة موقوفة في إعدادات أندرويد، وزرّها يفتح الصفحة التي تُضبط منها.': 'If no alert arrives, the card on the Prayer page says why: notifications are not allowed, or the channel is stopped in Android settings, and its button opens the page where that is set.',
     'العرض واللغة': 'Display and language',
-    'من «المزيد» ثم «المظهر وحجم الخط» تختار لون الصفحة وحجم خط المصحف، وأحجام الخط كلها معروضة بآية حقيقية لتراها قبل الاختيار.': 'From «More», then «Appearance and text size», you choose the page colour and the mushaf text size, and every size is shown on a real verse so you see it before choosing.',
-    'اللغة تُغيَّر من صفّ «اللغة» في «المزيد»: العربية أو الإنجليزية. المصحف والأذكار يبقيان عربيين في اللغتين.': 'The language is changed from the «Language» row in «More»: Arabic or English. The mushaf and the adhkar stay Arabic in both languages.',
+    'من «المزيد» ثم «المظهر وحجم الخط» تختار لون الصفحة وحجم خط المصحف، وأحجام الخط كلها معروضة بآية حقيقية لتراها قبل الاختيار.': 'From "More", then "Appearance and text size", you choose the page colour and the mushaf text size, and every size is shown on a real verse so you see it before choosing.',
+    'اللغة تُغيَّر من صفّ «اللغة» في «المزيد»: العربية أو الإنجليزية. المصحف والأذكار يبقيان عربيين في اللغتين.': 'The language is changed from the "Language" row in "More": Arabic or English. The mushaf and the adhkar stay Arabic in both languages.',
     'النسخ يحفظ علاماتك وملاحظاتك ومواضع قراءتك وخطتك في ملف، والاستعادة تُعيدها.': 'The backup saves your bookmarks, notes, reading positions and plan in a file, and restore brings them back.',
-    'الاستعادة تكتب فوق ما في الجهاز، ولهذا هي آخر صفّ في «المزيد».': 'Restore overwrites what is on the device, which is why it is the last row in «More».',
+    'الاستعادة تكتب فوق ما في الجهاز، ولهذا هي آخر صفّ في «المزيد».': 'Restore overwrites what is on the device, which is why it is the last row in "More".',
     'إظهار آية الصلاة في الإشعارات': 'Show the prayer verse in notifications',
     'الإشعار صامت؛ أما البطاقة في الرئيسية فتعرض الآية دائمًا.': 'The notification is silent; the card on Home shows the verse in any case.',
     'الخامس': 'Fifth',
@@ -1017,7 +1017,7 @@ class Tr {
     'أعد الاستماع': 'Listen again',
     'النص مخفي': 'The text is hidden',
     'اقرأ الآية من حفظك، ثم أظهرها وقارن': 'Recite the ayah from memory, then reveal it and compare',
-    'تلميح: تبدأ بـ «{w}»': 'Hint: it begins with «{w}»',
+    'تلميح: تبدأ بـ «{w}»': 'Hint: it begins with "{w}"',
     'أظهر النص وقارن': 'Reveal the text and compare',
     'لم أتذكرها': 'I could not recall it',
     'ضع الكلمة في مكانها': 'Put each word in its place',
@@ -1062,7 +1062,7 @@ class Tr {
     'المسبحة تحتفظ باختياريها: اهتزاز أو صامت. وإن اخترت اهتزاز والجهاز لا يهتز أو النظام كاتم الصوت، السطر يقول لك أي الحالتين هي بدل أن يسكت.':
         'The counter keeps its two choices, vibrate or silent. If you choose vibrate and the phone cannot vibrate, or the system is silencing it, the line says which of the two it is instead of staying quiet.',
     'تسمية الزر صارت «اهتزاز» بدل «هزاز» في كل التطبيق: صف الصلاة، والإعدادات، والمساعدة.':
-        'The control is named «اهتزاز» instead of «هزاز» everywhere: the prayer row, the settings and the help.',
+        'The control is named "اهتزاز" instead of "هزاز" everywhere: the prayer row, the settings and the help.',
     'شاشة القبلة: أزلنا زر «إعادة المعايرة» وسطر «حرّك الهاتف على شكل رقم ٨». لم يبقَ في الشاشة أي طلب منك أن تعاير البوصلة.':
         'The qibla screen: the recalibrate button and the figure-of-eight line are gone. Nothing on the screen asks you to calibrate the compass any more.',
     'اهتزاز القبلة صار أبسط: لا شيء وأنت بعيد، ثم تنبيه خفيف حين تقترب، ثم نبضة واحدة واضحة على الاتجاه تتكرر بهدوء إن بقيت عليه.':
@@ -1084,24 +1084,24 @@ class Tr {
     'تاريخ الرئيسية صار كبسولة زجاجية بحرفه العريض نفسه: تقرأه بلمحة، وإن لمسته فتح التقويم. لم يصغر حرف واحد ولم يتحرك شيء عن مكانه.':
         'The date on the home screen is a glass pill in the same bold type: you read it at a glance, and touching it opens the calendar. No letter got smaller and nothing moved from its place.',
     'أذكار الصباح والمساء صارتا بطاقتين: «أذكار الصباح» و«أذكار المساء»، ولكل واحدة عدّها من الذكر. والذكر المشترك بينهما يظهر فيهما لأنه مشترك في الكتاب، والذي لا وقت له فيهما. والنصوص نفسها لم يتغير فيها حرف.':
-        'The morning and evening adhkar are two cards now, «أذكار الصباح» and «أذكار المساء», each with its own count of the dhikr. A dhikr shared by the two appears in both because it is shared in the book, and one the book leaves without a time appears in both. Not a letter of the text changed.',
+        'The morning and evening adhkar are two cards now, "أذكار الصباح" and "أذكار المساء", each with its own count of the dhikr. A dhikr shared by the two appears in both because it is shared in the book, and one the book leaves without a time appears in both. Not a letter of the text changed.',
     'وفي صفحة المصادر والتراخيص: «وقف لله تعالى» كما يشترطه الكتاب على غلافه، وسنة النشر، والردمك، ورابط صفحة الكتاب على دار الإسلام.':
-        'On the sources and licences page: «وقف لله تعالى», as the book requires on its cover, the year of publication, the ISBN, and the link to the book\'s page on IslamHouse.',
+        'On the sources and licences page: "وقف لله تعالى", as the book requires on its cover, the year of publication, the ISBN, and the link to the book\'s page on IslamHouse.',
     'ونص ترخيص المصحف من تنزيل صار يظهر كاملًا كما هو، لا ملخّصًا ولا مترجمًا.':
         'The Qur\'an text licence from Tanzil is shown in full now, as it stands, neither summarised nor translated.',
     'أسماء الشهور الهجرية صارت تتبع لغة التطبيق في صفحة التقويم: كانت الصفحة تعرض الاسم العربي وحده فيقول «رجب» داخل واجهة إنجليزية، وصارت تقول Rajab كما تقولها بطاقة الرئيسية.':
-        'The hijri month names follow the app\'s language on the calendar page: the page showed the Arabic name alone, so it read «رجب» inside an English interface. It now says Rajab, as the home card already did.',
+        'The hijri month names follow the app\'s language on the calendar page: the page showed the Arabic name alone, so it read "رجب" inside an English interface. It now says Rajab, as the home card already did.',
     'والاسم يأتي من جدول واحد بلغتين، فلا يقول التقويم اسمًا وتقول البطاقة اسمًا آخر، ويُختبر الاثنا عشر شهرًا في اللغتين.':
         'The name comes from one table in two languages, so the calendar and the home card can never name the same month differently, and all twelve are tested in both.',
     'سنة النشر: {y}': 'Year of publication: {y}',
     'ردمك: {i}': 'ISBN: {i}',
     'لم يُفتح المتصفح. العنوان: {u}': 'The browser did not open. The address: {u}',
     'لا يوفّر هذا الجهاز مستشعر اتجاه، أو لم يُسمح به. الاتجاه من الشمال هو {d}. استخدمه بوصلةً ثابتة.': 'This device has no direction sensor, or it was not allowed. The bearing from north is {d}. Use it as a fixed compass.',
-    'اضبط البطارية ثم اضغط «أعِد الجدولة».': 'Fix the battery setting, then press «Reschedule».',
+    'اضبط البطارية ثم اضغط «أعِد الجدولة».': 'Fix the battery setting, then press "Reschedule".',
     'الصلاة على النبي {n}': 'Salawat {n}',
     'رسالة اليوم {n}': 'The day’s message {n}',
     'الصلاة {n}': 'Prayer {n}',
-    'لم يصل تنبيه في وقته: النظام لم يسلّم سلسلة التنبيهات. اضبط البطارية ثم اضغط «أعِد الجدولة».': 'No alert arrived on time: the system did not deliver the chain of alerts. Fix the battery setting, then press «Reschedule».',
+    'لم يصل تنبيه في وقته: النظام لم يسلّم سلسلة التنبيهات. اضبط البطارية ثم اضغط «أعِد الجدولة».': 'No alert arrived on time: the system did not deliver the chain of alerts. Fix the battery setting, then press "Reschedule".',
     'فهرس المصحف غير متاح': 'The surah index is not available',
     'لم تُثبَّت بيانات المصحف على هذا الجهاز.': 'The mushaf data is not installed on this device.',
     'إعدادات العرض': 'Display settings',
@@ -1135,7 +1135,7 @@ class Tr {
     'تعديل الاسم': 'Edit the name',
     'اكتب ملاحظتك هنا': 'Write your note here',
     'لا ملاحظات بعد': 'No notes yet',
-    'اضغط رقم الآية في المصحف ثم «أضف ملاحظة».': 'Tap a verse number in the mushaf, then «Add a note».',
+    'اضغط رقم الآية في المصحف ثم «أضف ملاحظة».': 'Tap a verse number in the mushaf, then "Add a note".',
     'تعديل': 'Edit',
     'تعذّر عرض هذه الصفحة': 'This page could not be shown',
     'لم تُقرأ بيانات المصحف. أعد المحاولة.': 'The mushaf data could not be read. Try again.',
@@ -1200,8 +1200,8 @@ class Tr {
     'نطاق الحفظ الجديد أوضح ترتيبًا، والأرقام موحّدة في الشاشات.': 'The new memorisation range is laid out more clearly, and the numbers are consistent across screens.',
     'شريط الصلوات في الرئيسية بثلاث حالات: أزرق للصلاة القادمة، وأحمر داخل وقتها، ورمادي بعدها، والجدول في تبويب الصلاة يقول الشيء نفسه بالألوان نفسها.': 'The prayer strip on the home screen has three states: blue for the next prayer, red inside its time, and grey after it, and the table on the Prayer tab says the same thing in the same colours.',
     'الصلاة على النبي: عدد المرات في اليوم والمواعيد والصوت، دون مواعيد افتراضية.': 'Salawat: how many times a day, when, and the sound, with no default times.',
-    'دليل المستخدم: صفحة لكل جزء من التطبيق، من أول صف في «المزيد».': 'The user guide: a page for each part of the app, from the first row in «More».',
-    '«المزيد» في مجموعات، وصفّ «ما الجديد» هذا.': '«More» in groups, and this «What’s new» row.',
+    'دليل المستخدم: صفحة لكل جزء من التطبيق، من أول صف في «المزيد».': 'The user guide: a page for each part of the app, from the first row in "More".',
+    '«المزيد» في مجموعات، وصفّ «ما الجديد» هذا.': '"More" in groups, and this "What’s new" row.',
     'خمسة أخطاء أبلغت عنها، وتنقيح السطر الثاني في البطاقات.': 'Five bugs you reported, and the second line on the cards tightened up.',
     'مستحق للمراجعة': 'Due for review',
     '{n} آية': '{n} verses',
@@ -1240,11 +1240,11 @@ class Tr {
     'التاريخ الهجري المعلن. يُطلب مرة واحدة في اليوم، ويُحفظ التاريخ الذي أُعلن مع اليوم الميلادي الذي ورد فيه، ثم يُعدّ منه بقية الشهر. وإن تعذّر الطلب عُرض التاريخ المحسوب على تقويم أم القرى مع بيان ذلك. والتقويم الهجري عند أهله يقوم على رؤية الهلال لا على الحساب، فقد يختلف اليوم بين بلد وبلد بيوم، والتاريخ هنا ليس حكمًا شرعيًا.': 'The announced Hijri date. It is requested once a day; the date that was announced is kept with the Gregorian day it was announced on, and the rest of the month is counted from it. If the request fails, the date computed on the Umm al-Qura calendar is shown and marked as such. The Hijri calendar, for the people who keep it, rests on the sighting of the crescent and not on calculation, so the day may differ by one from one country to another; the date here is not a religious ruling.',
     'يُعاد نشره وفق شروط إعادة النشر المعلنة على QuranEnc.com، والنص كما هو دون تغيير | ': 'Republished under the terms of reuse published on QuranEnc.com, with the text exactly as it is, unmodified | ',
     'جُلب في': 'Retrieved',
-    'بيان الحقوق كما ينشره الموقع: «جميع الحقوق متاحة للجميع، ويحق لأي زائر أو مطور استخدام أي مادة أو رابط من الموقع»': 'The rights statement as the site publishes it: «all rights are available to everyone, and any visitor or developer may use any material or link from the site»',
+    'بيان الحقوق كما ينشره الموقع: «جميع الحقوق متاحة للجميع، ويحق لأي زائر أو مطور استخدام أي مادة أو رابط من الموقع»': 'The rights statement as the site publishes it: "all rights are available to everyone, and any visitor or developer may use any material or link from the site"',
     'الخط العثماني حفص من إنتاج مجمع الملك فهد لطباعة المصحف الشريف، المدينة المنورة، ويُوزَّع هنا دون تعديل ودون مقابل، بموجب اتفاقية ترخيص المستخدم النهائي المنشورة بأكملها في هذا القسم.': 'The Uthmanic Hafs face is produced by the King Fahd Complex for the Printing of the Holy Quran, Madinah, and is distributed here unmodified and at no charge under the end-user licence agreement published in full in this section.',
     'نسخة معدّلة من خط Scheherazade New: اختُصر الخط لتقليل حجم التطبيق، ورخصة OFL لا تسمح لنسخة معدّلة بحمل الاسم المحفوظ، فلذلك سُمّي باسم آخر.': 'A modified copy of the Scheherazade New face: the font was trimmed to reduce the app’s size, and the OFL does not let a modified copy carry the reserved name, so it is named something else.',
     'حصن المسلم من أذكار الكتاب والسنة، تأليف د. سعيد بن علي بن وهف القحطاني.': 'Hisn al-Muslim, the adhkar of the Book and the Sunnah, by Dr Sa‘id ibn Ali ibn Wahf al-Qahtani.',
-    'النص والتخريج من النسخة المنشورة على موقع دار الإسلام (IslamHouse)، وهي التي يسميها الموقع «الطبعة المعتمدة».': 'The text and the references are from the copy published on the IslamHouse site, which the site calls «the approved edition».',
+    'النص والتخريج من النسخة المنشورة على موقع دار الإسلام (IslamHouse)، وهي التي يسميها الموقع «الطبعة المعتمدة».': 'The text and the references are from the copy published on the IslamHouse site, which the site calls "the approved edition".',
     'يُعاد استخدامه كما هو دون تغيير في المحتوى، مع الإشارة إلى المؤلف وإلى المصدر، وفق شروط النشر المعلنة على الموقع.': 'It is reused as it is, with no change to the content, with the author and the source named, under the terms of publication the site states.',
     'لا ندّعي ترخيصًا من ناشر الكتاب، ولا ننسب النص إلى غير مؤلفه.': 'We claim no licence from the book’s publisher, and we do not attribute the text to anyone but its author.',
     'تطبيق للقرآن الكريم والتلاوة والتفسير ومواقيت الصلاة والأذكار، يعمل دون اتصال في وظائفه الأساسية، وبياناتك محفوظة على جهازك، ولا يخرج منه شيء إلا البلاغ الذي ترسله بنفسك.': 'An app for the Quran, recitation, tafsir, prayer times and adhkar. It works offline in its core functions, and your data stays on your device, nothing leaves it except a report you send yourself.',
