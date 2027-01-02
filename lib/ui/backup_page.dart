@@ -195,8 +195,8 @@ class _BackupPageState extends State<BackupPage> {
       SnackBar(
         content: Text(
           ok
-              ? 'جاهزة للمشاركة. أرسلها إلى بريدك أو إلى Drive.'
-              : 'تعذّرت المشاركة على هذا الجهاز.',
+              ? Tr.t('جاهزة للمشاركة. أرسلها إلى بريدك أو إلى Drive.')
+              : Tr.t('تعذّرت المشاركة على هذا الجهاز.'),
         ),
       ),
     );
@@ -312,7 +312,7 @@ class _BackupPageState extends State<BackupPage> {
                             child: Text(Tr.t('استرجاع')),
                           ),
                           IconButton(
-                            tooltip: 'مشاركة النسخة',
+                            tooltip: Tr.t('مشاركة النسخة'),
                             onPressed: _busy ? null : () => _share(b),
                             icon: const Icon(Icons.ios_share,
                                 size: IqraSpace.s6),
@@ -322,7 +322,7 @@ class _BackupPageState extends State<BackupPage> {
                           // one way to get rid of a backup was to clear the
                           // app's data (owner, 31 December).
                           IconButton(
-                            tooltip: 'حذف النسخة',
+                            tooltip: Tr.t('حذف النسخة'),
                             onPressed: _busy ? null : () => _delete(b),
                             icon: const Icon(Icons.delete_outline,
                                 size: IqraSpace.s6),

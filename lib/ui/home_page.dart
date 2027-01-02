@@ -494,7 +494,7 @@ class _HomePageState extends State<HomePage> with RouteAware {
                                           ),
                                         ),
                                         const SizedBox(width: 4),
-                                        Text('صفحة', style: t.bodySmall),
+                                        Text(Tr.t('صفحة'), style: t.bodySmall),
                                         const SizedBox(width: 8),
                                         Text(
                                           k.planDelta == 0

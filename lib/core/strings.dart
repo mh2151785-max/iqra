@@ -123,8 +123,8 @@ class Tr {
     'اضغط للعدّ': 'Tap to count',
     'أصغر حجم هو الذي تُعرض به الصفحة كاملة بلا تمرير. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر نُمرّر الصفحة عموديًا ولا نُصغّر.':
         'The smallest size is the one at which the page is shown whole without scrolling. If the text does not fit the page frame at a larger size, the page scrolls vertically and is not shrunk.',
-    'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. «حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.':
-        'You add a surah and the verses you are memorising, and they appear in the list with their date. It asks you about them after a day, then after 3, 6 and 30 days as your memorisation settles. «Memorised» moves the question on, and «Needs review» brings it back tomorrow.',
+    'تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٧ و١٤ و٣٠ يومًا كلما ثبت حفظك. «راجعته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.':
+        'You add a surah and the verses you are memorising, and they appear in the list with their date. It asks you about them after a day, then after 3, 7, 14 and 30 days as your memorisation settles. «I reviewed it» counts the question, and «Needs review» brings it back tomorrow.',
     'اختر سورة ونطاق آيات تحفظها. سيظهر النطاق هنا مع موعده.':
         'Choose a surah and the range of verses you are memorising. The range appears here with its date.',
     'لا سجل بعد. كل ورد تسجّله هنا يبقى محفوظًا، ويبقى حتى لو غيّرت الخطة.':
@@ -151,8 +151,8 @@ class Tr {
         'From the verse panel: long-press the verse, then «Share». The verse text, the surah name and the verse number go out with it, together with the app\'s line and a link to its page, and then the device\'s own sheet chooses where it goes. If sharing is not possible, the text is copied to the clipboard.',
     'على أي شيء أضع علامة؟ وكيف أكتب ملاحظة؟':
         'What can I bookmark, and how do I write a note?',
-    'العلامة من أيقونة العلامة في شريط الصفحة، فتُحفظ الصفحة التي تقرأها وتجدها في المزيد ← مكتبتي ← العلامات. والملاحظة تُكتب على آية بعينها: اضغط مطوّلًا على الآية، ثم «ملاحظة»، وتُحفظ مع الآية وتظهر في الملاحظات.':
-        'The bookmark is the bookmark icon in the page bar: it saves the page you are reading, and you find it in More, then My library, then Bookmarks. A note is written on one particular verse: long-press the verse, then «Note», and it is saved with the verse and listed under Notes.',
+    'العلامة من أيقونة العلامة في شريط الصفحة، فتُحفظ الصفحة التي تقرأها وتجدها في تبويب القرآن، في صف العلامات والملاحظات. والملاحظة تُكتب على آية بعينها: اضغط مطوّلًا على الآية، ثم «ملاحظة»، وتُحفظ مع الآية وتظهر في الملاحظات.':
+        'The bookmark is the bookmark icon in the page bar: it saves the page you are reading, and you find it in the Quran tab, on the row with Notes. A note is written on one particular verse: long-press the verse, then «Note», and it is saved with the verse and listed under Notes.',
     'كيف أغيّر القارئ أو السورة أثناء الاستماع؟':
         'How do I change the reciter or the surah while listening?',
     'من المشغّل: قائمة القرّاء تغيّر القارئ، واختيار سورة يبدأ من أولها. واختيار سورة ينقلك إلى صفحتها الأولى ويبدأ من آيتها الأولى، ثم يتبع القارئ الصفحة آية بآية.':
@@ -195,8 +195,8 @@ class Tr {
         'You choose a start page and an end page, then a number of days or an end date, and the app spreads the pages over the days. A page you turn is counted for you automatically, and if you fall behind it says how many pages behind the plan you are.',
     'كيف أتابع الحفظ والمراجعة؟':
         'How do I follow the memorisation and the review?',
-    'تختار سورة ونطاق آيات، فيضع التطبيق موعد مراجعة لكل نطاق ويعرض ما استحقّ منها. تضغط «أتممت حفظه» بعد المراجعة، ويُحدَّد لك الموعد التالي.':
-        'You choose a surah and a range of verses, and the app sets a review date for each range and shows what has come due. You press «I have memorised it» after the review, and the next date is set for you.',
+    'تختار سورة ونطاق آيات، فيضع التطبيق موعد مراجعة لكل نطاق ويعرض ما استحقّ منها. تضغط «راجعته» بعد المراجعة، ويُحدَّد لك الموعد التالي.':
+        'You choose a surah and a range of verses, and the app sets a review date for each range and shows what has come due. You press «I reviewed it» after the review, and the next date is set for you.',
     'كيف أنشئ نسخة احتياطية وأنقلها إلى هاتف جديد؟':
         'How do I make a backup and move it to a new phone?',
     'النسخ الاحتياطي والاستعادة: «إنشاء نسخة الآن» يجمع الختمة والعلامات والملاحظات ونطاقات الحفظ والمسبحة والإعدادات في ملف، ثم تشاركه إلى مكان تحفظه فيه. وعلى الهاتف الجديد تفتح الاستعادة وتختار الملف، فيحلّ ما فيه محلّ ما على الجهاز.':
@@ -205,10 +205,18 @@ class Tr {
         'What happens if I delete the app?',
     'حذفه يمحو ما على الجهاز: العلامات والملاحظات والختمة ونطاقات الحفظ والمسبحة والإعدادات. أنشئ نسخة احتياطية قبل الحذف واستعدها بعد التثبيت من جديد، فهي الطريقة الوحيدة لاسترجاعها.':
         'Deleting it erases what is on the device: the bookmarks, the notes, the khatma, the memorisation ranges, the tasbih and the settings. Make a backup before deleting it and restore it after installing again, because that is the only way back.',
+    'درس الحفظ صار معلمًا: تقول الآية من حفظك على لوحة المفاتيح بعد أن تسمعها وتقرأها، وتأتيك أول كلمتين هدية، والتلاوة الحقيقية تعمل داخل الدرس. ثم نتيجتك بعدد الكلمات الصحيحة، وبالمساعدة، وبالخطأ، ثم إعادة لما أخطأت فيه وحده.':
+        'The memorisation lesson is now a teacher: you say the ayah from memory on the keyboard after hearing it and reading it, the first two words are given to you, and the real recitation plays inside the lesson. Then your result with the words that were right, the ones you were helped with and the ones you missed, and a repeat of only what you missed.',
+    'والختمة تقول ما عليك اليوم بالاسم: من أول صفحة لم تقرأها إلى نصيب اليوم، لا الجزء. الخطط الأربع - ٣٠ و٦٠ و٩٠ و١٨٠ يومًا - صارت تعطي أربعة أوراد مختلفة، والجزء سطر تحت الورد لا فوقه، وسجل كل يوم يقول عدده ومداه.':
+        'The khatma now says what is on you today by name: from the first page you have not read to the end of today’s share, not the juz. The four plans - 30, 60, 90 and 180 days - now give four different portions, the juz is a line under the portion instead of above it, and each day’s record gives its count and its range.',
+    'وسطر الصلاة لا يقول «انتهى» قبل أن ينتهي وقتها: ينتهي بانتهاء الوقت، لا بعد ساعة من الأذان. وسطر الحفظ في المساعدة يقول مواعيد المراجعة الحقيقية (١ ثم ٣ ثم ٧ ثم ١٤ ثم ٣٠)، والمساعدة تدل على مكان العلامات الصحيح، وصفحة الخصوصية تذكر سؤال التحديث.':
+        'A prayer row no longer says it is over before its time is over: it ends when the window ends, not an hour after the adhan. The memorisation answer in the help gives the real review dates (1, then 3, then 7, then 14, then 30), the help points to where the bookmarks actually are, and the privacy page names the update check.',
+    'والبسملة فوق سورة التين وسورة القدر تُرسم كما في بقية السور، والواجهة الإنجليزية أُكملت: عناوين الصفحات وأزرار الحوارات والنسخ الاحتياطي والملاحظات صارت إنجليزية فعلًا.':
+        'The basmalah above at-Tin and al-Qadr is drawn like every other surah, and the English interface is finished: page titles, dialog buttons, backup and notes are actually in English.',
     'هل يحتاج التطبيق حسابًا؟ وما الذي يخرج من الجهاز؟':
         'Does the app need an account? What leaves the device?',
-    'لا حساب ولا تسجيل. وما يخرج من الجهاز أربعة أشياء فقط: التلاوة تُبثّ من MP3Quran، وتوقيت الآيات يُطلب من الخدمة نفسها، والتاريخ الهجري يُطلب من موقع دار الإفتاء مرة في اليوم، والبلاغ لا يُرسل إلا حين تضغط إرسال. لا يُرسل شيء عن قراءتك، ولا معرّف جهاز.':
-        'No account and no sign-up. Only four things leave the device: the recitation is streamed from MP3Quran, the verse timings are requested from the same service, the Hijri date is requested from Dar al-Ifta\'s site once a day, and a report is sent only when you press send. Nothing about your reading is sent, and no device identifier.',
+    'لا حساب ولا تسجيل. وما يخرج من الجهاز خمسة أشياء فقط: التلاوة تُبثّ من MP3Quran، وتوقيت الآيات يُطلب من الخدمة نفسها، والتاريخ الهجري يُطلب من موقع دار الإفتاء مرة في اليوم، والتطبيق يسأل GitHub كل ربع ساعة هل صدر إصدار أحدث ولا يرسل مع السؤال شيئًا عنك، والبلاغ لا يُرسل إلا حين تضغط إرسال. لا يُرسل شيء عن قراءتك، ولا معرّف جهاز.':
+        'No account and no sign-up. Only five things leave the device: the recitation is streamed from MP3Quran, the verse timings are requested from the same service, the Hijri date is requested from Dar al-Ifta\'s site once a day, the app asks GitHub every fifteen minutes whether a newer release exists and sends nothing about you with the question, and a report is sent only when you press send. Nothing about your reading is sent, and no device identifier.',
     'كيف أبلّغ عن مشكلة؟ وماذا يحمل البلاغ؟':
         'How do I report a problem, and what does the report carry?',
     'من هذه الصفحة: تكتب ما حدث وتضغط «إرسال»، فيُرسل البلاغ مرة واحدة إلى عنوان واحد. ويحمل مع كلامك الإصدار والجهاز وطريقة الحساب والمدينة وحجم الشاشة والمظهر. لا يُرسل شيء قبل أن تضغط إرسال، وإن تعذّر الإرسال يُنسخ النص إلى الحافظة كي لا يضيع.':
@@ -436,7 +444,7 @@ class Tr {
     'ودرس الحفظ صار معلمًا: عمل اليوم في ثلاث مسارات، ثم حلقة تسمع فيها الآية كلمة كلمة وتعيدها ثلاث مرات بسرعة ٠٫٧٥، ثم تقولها من حفظك ويأتيك التلميح كلمة ثم كلمتين ثم الآية، ثم اختبار بأول الكلام والباقي من حفظك، ثم نتيجتك وفيها ما أخطأت فيه ولكل كلمة «ليست غلطة»، ثم تعيد ما أخطأت فيه وحده. والمراجعة تجيء غدًا ثم بعد ٣ و٧ و١٤ و٣٠ يومًا.': 'The memorisation lesson is now a teacher: today\'s work in three tracks, a loop that recites the ayah a word at a time three times at 0.75x, then saying it from memory with a hint that climbs from one word to two to the whole ayah, then a test that gives you the opening and takes the rest from memory, then your result with what you missed and «not a mistake» on any word, then a repeat of only what you missed. The review comes tomorrow, then after 3, 7, 14 and 30 days.',
 
     '{h}، و{n} كلمة تحتاج إعادة': '{h}, and {n} words need repeating',
-    '{h}، والآية تامة': '{h}, and the ayah is whole',
+    'الآية تامة': 'The ayah is whole',
     '{n} تلميح': '{n} hints',
     '{n} دروس': '{n} lessons',
     '{n} في الدوران': '{n} in rotation',
@@ -481,14 +489,11 @@ class Tr {
     'ما حكم هنا هو الكلمات وترتيبها. التشكيل والتجويد لا يقيسهما لوحة المفاتيح، والتلاوة تبقى في شاشة السماع.':
         'What was judged here is the words and their order. A keyboard cannot measure the vowels or tajweed, and recitation stays on the listening screen.',
     'بعد كل مرة وقفة بقدرها': 'with a pause as long as the ayah after each round',
-    'بلا تلميح': 'with no hint',
-    'تلميح واحد': 'one hint',
     'تلميحان': 'two hints',
     'وكلمة واحدة تحتاج إعادة': 'and one word needs repeating',
     'وكلمتان تحتاجان إعادة': 'and two words need repeating',
     'و{n} كلمات تحتاج إعادة': 'and {n} words need repeating',
     '{h}، {w}': '{h}, {w}',
-    '{n} تلميحات': '{n} hints',
     'بلا تلميح حتى الآن': 'No hint taken yet',
     'تبدأ بـ': 'It starts with',
     'تحقق': 'Check',
@@ -747,7 +752,6 @@ class Tr {
     'الثالث': 'Third',
     'الثاني': 'Second',
     'الجدولة': 'Scheduling',
-    'الجزء {j}': 'Juz {j}',
     'الحجم المختار هو حجم النص على الصفحة. وإذا لم يتّسع النص لإطار الصفحة عند حجم أكبر، تُمرَّر الصفحة عموديًا ولا تُصغَّر.': 'The size you choose is the size of the text on the page. If the text no longer fits the page frame at a larger size, the page scrolls instead of shrinking.',
     'الخصوصية': 'Privacy',
     'الذكر': 'Dhikr',
@@ -1205,6 +1209,19 @@ class Tr {
     'المراجعة {d}': 'Review {d}',
     'الآيات {a}–{b}': 'Verses {a}–{b}',
     '{n} صفحة': '{n} pages',
+    'صفحة واحدة': 'one page',
+    'صفحتان': 'two pages',
+    '{n} صفحات': '{n} pages',
+    '{n}، من صفحة {a} إلى {b}': '{n}, from page {a} to {b}',
+    'الجزء {j}': 'Juz {j}',
+    'الجزء {a}–{b}': 'Juz {a}–{b}',
+    '، من صفحة {a} إلى {b}': ', from page {a} to {b}',
+    '، غير متتابعة': ', not consecutive',
+    '، صفحة {a}': ', page {a}',
+    '، منها {n} بلا أرقام': ', {n} of them without page numbers',
+    'بقي من ورد اليوم {n} | ينتهي {d}': '{n} left today · Ends {d}',
+    'الورد ما عليك اليوم: يبدأ من أول صفحة لم تقرأها وينتهي بنصيب اليوم. والجزء نحو {j} صفحة، وهو علامة تحت الورد لا حسابه.': 'Today’s portion starts at the first page you have not read and ends where the day’s share ends. A juz is about {j} pages; it marks where the portion falls, it is not the portion.',
+    'إن فاتك يوم لم يُلغَ ورده: يُضاف إلى ما بعده، فيكبر ورد الغد بقدره.': 'A missed day is not dropped: its pages move to the day after it, so tomorrow’s portion grows by that much.',
     'ختمات أتممتها': 'Khatmas you finished',
     '{a} من {b}': '{a} of {b}',
     '{n} تلاوة كاملة المصحف': '{n} recitations of the whole mushaf',
@@ -1270,7 +1287,7 @@ class Tr {
     'استرجاع': 'Restore',
     'النسخة غير موجودة.': 'That backup does not exist.',
     'لم تكتمل النسخة، فحُذفت.': 'The backup did not finish, so it was deleted.',
-    'افتح الورد من أول آية': 'Open the ward from the first ayah',
+    'افتح الورد من أول آية': 'Open the portion from its first ayah',
     'اكتب عددًا بين ١ و٣٦٥٠ يومًا.': 'Enter a number between 1 and 3650 days.',
     'الجزء {j} — من {s} {a} إلى {e} {b}': 'Juz {j} — from {s} {a} to {e} {b}',
     'الجزء {j} — من {s} {a} إلى {b}': 'Juz {j} — from {s} {a} to {b}',

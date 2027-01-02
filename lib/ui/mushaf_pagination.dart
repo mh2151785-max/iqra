@@ -230,6 +230,7 @@ class MushafLayout {
   int _count = 0;
   Map<int, int> _pageOf = const <int, int>{};
   Map<int, List<Ayah>> _byPage = const <int, List<Ayah>>{};
+  Map<int, int> _ayahCountOf = const <int, int>{};
   Future<void>? _loading;
 
   /// The page index is a lookup in the printed mushaf, not a layout: it needs
@@ -263,11 +264,14 @@ class MushafLayout {
       final Map<int, int> index = await Content.instance.ayahPageIndex();
       final List<Ayah> ayahs = await Content.instance.allAyahs();
       final Map<int, List<Ayah>> byPage = <int, List<Ayah>>{};
+      final Map<int, int> ayahCount = <int, int>{};
       for (final Ayah a in ayahs) {
         (byPage[a.page] ??= <Ayah>[]).add(a);
+        ayahCount[a.surah] = (ayahCount[a.surah] ?? 0) + 1;
       }
       _pageOf = index;
       _byPage = byPage;
+      _ayahCountOf = ayahCount;
       _count = pages;
       _ready = pages > 0 && ayahs.isNotEmpty;
     } catch (_) {
@@ -279,6 +283,11 @@ class MushafLayout {
       _loading = null;
     }
   }
+
+  /// How many ayahs [surah] holds, from the data itself. A page boundary is
+  /// not the same fact: a page ends where the print ends it, which is why a
+  /// portion used to be called a whole surah when it was not.
+  int ayahCountOf(int surah) => _ayahCountOf[surah] ?? 0;
 
   /// The ayahs printed on [page], in order. Synchronous once [load] has
   /// finished, because the index is in memory.

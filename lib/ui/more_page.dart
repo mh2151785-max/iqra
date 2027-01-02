@@ -840,7 +840,7 @@ class _SourcesPageState extends State<SourcesPage> {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
-      appBar: AppBar(title: const Text('المصادر والتراخيص')),
+      appBar: AppBar(title: Text(Tr.t('المصادر والتراخيص'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -1577,14 +1577,14 @@ class _AboutPageState extends State<AboutPage> {
                     SnackBar(
                       content: Text(
                         shared
-                            ? 'الرابط جاهز للمشاركة'
-                            : 'تعذّرت المشاركة على هذا الجهاز',
+                            ? Tr.t('الرابط جاهز للمشاركة')
+                            : Tr.t('تعذّرت المشاركة على هذا الجهاز'),
                       ),
                     ),
                   );
                 },
                 icon: const Icon(Icons.share, size: 18),
-                label: const Text('شارك التطبيق'),
+                label: Text(Tr.t('شارك التطبيق')),
               ),
               // This card held two rows - المصادر والتراخيص and الخصوصية - and
               // both of those pages are rows on the More tab already. A page

@@ -74,15 +74,19 @@ String khatmaPortionInWords(int from, int to, String Function(int) digit) {
 }
 
 
-/// True when [a] is the last ayah of its surah, in the mushaf this app ships.
+/// True when [a] is the last ayah of its surah, asked of the surah's own ayah
+/// count.
+///
+/// It used to ask the page: the ayah was last when the next ayah on the same
+/// page belonged to another surah, or when it was the page's last ayah. That
+/// calls 2:2 the end of al-Baqarah, because 2:3 happens to be printed on the
+/// next page - and it made a portion that began at 2:1 and ended anywhere on a
+/// page break read «سورة البقرة كاملة». A surah ends where its own count ends,
+/// and the count is in the data.
 bool _isLastAyah(Ayah a) {
-  final List<Ayah> page = MushafLayout.instance.ayahsOfPage(a.page);
-  for (int i = 0; i < page.length; i++) {
-    if (page[i].surah == a.surah && page[i].ayah == a.ayah) {
-      return i == page.length - 1 || page[i + 1].surah != a.surah;
-    }
-  }
-  return false;
+  final int count = MushafLayout.instance.ayahCountOf(a.surah);
+  if (count <= 0) return false;
+  return a.ayah == count;
 }
 
 
@@ -192,7 +196,7 @@ class _KhatmaPageState extends State<KhatmaPage> {
                                       latin: false),
                                   style: t.bodyMedium,
                                 ),
-                                if (day.pages.isNotEmpty)
+                                if (_isContinuous(day))
                                   Text(
                                     khatmaPortionInWords(
                                         day.pages.reduce(math.min),
@@ -201,24 +205,16 @@ class _KhatmaPageState extends State<KhatmaPage> {
                                     style: t.bodySmall
                                         ?.copyWith(color: p.inkSecondary),
                                   ),
+                                // The count and the pages on their own line,
+                                // under the date: on one row the two halves
+                                // collided in English, where the count is a
+                                // sentence rather than two words.
+                                Text(_dayLine(day),
+                                    style: t.bodySmall
+                                        ?.copyWith(color: p.inkSecondary)),
                               ],
                             ),
                           ),
-                          // What he read, not how many: «من صفحة ٢٠ إلى ٣١»
-                          // says more than «١٢ صفحة», and a page is where he
-                          // left off.
-                          Text(
-                              day.pages.isEmpty
-                                  ? Tr.t('{n} صفحة', <String, String>{
-                                      'n': Settings.instance.n(day.count)
-                                    })
-                                  : Tr.t('من صفحة {a} إلى {b}', <String, String>{
-                                      'a': Settings.instance.n(
-                                          day.pages.reduce(math.min)),
-                                      'b': Settings.instance.n(
-                                          day.pages.reduce(math.max)),
-                                    }),
-                              style: t.bodySmall),
                         ],
                       )),
                     ),
@@ -304,8 +300,9 @@ class _KhatmaPageState extends State<KhatmaPage> {
     // The range is what is still on him today, the same number the card leads
     // with: it used the day's whole portion, so a card that said «عليك اليوم
     // ١٠» printed «من صفحة ١٠ إلى صفحة ٥٥» under it - two answers to one
-    // question on one card.
-    final int from = plan.fromPage + k.pagesRead;
+    // question on one card. And where he stands is the furthest page he has
+    // turned, not the plan's first page plus a count of pages read.
+    final int from = k.nextPage;
     final int need = k.todayRemaining;
     final int to = need == 0 ? from - 1 : (from + need - 1).clamp(from, plan.toPage);
     return <Widget>[
@@ -313,33 +310,26 @@ class _KhatmaPageState extends State<KhatmaPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
-            // What to read today, named in words. The old headline said only
-            // that something was due or done; a reader had to work out the
-            // portion from a page count.
+            // Today's portion in words leads, because that is what he has to
+            // read. The juz used to lead: the card's headline was «الجزء ١ —
+            // من الفاتحة ١ إلى البقرة ١٤١», a boundary he did not ask about,
+            // while the answer to "what do I read today" was nowhere on it.
             Text(
               () {
-                final List<Ayah> here =
-                    MushafLayout.instance.ayahsOfPage(from);
-                // The juz he is standing in comes from the ayah itself, so the
-                // number is right on the first frame - no waiting on the
-                // divisions to load before the card can say what today is.
-                final int juz = here.isEmpty ? 0 : here.first.juz;
                 final String words = khatmaPortionInWords(from, to, s.n);
-                if (words.isEmpty) {
-                  return k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم');
-                }
-                if (juz <= 0) return words;
-                final List<Division>? list = _juzList;
-                if (list != null) {
-                  for (final Division d in list) {
-                    if (d.index == juz) return khatmaJuzInWords(d, s.n);
-                  }
-                }
-                return Tr.t('الجزء {j} — {words}',
-                    <String, String>{'j': s.n(juz), 'words': words});
+                if (words.isNotEmpty) return words;
+                return k.todayDone ? Tr.t('تمّ ورد اليوم') : Tr.t('عليك اليوم');
               }(),
               key: const ValueKey<String>('khatma-portion'),
               style: t.headlineMedium,
+            ),
+            const SizedBox(height: 4),
+            // The juz, as context under the portion: one line, quieter than
+            // the portion, and absent when the divisions have not landed.
+            Text(
+              _juzLine(from, to, s),
+              key: const ValueKey<String>('khatma-juz'),
+              style: t.bodySmall?.copyWith(color: p.inkSecondary),
             ),
             const SizedBox(height: 4),
             // The card says what today is once. The big count, the from-page
@@ -356,9 +346,10 @@ class _KhatmaPageState extends State<KhatmaPage> {
                 // What is left and when it ends, in one line. The old line
                 // read «قرأت اليوم ٢٩٢ من ٢٩٢» - a ratio of a number to itself
                 // - and a four-cell row repeated the same facts beside it.
-                '${Tr.t('بقي')} ${s.n(plan.toPage - plan.fromPage + 1 - k.pagesRead)} '
-                '${Tr.t('صفحة')} | ${Tr.t('ينتهي')} '
-                '${fmtGregorian(plan.targetDate, latin: false)}',
+                Tr.t('بقي من ورد اليوم {n} | ينتهي {d}', <String, String>{
+                  'n': _pagesInWords(k.todayRemaining, s),
+                  'd': fmtGregorian(plan.targetDate, latin: false),
+                }),
                 key: const ValueKey<String>('khatma-sentence'),
                 style: t.bodySmall?.copyWith(height: 1.7),
               ),
@@ -408,6 +399,34 @@ class _KhatmaPageState extends State<KhatmaPage> {
           ],
         ),
       ),
+      const SizedBox(height: IqraSpace.s3),
+      // Two sentences, and only two: what a juz is, and what a missed day
+      // does. The screen used to name ajza without ever saying what one is,
+      // and to raise the day's portion after a missed day without saying that
+      // it would.
+      IqraCard(
+        padding: const EdgeInsets.symmetric(
+            horizontal: IqraSpace.s4h, vertical: IqraSpace.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Text(
+              Tr.t('الورد ما عليك اليوم: يبدأ من أول صفحة لم تقرأها وينتهي بنصيب اليوم. والجزء نحو {j} صفحة، وهو علامة تحت الورد لا حسابه.',
+                  <String, String>{'j': s.n((_mushafPages / 30).round())}),
+              key: const ValueKey<String>('khatma-juz-note'),
+              style: t.bodySmall
+                  ?.copyWith(height: 1.6, color: p.inkSecondary),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              Tr.t('إن فاتك يوم لم يُلغَ ورده: يُضاف إلى ما بعده، فيكبر ورد الغد بقدره.'),
+              key: const ValueKey<String>('khatma-missed-note'),
+              style: t.bodySmall
+                  ?.copyWith(height: 1.6, color: p.inkSecondary),
+            ),
+          ],
+        ),
+      ),
     ];
   }
 
@@ -434,6 +453,72 @@ class _KhatmaPageState extends State<KhatmaPage> {
   /// The one page count, from the layout the reader uses. No fallback: a made
   /// up total here would be a different number from the one the reader shows.
   int get _mushafPages => MushafLayout.instance.count;
+
+  /// Which juz the portion itself falls in, from the ayah at each end. A
+  /// portion that crosses a boundary says both, because naming only the first
+  /// one read as a description of a range that was half in the next.
+  ///
+  /// It used to print the juz's own boundaries - «الجزء ٣ — من البقرة ٢٥٣ إلى
+  /// آل عمران ٩٢» - which sat under the portion like a second answer to the
+  /// same question, and on a card whose portion ended at al-Imran 132 it named
+  /// a juz the portion had already left.
+  String _juzLine(int from, int to, Settings s) {
+    final List<Ayah> first = MushafLayout.instance.ayahsOfPage(from);
+    if (first.isEmpty) return '';
+    final List<Ayah> last = MushafLayout.instance.ayahsOfPage(to);
+    final int a = first.first.juz;
+    final int b = last.isEmpty ? a : last.last.juz;
+    if (a <= 0) return '';
+    if (b <= a) return Tr.t('الجزء {j}', <String, String>{'j': s.n(a)});
+    return Tr.t('الجزء {a}–{b}',
+        <String, String>{'a': s.n(a), 'b': s.n(b)});
+  }
+
+  /// A count of pages in words, in the language's own plural: one page, two
+  /// pages, three to ten صفحات, and eleven and up back to صفحة.
+  String _pagesInWords(int n, Settings s) {
+    if (n == 1) return Tr.t('صفحة واحدة');
+    if (n == 2) return Tr.t('صفحتان');
+    if (n <= 10) return Tr.t('{n} صفحات', <String, String>{'n': s.n(n)});
+    return Tr.t('{n} صفحة', <String, String>{'n': s.n(n)});
+  }
+
+  /// A day's pages run without a gap, so naming their two ends names the day.
+  bool _isContinuous(KhatmaDay day) {
+    if (day.pages.isEmpty || day.manual > 0) return false;
+    final int a = day.pages.reduce(math.min);
+    final int b = day.pages.reduce(math.max);
+    return b - a + 1 == day.pages.length;
+  }
+
+  /// One day in the log: the count, then what is true about its pages. Every
+  /// row says its count, so two days of the same size cannot look like two
+  /// different amounts of information: a run gives its two ends, a scattered
+  /// day says so, and a day counted by hand from the home card says how many
+  /// of its pages have no numbers.
+  String _dayLine(KhatmaDay day) {
+    final Settings s = Settings.instance;
+    final String count = _pagesInWords(day.count, s);
+    final StringBuffer out = StringBuffer(count);
+    if (day.pages.isNotEmpty) {
+      if (_isContinuous(day) && day.pages.length > 1) {
+        out.write(Tr.t('، من صفحة {a} إلى {b}', <String, String>{
+          'a': s.n(day.pages.reduce(math.min)),
+          'b': s.n(day.pages.reduce(math.max)),
+        }));
+      } else if (day.pages.length > 1) {
+        out.write(Tr.t('، غير متتابعة'));
+      } else {
+        out.write(Tr.t('، صفحة {a}',
+            <String, String>{'a': s.n(day.pages.first)}));
+      }
+    }
+    if (day.manual > 0) {
+      out.write(Tr.t('، منها {n} بلا أرقام',
+          <String, String>{'n': s.n(day.manual)}));
+    }
+    return out.toString();
+  }
 }
 
 /// The start form: a number of days or a finish date, with the per-day cost of

@@ -26,6 +26,35 @@ extension PrayerSlotAr on PrayerSlot {
   bool get isPrayer => this != PrayerSlot.sunrise;
 }
 
+/// The instant a prayer's window closes: the next boundary in the day's own
+/// order. Fajr closes at sunrise, dhuhr at asr, asr at maghrib, maghrib at
+/// isha, and isha at the next fajr - which this day's map does not hold, so
+/// isha answers null and its window is treated as still running. Sunrise opens
+/// no window of its own and answers dhuhr.
+///
+/// One function, because two screens used to answer this question differently:
+/// the prayer table greyed a row an hour after its adhan while the home screen
+/// still called that prayer the prayer of the verse.
+DateTime? prayerWindowEnds(PrayerSlot slot, Map<PrayerSlot, DateTime> times) {
+  final List<PrayerSlot> order = PrayerSlot.values;
+  final int i = order.indexOf(slot);
+  if (i < 0) return null;
+  for (int j = i + 1; j < order.length; j++) {
+    final DateTime? t = times[order[j]];
+    if (t != null) return t;
+  }
+  return null;
+}
+
+/// Whether a prayer can no longer be prayed at [now]: its window is behind the
+/// clock. Sunrise is not a prayer and never answers true.
+bool prayerWindowClosed(
+    PrayerSlot slot, Map<PrayerSlot, DateTime> times, DateTime now) {
+  if (!slot.isPrayer) return false;
+  final DateTime? ends = prayerWindowEnds(slot, times);
+  return ends != null && !now.isBefore(ends);
+}
+
 class PrayerService extends ChangeNotifier {
   PrayerService._();
   static final PrayerService instance = PrayerService._();

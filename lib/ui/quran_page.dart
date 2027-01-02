@@ -1426,10 +1426,10 @@ class _ReaderPageState extends State<ReaderPage> {
         ),
         actions: <Widget>[
           TextButton(
-              onPressed: () => Navigator.of(ctx).pop(), child: const Text('إلغاء')),
+              onPressed: () => Navigator.of(ctx).pop(), child: Text(Tr.t('إلغاء'))),
           FilledButton(
               onPressed: () => Navigator.of(ctx).pop(controller.text.trim()),
-              child: const Text('حفظ')),
+              child: Text(Tr.t('حفظ'))),
         ],
       ),
     );
@@ -2027,9 +2027,9 @@ class _ReaderPageState extends State<ReaderPage> {
     Settings.instance.reciterCode = rec.code;
     if (!context.mounted) return;
     if (AudioService.instance.error != null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-        content: Text('تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، '
-            'والنص والتفسير والبحث تعمل بدونه.'),
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(Tr.t('تعذّر التشغيل. التلاوة تحتاج اتصالًا بالإنترنت، '
+            'والنص والتفسير والبحث تعمل بدونه.')),
       ));
     }
   }
@@ -2222,7 +2222,7 @@ class _AyahPanelState extends State<AyahPanel> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (_entry == null)
-                    Text('لا تفسير متاح لهذه الآية على هذا الجهاز.',
+                    Text(Tr.t('لا تفسير متاح لهذه الآية على هذا الجهاز.'),
                         style: t.bodyMedium?.copyWith(color: p.inkSecondary))
                   else ...<Widget>[
                     Text(_entry!.text,
@@ -2568,7 +2568,7 @@ class _TafsirPageState extends State<TafsirPage> {
     final tone = context.pageTone;
     final s = Settings.instance;
     return Scaffold(
-      appBar: AppBar(title: const Text('التفسير')),
+      appBar: AppBar(title: Text(Tr.t('التفسير'))),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
@@ -3069,7 +3069,7 @@ class BookmarksPage extends StatelessWidget {
                                 FilledButton(
                                     onPressed: () =>
                                         Navigator.of(ctx).pop(controller.text.trim()),
-                                    child: const Text('حفظ')),
+                                    child: Text(Tr.t('حفظ'))),
                               ],
                             ),
                           );
@@ -3082,7 +3082,7 @@ class BookmarksPage extends StatelessWidget {
                       },
                       itemBuilder: (context) => <PopupMenuEntry<String>>[
                         PopupMenuItem<String>(value: 'rename', child: Text(Tr.t('تعديل الاسم'))),
-                        PopupMenuItem<String>(value: 'delete', child: Text('حذف')),
+                        PopupMenuItem<String>(value: 'delete', child: Text(Tr.t('حذف'))),
                       ],
                     ),
                   ],
@@ -3120,12 +3120,12 @@ Future<void> showNoteEditor(BuildContext context, Ayah ayah) async {
         if (existing != null)
           TextButton(
             onPressed: () => Navigator.of(ctx).pop('delete'),
-            child: const Text('حذف'),
+            child: Text(Tr.t('حذف')),
           ),
-        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(Tr.t('إلغاء'))),
         FilledButton(
           onPressed: () => Navigator.of(ctx).pop('save'),
-          child: const Text('حفظ'),
+          child: Text(Tr.t('حفظ')),
         ),
       ],
     ),
@@ -3153,7 +3153,7 @@ class NotesPage extends StatelessWidget {
     final t = Theme.of(context).textTheme;
     final p = context.midad;
     return Scaffold(
-      appBar: AppBar(title: const Text('الملاحظات')),
+      appBar: AppBar(title: Text(Tr.t('الملاحظات'))),
       body: AnimatedBuilder(
         animation: Notes.instance,
         builder: (context, _) {
@@ -3218,7 +3218,7 @@ class NotesPage extends StatelessWidget {
                       },
                       itemBuilder: (context) => <PopupMenuEntry<String>>[
                         PopupMenuItem<String>(value: 'edit', child: Text(Tr.t('تعديل'))),
-                        PopupMenuItem<String>(value: 'delete', child: Text('حذف')),
+                        PopupMenuItem<String>(value: 'delete', child: Text(Tr.t('حذف'))),
                       ],
                     ),
                   ],

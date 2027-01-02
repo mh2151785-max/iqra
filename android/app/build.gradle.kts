@@ -8,8 +8,19 @@ plugins {
 
 // Release signing. The keystore and its passwords live OUTSIDE the source tree, in
 // keys/key.properties next to it; set IQRA_KEYSTORE_PROPS to point somewhere else.
+// Three places, in order, and the fallback is deliberate: this box keeps the
+// keystore at /tmp/keys and its properties at android/key.properties, and the
+// default path below does not exist here. On 2 January that silently signed a
+// release build with the debug certificate - Android would have refused it
+// over the installed app, and the way out would have been an uninstall that
+// takes his bookmarks, notes and khatma with it.
 val keystorePropsFile = file(
-    System.getenv("IQRA_KEYSTORE_PROPS") ?: "/workspace/iqra-app/keys/key.properties"
+    System.getenv("IQRA_KEYSTORE_PROPS")
+        ?: listOf(
+            "/workspace/iqra-app/keys/key.properties",
+            rootProject.file("key.properties").absolutePath,
+        ).firstOrNull { file(it).exists() }
+        ?: "/workspace/iqra-app/keys/key.properties"
 )
 val keystoreProps = Properties().apply {
     if (keystorePropsFile.exists()) keystorePropsFile.inputStream().use { load(it) }

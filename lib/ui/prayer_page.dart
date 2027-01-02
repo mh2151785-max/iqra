@@ -375,11 +375,14 @@ class _PrayerTable extends StatelessWidget {
     /// When this row's own window closes: the next slot's time, because a
     /// prayer's window ends where the following one begins. الشروق is the end
     /// of the dawn window itself, so its own time closes it.
+    final Map<PrayerSlot, DateTime> dayTimes = <PrayerSlot, DateTime>{
+      for (final _PrayerEntry e in entries)
+        if (e.at != null) e.slot: e.at!,
+    };
     DateTime? closes(int i) {
       final _PrayerEntry e = entries[i];
       if (e.slot == PrayerSlot.sunrise) return e.at;
-      if (i + 1 < entries.length) return entries[i + 1].at;
-      return null;
+      return prayerWindowEnds(e.slot, dayTimes);
     }
     return ValueListenableBuilder<PrayerSlot?>(
       valueListenable: _openModeRow,
@@ -506,18 +509,16 @@ class _PrayerRow extends StatelessWidget {
         fromAdhan != null &&
         fromAdhan >= const Duration(minutes: -60) &&
         fromAdhan <= const Duration(minutes: 60);
-    final bool beforeAdhan = inRedBand && fromAdhan!.isNegative;
-    final bool atAdhan = fromAdhan != null &&
-        !fromAdhan.isNegative &&
-        fromAdhan < const Duration(minutes: 10);
 
-    // Past the red hour the row is over, whatever the window says: the shipped
-    // table greys a prayer an hour after its adhan, and the window's own end
-    // (the next prayer's time) left asr reading «لاحقًا» at 4:41 with its adhan
-    // at 2:44.
-    final bool ended = slot.isPrayer &&
-        fromAdhan != null &&
-        fromAdhan > const Duration(minutes: 60);
+    // A prayer's window closes where the next boundary begins - fajr at
+    // sunrise, dhuhr at asr, asr at maghrib, maghrib at isha, isha at the
+    // next fajr - and the table already computes exactly that and hands it in
+    // as [passed]. It used to grey the row an hour after the adhan instead,
+    // which made dhuhr read «انتهى» from 13:00 in Cairo while the home screen
+    // was still calling it the prayer of the verse. Two screens, one moment,
+    // two answers: the window is the only one that is true.
+    final bool ended = slot.isPrayer && passed;
+    final bool started = fromAdhan != null && !fromAdhan.isNegative;
 
     final color = inRedBand
         ? _kImminent
@@ -544,15 +545,17 @@ class _PrayerRow extends StatelessWidget {
     // the name's line and «لاحقًا» under it at the same time, which is two
     // answers to one question. The order is the clock's: the window that is
     // open, then the one that is over, then the one still ahead.
+    // The word follows the same two facts as the grey: before the adhan the
+    // prayer is ahead, between the adhan and the window's close it is «الآن»,
+    // and after the close it is «انتهى». The red hour decides the colour, not
+    // the word, so a long window says «الآن» for its whole length.
     final String statusWord = slot == PrayerSlot.sunrise
         ? Tr.t(passed ? 'انتهى وقت الفجر' : 'ينتهي وقت الفجر')
-        : inRedBand && !beforeAdhan
-        ? Tr.t('الآن')
-        : beforeAdhan
-        ? Tr.t('لاحقًا.')
+        : !started
+        ? Tr.t('لاحقًا')
         : ended
         ? Tr.t('انتهى')
-        : Tr.t('لاحقًا');
+        : Tr.t('الآن');
 
     final Widget nameLine = Row(
       children: <Widget>[

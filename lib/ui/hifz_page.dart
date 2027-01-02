@@ -433,8 +433,8 @@ Future<void> _showIntro(BuildContext context) {
               Text(Tr.t('كيف يعمل الحفظ؟'), style: t.titleLarge),
               const SizedBox(height: IqraSpace.s4),
               Text(
-                Tr.t('تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٦ و٣٠ يومًا كلما ثبت حفظك. '
-                    '«حفظته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.'),
+                Tr.t('تضيف سورة وآيات تحفظها، فتظهر في القائمة بموعدها. يسألك عنها بعد يوم، ثم بعد ٣ و٧ و١٤ و٣٠ يومًا كلما ثبت حفظك. '
+                    '«راجعته» يعد السؤال، و«يحتاج مراجعة» يرجعه غدًا.'),
                 style: t.bodyMedium?.copyWith(height: 1.8),
               ),
               const SizedBox(height: IqraSpace.s5),

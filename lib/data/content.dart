@@ -417,6 +417,13 @@ class Content {
       }
       }
       _quran = await openDatabase(p.join(dir, _files['quran']!), readOnly: true);
+      // One read, before anything can draw a surah: the basmalah line is 1:1's
+      // own text, and every header on every screen comes from this copy.
+      final List<Map<String, Object?>> first = await _quran!.query('ayahs',
+          columns: <String>['text'],
+          where: 'surah = 1 AND ayah = 1',
+          limit: 1);
+      _basmalah = first.isEmpty ? '' : (first.first['text'] ?? '') as String;
       _tafsir = await openDatabase(p.join(dir, _files['tafsir']!), readOnly: true);
       _adhkar = await openDatabase(p.join(dir, _files['adhkar']!), readOnly: true);
       occasionRule = OccasionRule.parse(await _adhkarMetaValue('occasion_rule'));
@@ -497,6 +504,14 @@ class Content {
         .toList();
   }
 
+  /// The basmalah line, taken from 1:1 itself so the app holds one copy of it.
+  String _basmalah = '';
+
+  /// The header the mushaf prints above a surah. Every one of the 113 is this
+  /// same line, so the app draws them all from 1:1 rather than trusting each
+  /// row's own copy to agree.
+  String get basmalahHeader => _basmalah;
+
   Ayah _ayah(Map<String, Object?> r) => Ayah(
         number: r['number'] as int,
         surah: r['surah'] as int,
@@ -504,7 +519,18 @@ class Content {
         text: (r['text'] ?? '') as String,
         page: (r['page'] ?? 1) as int,
         juz: (r['juz'] ?? 1) as int,
-        bismillahText: r['bismillah_text'] as String?,
+        // The header drawn above a surah is one line, and it is 1:1's own
+        // text. The stored dataset keeps Tanzil's bytes untouched - two of the
+        // 113 rows carry a shadda where a kasra belongs, and our own note in
+        // the dataset's meta records that repairing them would break the
+        // source's no-changes term - so the row is read, and the line drawn is
+        // the canonical copy. No screen can show the wrong letter, and no ayah
+        // text is touched.
+        bismillahText: r['bismillah_text'] == null
+            ? null
+            : (_basmalah.isEmpty
+                ? r['bismillah_text'] as String
+                : _basmalah),
       );
 
   /// The mushaf's own divisions: juz (30), hizb quarter (240), ruku, manzil.

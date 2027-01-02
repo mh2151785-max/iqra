@@ -323,6 +323,23 @@ class Khatma extends ChangeNotifier {
     return math.min(p.totalPages, n);
   }
 
+  /// The page he is standing on.
+  ///
+  /// Two facts, and the further of them: the furthest page he has actually
+  /// turned, and the plan's first page plus the pages counted. The first is
+  /// where he really is, and it does not move backwards when a page is counted
+  /// twice or read out of order. The second keeps «تمّ» from the home card
+  /// working: a day counted by hand has no page numbers, so only the count can
+  /// carry him forward.
+  int get nextPage {
+    final p = plan;
+    if (p == null) return 0;
+    final Set<int> read = readPageNumbers;
+    final int furthest = read.isEmpty ? p.fromPage - 1 : read.reduce(math.max);
+    final int byCount = p.fromPage + pagesRead - 1;
+    return (math.max(furthest, byCount) + 1).clamp(p.fromPage, p.toPage);
+  }
+
   int get remainingPages {
     final p = plan;
     if (p == null) return 0;

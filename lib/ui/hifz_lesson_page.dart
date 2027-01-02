@@ -1266,32 +1266,21 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     });
   }
 
-  /// How much help this sitting took, as the record keeps it: the hints on the
-  /// recall screen, the rungs of the test's ladder, and the times he asked to
-  /// hear it. The screen prints this number, not a part of it, so the line and
-  /// the record cannot drift apart.
-  int get _helpTaken {
-    final HifzLesson? l = _lesson;
-    return (l?.hints ?? 0) + _hintTaps + _listens;
-  }
-
+  /// The line under the result: what is left to repeat, and nothing else.
+  ///
+  /// It used to open with how much help the sitting took, which set a number
+  /// about the sitting beside a number about the ayah's words and left the
+  /// reader to reconcile them. The chips above carry the help, and they carry
+  /// it in the ayah's own words, so this line says nothing about hints.
   String _summaryLine(HifzLesson l, Set<int> weak) {
     final Settings s = Settings.instance;
-    final int taken = _helpTaken;
-    final String hints = switch (taken) {
-      0 => Tr.t('بلا تلميح'),
-      1 => Tr.t('تلميح واحد'),
-      2 => Tr.t('تلميحان'),
-      _ => Tr.t('{n} تلميحات', <String, String>{'n': s.n(taken)}),
-    };
-    if (weak.isEmpty) return Tr.t('{h}، والآية تامة', <String, String>{'h': hints});
-    final String words = switch (weak.length) {
+    if (weak.isEmpty) return Tr.t('الآية تامة');
+    return switch (weak.length) {
       1 => Tr.t('وكلمة واحدة تحتاج إعادة'),
       2 => Tr.t('وكلمتان تحتاجان إعادة'),
       _ => Tr.t('و{n} كلمات تحتاج إعادة',
           <String, String>{'n': s.n(weak.length)}),
     };
-    return Tr.t('{h}، {w}', <String, String>{'h': hints, 'w': words});
   }
 
   // ----------------------------------------------------------------- 6. repeat
