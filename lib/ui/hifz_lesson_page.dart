@@ -1676,8 +1676,13 @@ class _Frame extends StatelessWidget {
                     visualDensity: VisualDensity.compact,
                   ),
                   Expanded(
+                    // The title sits beside the arrow, on the side the
+                    // language starts from, the way every AppBar in the app
+                    // puts it. Aligned to the end instead, the Arabic screen
+                    // pushed it to the far left, an empty corner where the eye
+                    // lands first, and no other screen does that.
                     child: Text(title,
-                        textAlign: TextAlign.end,
+                        textAlign: TextAlign.start,
                         style: t.titleMedium?.copyWith(color: p.ink)),
                   ),
                 ],
