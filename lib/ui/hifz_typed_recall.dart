@@ -122,12 +122,15 @@ class TypedRecallState extends State<TypedRecall> {
     int right = 0;
     int wrong = 0;
     int helped = 0;
+    // The three counts are the three parts of the ayah: a word that was given
+    // is helped, not right, and never both.
     for (final WordMark m in marks) {
       if (m.verdict.isMistake) {
         wrong++;
+      } else if (_helped.contains(m.index) || m.index < _at0) {
+        helped++;
       } else {
         right++;
-        if (_helped.contains(m.index) || m.index < _at0) helped++;
       }
     }
     return AyahGrade(

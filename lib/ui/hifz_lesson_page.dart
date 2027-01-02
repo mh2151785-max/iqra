@@ -1266,13 +1266,23 @@ class _HifzLessonPageState extends State<HifzLessonPage> {
     });
   }
 
+  /// How much help this sitting took, as the record keeps it: the hints on the
+  /// recall screen, the rungs of the test's ladder, and the times he asked to
+  /// hear it. The screen prints this number, not a part of it, so the line and
+  /// the record cannot drift apart.
+  int get _helpTaken {
+    final HifzLesson? l = _lesson;
+    return (l?.hints ?? 0) + _hintTaps + _listens;
+  }
+
   String _summaryLine(HifzLesson l, Set<int> weak) {
     final Settings s = Settings.instance;
-    final String hints = switch (l.hints) {
+    final int taken = _helpTaken;
+    final String hints = switch (taken) {
       0 => Tr.t('بلا تلميح'),
       1 => Tr.t('تلميح واحد'),
       2 => Tr.t('تلميحان'),
-      _ => Tr.t('{n} تلميحات', <String, String>{'n': s.n(l.hints)}),
+      _ => Tr.t('{n} تلميحات', <String, String>{'n': s.n(taken)}),
     };
     if (weak.isEmpty) return Tr.t('{h}، والآية تامة', <String, String>{'h': hints});
     final String words = switch (weak.length) {

@@ -143,15 +143,29 @@ void main() {
       expect(g.wrong, 2);
     });
 
-    test('a helped word counts as right but not as clean', () {
+    test('a helped word is helped, not right, and not clean', () {
       final AyahGrade g = gradeAyah(
         expected: expected,
         typed: expected,
         helped: <int>{2},
       );
-      expect(g.right, expected.length);
+      expect(g.right, expected.length - 1);
       expect(g.helped, 1);
       expect(g.clean, isFalse);
+      // The percentage still counts it: it is in place.
+      expect(g.percent, 100);
+    });
+
+    test('the three counts are the three parts of the ayah, never more', () {
+      final AyahGrade g = gradeAyah(
+        expected: expected,
+        typed: <String>[expected[0], 'غلط', expected[2], expected[3]],
+        helped: <int>{0},
+      );
+      expect(g.right + g.helped + g.wrong, expected.length);
+      expect(g.right, 2);
+      expect(g.helped, 1);
+      expect(g.wrong, 1);
     });
   });
 

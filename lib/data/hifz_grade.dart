@@ -136,10 +136,15 @@ class AyahGrade {
 
   final List<WordMark> marks;
 
-  /// Words that matched, exactly or after normalising.
+  /// Words he produced himself and got right, exactly or after normalising.
+  /// A word that only came out because he was helped is not one of these: the
+  /// three counts are the three parts of the ayah and a word is never in two
+  /// of them. The chip row used to add right + helped + wrong and get more
+  /// words than the ayah has.
   final int right;
 
-  /// Words that only came out because he asked for help.
+  /// Words that only came out because he was given them: a hint, a peek, or
+  /// the opening the test hands him.
   final int helped;
 
   /// Words that are wrong, missing, extra or out of place.
@@ -147,8 +152,12 @@ class AyahGrade {
 
   final int total;
 
-  /// Words matched as a percentage of the ayah's words.
-  int get percent => total == 0 ? 100 : ((right / total) * 100).round();
+  /// Words that ended up in the right place, as a percentage of the ayah's
+  /// words. It counts the helped ones, because they are in place too - what the
+  /// percentage answers is «how much of this ayah did I have», and the split
+  /// between his own words and the ones he was given is the chips' job.
+  int get percent =>
+      total == 0 ? 100 : (((right + helped) / total) * 100).round();
 
   bool get clean => wrong == 0 && helped == 0;
 
@@ -204,8 +213,11 @@ AyahGrade gradeAyah({
       verdict: verdict,
     ));
     if (verdict.isRight) {
-      right++;
-      if (helped.contains(i)) helpedCount++;
+      if (helped.contains(i)) {
+        helpedCount++;
+      } else {
+        right++;
+      }
     } else {
       wrong++;
     }
