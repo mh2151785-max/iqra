@@ -79,6 +79,10 @@ class Tr {
   /// English for the strings that have been converted so far. An entry appears
   /// here only when a call site asks for it, so this grows with the tree.
   static const Map<String, String> _en = <String, String>{
+    'شاشة الحفظ صارت تضع عنوانها بجانب سهم الرجوع، كما تفعل بقية الشاشات، بدل أن يبقى في الطرف الآخر وحدها.':
+        'The memorisation screens put their title beside the back arrow, the way every other screen does, instead of leaving it alone in the opposite corner.',
+    'والواجهة الإنجليزية صارت تقتبس أسماء الأزرار بعلامات الاقتباس المعتادة بدل «»، وسطر النتيجة لم يعد يبدأ الجملة بـ and.':
+        'The English interface quotes button names with ordinary quotation marks instead of the Arabic ones, and the result line no longer opens a sentence with "and".',
     'متوقع': 'Projected',
     // «ما الجديد» is part of the app, so it follows the interface language like
     // every other screen (owner, 30 December). The Arabic line is the key and

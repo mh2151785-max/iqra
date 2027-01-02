@@ -40,7 +40,7 @@ class WhatsNewPage extends StatefulWidget {
   /// fails the build if it is not, so a release cannot ship without saying what
   /// changed in it, and an old list cannot be re-labelled as new.
   static const List<ReleaseNote> notes = <ReleaseNote>[
-    ReleaseNote('1.3.52', <String>[
+    ReleaseNote('1.3.53', <String>[
       'شاشة الحفظ صارت تضع عنوانها بجانب سهم الرجوع، كما تفعل بقية الشاشات، بدل أن يبقى في الطرف الآخر وحدها.',
       'والواجهة الإنجليزية صارت تقتبس أسماء الأزرار بعلامات الاقتباس المعتادة بدل «»، وسطر النتيجة لم يعد يبدأ الجملة بـ and.',
     ]),

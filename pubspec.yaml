@@ -1,7 +1,7 @@
 name: iqra
 description: "IQRA — قرآن كريم، تلاوة، تفسير، مواقيت صلاة، أذكار."
 publish_to: 'none'
-version: 1.3.52+67
+version: 1.3.53+68
 
 environment:
   sdk: ^3.14.4
