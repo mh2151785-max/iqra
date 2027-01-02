@@ -51,11 +51,25 @@ check("every chapter_categories row points at a real chapter and category",
 check("chapters.item_count equals its adhkar count",
       not q("""select count(*) from chapters c where c.item_count <>
                (select count(*) from adhkar a where a.chapter_id = c.id)""")[0][0])
-check("categories.item_count equals the sum over its chapters",
+# A chapter can belong to more than one category - chapter 27, the morning and
+# evening adhkar, is in both - so a plain count over the join counts its adhkar
+# twice. And a dhikr says which occasions it belongs to: «both», «morning»,
+# «evening», or nothing at all. The screen counts a category's adhkar the way
+# this query does, so the tool has to count them the same way or it reports a
+# fault the reader never sees.
+PER_CATEGORY = """select cc.category_slug, count(distinct a.id) from adhkar a
+                    join chapter_categories cc on cc.chapter_id = a.chapter_id
+                   where a.occasion is null or a.occasion in ('not_stated', 'both')
+                      or a.occasion = cc.category_slug
+                   group by 1"""
+_by_category = dict(q(PER_CATEGORY))
+check("categories.item_count equals the count the screen shows",
       not q("""select count(*) from categories k where k.item_count <>
-               (select count(*) from adhkar a
+               (select count(distinct a.id) from adhkar a
                   join chapter_categories cc on cc.chapter_id = a.chapter_id
-                 where cc.category_slug = k.slug)""")[0][0])
+                 where cc.category_slug = k.slug
+                   and (a.occasion is null or a.occasion in ('not_stated', 'both')
+                        or a.occasion = k.slug))""")[0][0])
 
 # 5. meta agrees with the tables
 meta = dict(q("select key, value from meta"))
@@ -64,10 +78,7 @@ check("meta.items equals count(adhkar)", meta.get("items") == str(counts["adhkar
 check("meta.chapters equals count(chapters)",
       meta.get("chapters") == str(counts["chapters"]),
       "%s vs %s" % (meta.get("chapters"), counts["chapters"]))
-per_cat = dict(q("""select k.slug, count(a.id) from categories k
-                      join chapter_categories cc on cc.category_slug = k.slug
-                      join adhkar a on a.chapter_id = cc.chapter_id
-                     group by k.slug"""))
+per_cat = dict(q(PER_CATEGORY))
 check("meta.category_counts equals the per-category counts",
       json.loads(meta["category_counts"]) == per_cat,
       json.dumps(per_cat, sort_keys=True))

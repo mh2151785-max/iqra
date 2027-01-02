@@ -69,9 +69,12 @@ void main() {
         textDirection: Tr.dir,
         child: child ?? const SizedBox.shrink(),
       ),
-      home: RepaintBoundary(key: key, child: const PrayerPage()),
+      home: RepaintBoundary(key: key, child: const Scaffold(body: PrayerPage())),
     ));
     await tester.pump(const Duration(milliseconds: 400));
+    final Object? exc = tester.takeException();
+    // ignore: avoid_print
+    if (exc != null) print('EXC $name: $exc');
     await tester.runAsync(() async {
       final RenderRepaintBoundary b =
           key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
